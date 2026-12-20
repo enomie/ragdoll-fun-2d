@@ -14,6 +14,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
 | aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
+| reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
 | nose tip | the short line on the head that shows where the ragdoll faces | beak |
 | level | one playable single-height scene with its own size | stage, map, screen |
 | level width / level height | extent of a level in metres (`levels` in `game.js`) | world size |

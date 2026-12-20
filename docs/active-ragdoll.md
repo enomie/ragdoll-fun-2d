@@ -46,7 +46,7 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a blue head with a nose tip line that follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
+`render.js` draws the figure with black outlines only (darkest palette grey), a blue head with a nose tip line that follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
 
 ## Adding or changing things
 

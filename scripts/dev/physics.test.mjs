@@ -37,3 +37,13 @@ test('a normal rope barely stretches, an elastic rope stretches a lot', () => {
   assert.ok(normal < 0.1, 'normal stretch ' + normal);
   assert.ok(elastic > 3 * normal, 'elastic ' + elastic);
 });
+
+test('a slack second rope winds in while the first one carries the body', () => {
+  const m = 70, d = new BR.Ragdoll(m, 0, 6), I = BR.PHYS.I;
+  const ropes = [BR.makeRope(-2, 0, 3, 4 * m * G, m, I.HNA), BR.makeRope(2, 0, 9, 4 * m * G, m, I.HNB)];
+  ropes[0].on = ropes[1].on = true;
+  const env = { ropes, left: () => -20, right: () => 20, floor: () => 40, events: [], aero: 0 };
+  for (let t = 0; t < 8; t += SUB) { env.events.length = 0; BR.reelIn(ropes, d, m, SUB); d.step(SUB, env); }
+  const dist = Math.hypot(d.x[I.HNB] - 2, d.y[I.HNB]);
+  assert.ok(ropes[1].L < 9 && ropes[1].L - dist < 0.6, 'second rope length ' + ropes[1].L + ' distance ' + dist);
+});

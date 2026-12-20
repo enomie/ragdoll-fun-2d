@@ -156,6 +156,7 @@
       if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
         const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
       }
+      BR.reelIn(S.ropes, d, MASS, SUB);
       BR.control.update(d, S.env, SUB);
       S.env.events.length = 0;
       d.step(SUB, S.env);

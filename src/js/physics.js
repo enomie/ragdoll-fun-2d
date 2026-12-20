@@ -402,6 +402,27 @@
     return (1 + Math.sqrt(1 + 2 * kappa)) / kappa;
   };
 
+  const REEL_SPEED = 3; // m/s, how fast a slack rope winds in
+  const REEL_MIN = 0.5; // m, shortest rope length
+
+  /** Reel in: while one rope pulls, every other slack rope winds in towards the distance its hand has to its anchor, so it becomes taut instead of dangling. Call once per sub-step h. */
+  BR.reelIn = function (ropes, doll, massKg, h) {
+    let pulling = false;
+    for (let r = 0; r < ropes.length; r++) {
+      const rope = ropes[r];
+      if (rope.on && Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay) > rope.L) pulling = true;
+    }
+    if (!pulling) return;
+    for (let r = 0; r < ropes.length; r++) {
+      const rope = ropes[r];
+      if (!rope.on) continue;
+      const slack = rope.L - Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay);
+      if (slack <= 0) continue;
+      const L = Math.max(REEL_MIN, rope.L - Math.min(slack, REEL_SPEED * h));
+      rope.L = L; rope.k = rope.K / L; rope.c = 2 * 0.05 * Math.sqrt(rope.k * massKg);
+    }
+  };
+
   BR.makeRope = function (anchorX, anchorY, L, K, massKg, hold) {
     const k = K / L;
     const c = 2 * 0.05 * Math.sqrt(k * massKg);
