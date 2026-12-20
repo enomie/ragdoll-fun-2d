@@ -22,6 +22,7 @@
   const FALL_SPEED = 8, BODY_HIT = 3, WALL_HIT = 7, AIR_LIMP = 2; // m/s foot landing, m/s other body part, m/s wall, s in the air
   const REST_SPEED = 0.6, REST_TIME = 0.8, GETUP_TIME = 1.8, BRUSH_TIME = 1.6, LAND_CROUCH = 0.18; // s unless noted
   const LEG_STAND = 0.985;
+  const ROPE_PULL = 0.15;               // m, rope stretch beyond which the rope really pulls the body (a slack or just taut rope does not)
   const ACCEL = 14;                     // m/s^2, how fast the walk speed changes
   const SUB_H = BR.PHYS.SUB;
 
@@ -103,13 +104,13 @@
       S.vy = vy / h; // downward speed of the centre of mass: a landing is judged by it, not by a swinging foot
       const hx = (x[I.HIPA] + x[I.HIPB]) * 0.5, hy = (y[I.HIPA] + y[I.HIPB]) * 0.5;
       // --- the muscles let go
-      if (S.mode !== 'limp' && ((env.rope && env.rope.on) || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode !== 'getup' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
+      if (S.mode !== 'limp' && ((env.rope && env.rope.on && d.stretch > ROPE_PULL) || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode !== 'getup' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
         S.mode = 'limp'; S.restT = 0; S.swing[0].on = S.swing[1].on = false;
       }
       if (S.mode === 'limp') {
         // lying still on a surface for a while -> get up
         if (d.contactAge < 0.4 && d.comSpeed(h) < REST_SPEED) S.restT += h; else S.restT = 0;
-        if (S.restT > REST_TIME && !(env.rope && env.rope.on) && !S.hold) startGetup(d, env, hx, hy);
+        if (S.restT > REST_TIME && !(env.rope && env.rope.on && d.stretch > ROPE_PULL) && !S.hold) startGetup(d, env, hx, hy);
         return;
       }
 

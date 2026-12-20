@@ -29,7 +29,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 - `R` / Reset, `C` / cut and re-attach the rope — **done**.
 - The ragdoll starts standing on a platform in the top left of the level, rope detached — **done**.
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
-- Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and while swinging on the rope, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
+- Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, limb-vs-platform collision, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); other shapes (slopes, drawn ink) — **open**.
 - Touch controls for walk, run and jump (mobile) — **open**.

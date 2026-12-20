@@ -28,14 +28,14 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
    │  ▲                               │
    │  │ end of getup                  │ hard landing, long fall
    │  │                               ▼
-   │  └────────── getup ◄──────── limp ◄── pointer holds a part, rope attached,
+   │  └────────── getup ◄──────── limp ◄── pointer holds a part, rope pulling,
    │              lying still            body or wall hit
    └──────────────────────────────────► (same triggers from stand)
 ```
 
 - **stand** — idle, walk, run. Root motion: the hip centre glides at the target speed. Gait: a foot that falls behind the hips swings to land ahead; the other foot stays planted; the swing time is shortened so the planted leg never over-stretches. Knees come from IK, arms swing against each other, the torso leans more when running. Turning mirrors the figure (`flip`). After a getup it brushes itself off while idle.
 - **air** — after a jump or walking off an edge. Arms up, torso and head by muscles, legs hang loose. Landing goes back to stand with a short crouch.
-- **limp** — no control. Entered by: rope attached, pointer holds a body part, hard landing (judged by the centre-of-mass speed, not by a swinging foot), body or wall impact, too long in the air. Leaves it when the figure has lain still on a surface for a while and no rope or pointer holds it.
+- **limp** — no control. Entered by: the rope pulls (stretched beyond a small margin; a slack rope does nothing), pointer holds a body part, hard landing (judged by the centre-of-mass speed, not by a swinging foot), body or wall impact, too long in the air. Leaves it when the figure has lain still on a surface for a while and no pulling rope or pointer holds it.
 - **getup** — an animation from the lying pose: the torso turns up around the hips, the feet come under the hips, the hips rise. Ends in stand. Pointer or rope still interrupt it.
 
 Thresholds and times: constants in `control.js` (landing, hit and rest speeds, getup duration, step sizes per walk / run).
@@ -46,7 +46,7 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a blue head with a nose tip line that follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. The rope starts at the dot of the hold (hand A, drawn in front). Rope placement and type are game input, not character state: attaching still triggers limp.
+`render.js` draws the figure with black outlines only (darkest palette grey), a blue head with a nose tip line that follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. The rope starts at the dot of the hold (hand A, drawn in front). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does.
 
 ## Adding or changing things
 

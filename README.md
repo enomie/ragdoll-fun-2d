@@ -16,7 +16,7 @@ npm run backup # copy key files into .backups/
 ## Controls
 
 - Mouse / touch: drag any body part and throw it.
-- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or attach the rope and it goes limp; once it lies still it gets up and brushes itself off.
+- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let the rope pull it and it goes limp (an attached, slack rope changes nothing); once it lies still it gets up and brushes itself off.
 - `R` or *Reset*: new ragdoll. `C` or *Attach rope* / *Cut rope*: the ragdoll starts on a platform without the rope. *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). `T` or the rope type button: normal rope or elastic rope for the next attach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
 ## Layout
