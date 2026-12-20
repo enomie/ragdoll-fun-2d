@@ -18,6 +18,8 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - Physics, ink and rope lengths are in metres and do not depend on the zoom; only drawing, pointer mapping and line widths scale with it — **open** (pointer mapping is already zoom-aware via `ppm`).
 - Level borders (walls, floor) are the level bounds, not the screen — **done**.
 
+Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, layers, roadmap).
+
 ## Controls
 
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.

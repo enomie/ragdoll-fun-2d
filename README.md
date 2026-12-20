@@ -31,4 +31,5 @@ npm run backup # copy key files into .backups/
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera, levels (the `levels` list lives there).
 - `src/js/compat.js` — fallbacks for older browsers. `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.
+- `docs/active-ragdoll.md` — how the character works (states, animation, muscles); kept in sync with the code.
 - `docs/vocabulary.md` — agreed names for concepts. [REQUIREMENTS.md](REQUIREMENTS.md) — target state and status.

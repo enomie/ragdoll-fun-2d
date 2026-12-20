@@ -18,6 +18,7 @@ Level sizes: a level's height always maps to the screen height, so levels may di
 - Physics stays deterministic: fixed sub-steps (`SUB` in `physics.js`), seeded RNG (`BR.rng`).
 - Colours only from `src/js/palette.js` (`P.c4`, CSS `var(--c4)`); run `npm run check:palette`. No black drop shadows; outlines only on the ragdoll.
 - Active ragdoll: `src/js/control.js` is a state machine (stand, air, limp, getup). Stand and getup are animation: hips, torso and legs are placed exactly each sub-step (root motion, foot steps, two-bone IK from `skeleton.js`), head and arms stay soft. Air uses muscles (`env.mus`, `env.tx`, `env.ty`: blend per sub-step towards a target, momentum-neutral). Limp is plain physics. The controller runs before every sub-step, reads only key state and physics state, and allocates nothing, so input stays deterministic.
+- Character docs: `docs/active-ragdoll.md` describes the whole character system. Update it in the same commit whenever `control.js`, `skeleton.js` or the muscle / impact code in `physics.js` changes (states, triggers, pitfalls, roadmap).
 - Triggers for limp: rope attached, pointer holds a part, hard landing, body or wall hit, long fall. Getting up starts after lying still. Thresholds live in `control.js`.
 - Platforms are static boxes (`env.boxes`, per level in `game.js`). Touch controls for walking are still open.
 - Mobile first: pointer events, `touch-action: none`, safe-area insets, no `shadowBlur`/`ctx.filter`, no per-frame allocations.
