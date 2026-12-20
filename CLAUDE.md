@@ -17,6 +17,7 @@ Level sizes: a level's height always maps to the screen height, so levels may di
 - Vite is the only dependency and only serves the dev server; the game stays plain scripts, no ES module syntax, nothing newer than ES2019 without a fallback (`src/js/compat.js`).
 - Physics stays deterministic: fixed sub-steps (`SUB` in `physics.js`), seeded RNG (`BR.rng`).
 - Colours only from `src/js/palette.js` (`P.c4`, CSS `var(--c4)`); run `npm run check:palette`. No black drop shadows; outlines only on the ragdoll.
+- Walking: while the rope is detached the ragdoll is in stand mode (`env.stand`, set by `control.js`): a soft upright pose around the hips, legs as struts, feet slide while walking. Platforms are static boxes (`env.boxes`, defined per level in `game.js`). The controller runs before every physics sub-step so input stays deterministic. Touch controls for walking are still open.
 - Mobile first: pointer events, `touch-action: none`, safe-area insets, no `shadowBlur`/`ctx.filter`, no per-frame allocations.
 - localStorage always in try/catch.
 - Docs describe only the current state and contain no concrete values (sizes, timings, colours, limits): point to the file that defines them. Update README.md and this file with every change.

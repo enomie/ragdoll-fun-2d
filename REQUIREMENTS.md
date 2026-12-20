@@ -22,6 +22,10 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
 - `R` / Reset, `C` / cut and re-attach the rope — **done**.
+- The ragdoll starts standing on a platform in the top left of the level, rope detached — **done**.
+- Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
+- Static platforms to stand and land on — **done** (boxes per level); other shapes (slopes, drawn ink) — **open**.
+- Touch controls for walk, run and jump (mobile) — **open**.
 - Drawing shapes with the pointer (ink) — **open**.
 
 ## Platform

@@ -14,6 +14,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | level width / level height | extent of a level in metres (`levels` in `game.js`) | world size |
 | camera | horizontal scroll position of the view (`view.camX`) | viewport offset, scroll |
 | zoom | screen pixels per metre, derived from level height (`view.ppm`) | scale |
+| platform | static box the ragdoll can stand on (`boxes` per level) | ledge, block |
+| stand mode | controlled upright state while the rope is detached (`env.stand`) | balance mode |
+| walk / run / jump | keyboard-driven movement (`control.js`) | move, hop |
 | floor | bottom boundary of a level | ground |
 | ink | limited drawing resource for player shapes (planned) | paint, pencil |
 | splat | death by hitting a surface too fast | crash |

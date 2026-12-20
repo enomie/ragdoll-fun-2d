@@ -3,6 +3,7 @@ src/
 │  └─ style.css
 ├─ js/
 │  ├─ compat.js
+│  ├─ control.js
 │  ├─ game.js
 │  ├─ i18n.js
 │  ├─ palette.js

@@ -8,6 +8,8 @@
   const DRAG = 0.0009; // quadratic air drag -> terminal ~100 m/s (small, so the rope maths stays honest)
   const SUB = 1 / 480; // fixed physics step
   const ITER = 12;
+  const POSE_K = 0.04; // 0..1, stiffness of the stand pose per sub-step
+  const WALK_K = 30; // 1/s, how fast the body follows the walk speed
   const DAMP = 0.99996;
   const SPLAT_SPEED = 7.0; // impact speed (m/s) above which the floor kills
 
@@ -27,6 +29,7 @@
   const RADIUS = [0.15, 0.11, 0.11, 0.12, 0.12, 0.06, 0.06, 0.06, 0.06, 0.07, 0.08, 0.07, 0.08];
 
   const d0 = (a, b) => Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1]);
+  const LEG = d0(I.HIPA, I.KNA) + d0(I.KNA, I.FTA); // full leg length
   const C = [];
   function rigid(a, b, grp) { C.push({ a, b, len: d0(a, b), min: 0, max: 0, grp }); }
   function range(a, b, lo, hi, grp) { C.push({ a, b, len: 0, min: lo, max: hi, grp }); }
@@ -67,6 +70,9 @@
       this.hitF = new Uint8Array(N); this.hitW = new Int8Array(N);
       this.vN = new Float64Array(N * 2); // [0..N) wall speed, [N..2N) floor speed
       this.broken = new Uint8Array(C.length);
+      this.surf = new Float64Array(N); // y of the surface a particle rests on this step (floor or platform top)
+      this.face = 1; // 1 = looks right, -1 = looks left
+      this.groundAge = 1; // seconds since a foot last touched a surface
       this.tension = 0; this.stretch = 0; this.ropeD = 0;
       this.maxTension = 0;
       const py = feetY - 0.85;
@@ -82,6 +88,17 @@
     mirror(cx) {
       for (let i = 0; i < N; i++) { this.x[i] = this.ox[i] = 2 * cx - this.x[i]; }
     }
+    /** Turn around: mirror x around cx and keep the velocities (mirrored). Knees and elbows follow the new facing. */
+    flip(cx) {
+      for (let i = 0; i < N; i++) { this.x[i] = 2 * cx - this.x[i]; this.ox[i] = 2 * cx - this.ox[i]; }
+      this.face = -this.face;
+    }
+    /** Add a velocity (m/s, +y down) to every particle: jumps. */
+    kick(vx, vy) {
+      for (let i = 0; i < N; i++) { this.ox[i] -= vx * SUB; this.oy[i] -= vy * SUB; }
+    }
+    /** True while a foot touches the floor or a platform (a few ms of grace). */
+    get onGround() { return this.groundAge < 0.06; }
     /** Strike a jump pose (see jumps.js): arm and leg angles from straight down, the whole body tilted by rot around its centre, then moved back so the ankle midpoint (the rope) stays put.
      *  side = 1 looks right, -1 left. Velocities are cleared; limb lengths are kept. */
     pose(p, side) {
@@ -173,14 +190,17 @@
         const sp = Math.hypot(vx, vy);
         ax[i] = -DRAG * sp * vx;
         ay[i] = G - DRAG * sp * vy;
+        if (env.walkV) ax[i] += (env.walkV - vx) * WALK_K; // walking: every particle is eased towards the walk speed (no torque)
       }
       // --- aero stabiliser: a force couple (net force 0, so rope maths stays exact)
       //     that swings the body head-first, like a dart. env.aero = 0..1 strength.
-      if (env.aero > 0) {
+      const up = env.upright > 0, aeroStr = up ? env.upright : env.aero;
+      if (aeroStr > 0) {
         let ex = x[I.HEAD] - (x[I.FTA] + x[I.FTB]) * 0.5;
         let ey = y[I.HEAD] - (y[I.FTA] + y[I.FTB]) * 0.5;
         const len = Math.hypot(ex, ey) || 1;
         ex /= len; ey /= len;
+        if (up) { ex = -ex; ey = -ey; } // upright: head over feet instead of dart
         let cx = 0, cy = 0, vcx = 0, vcy = 0;
         for (let i = 0; i < N; i++) {
           cx += x[i] * MASS_FRAC[i]; cy += y[i] * MASS_FRAC[i];
@@ -195,13 +215,18 @@
         const omega = num / den;
         // desired axis = (0,1). sin(error) = ex; if head is above feet push through at full strength
         const s = ey < 0 ? (ex >= 0 ? 1 : -1) : ex;
-        const W0 = 3.0, ZETA = 0.8;
+        const W0 = up ? 8.0 : 3.0, ZETA = 0.8;
         // angular acceleration applied as a rigid rotation field (no net force, no deformation)
-        const alpha = env.aero * (W0 * W0 * s - 2 * ZETA * W0 * omega);
+        const alpha = aeroStr * (W0 * W0 * s - 2 * ZETA * W0 * omega);
         for (let i = 0; i < N; i++) {
           ax[i] += -alpha * (y[i] - cy);
           ay[i] += alpha * (x[i] - cx);
         }
+      }
+      // --- legs (walking): extra lift / push on a foot; the controller sets env.legLift / env.legPush per leg
+      if (env.legLift) {
+        ay[I.FTA] -= env.legLift[0]; ay[I.FTB] -= env.legLift[1];
+        ax[I.FTA] += env.legPush[0]; ax[I.FTB] += env.legPush[1];
       }
       // --- rope (Hooke spring, only pulls) on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
       const rope = env.rope;
@@ -229,6 +254,15 @@
         const ny = y[i] + (y[i] - oy[i]) * DAMP + ay[i] * h2;
         ox[i] = x[i]; oy[i] = y[i]; x[i] = nx; y[i] = ny;
       }
+      // --- stand pose: every particle is eased towards the upright rest pose around the hip centre (muscle tone)
+      if (env.stand) {
+        const hx = (x[I.HIPA] + x[I.HIPB]) * 0.5, hy = (y[I.HIPA] + y[I.HIPB]) * 0.5, f = this.face;
+        for (let i = 0; i < N; i++) {
+          const foot = i === I.FTA || i === I.FTB; // feet: only kept under the hips sideways, height comes from the floor
+          x[i] += (hx + REST[i][0] * f - x[i]) * (foot ? POSE_K * 0.5 : POSE_K);
+          if (!foot) y[i] += (hy + REST[i][1] - y[i]) * POSE_K;
+        }
+      }
       // --- collision bounds (static during the step)
       const lb = this.lb, rb = this.rb, fl = this.fl;
       for (let i = 0; i < N; i++) {
@@ -237,6 +271,7 @@
         fl[i] = env.floor(x[i]) - RADIUS[i];
         this.hitF[i] = 0; this.hitW[i] = 0;
       }
+      const boxes = env.boxes;
       const fr = this.front();
       const broken = this.broken;
       for (let it = 0; it < ITER; it++) {
@@ -261,6 +296,17 @@
         bend(x, y, ox, oy, I.HIPB, I.KNB, I.FTB, fr.x, fr.y, 1);
         bend(x, y, ox, oy, I.SHA, I.ELA, I.HNA, fr.x, fr.y, -1);
         bend(x, y, ox, oy, I.SHB, I.ELB, I.HNB, fr.x, fr.y, -1);
+        // legs as struts while standing: hip-foot distance stays above a fraction of the full leg (env.legMin)
+        if (env.stand) {
+          for (let k = 0; k < 2; k++) {
+            const a = k ? I.HIPB : I.HIPA, b = k ? I.FTB : I.FTA;
+            const dx = x[b] - x[a], dy = y[b] - y[a], d = Math.sqrt(dx * dx + dy * dy) || 1e-9, min = env.legMin[k] * LEG;
+            if (d < min) {
+              const diff = (d - min) / d, w = im[a] + im[b], sa = (im[a] / w) * diff, sb = (im[b] / w) * diff;
+              x[a] += dx * sa; y[a] += dy * sa; x[b] -= dx * sb; y[b] -= dy * sb;
+            }
+          }
+        }
         // collisions
         for (let i = 0; i < N; i++) {
           if (x[i] < lb[i]) {
@@ -271,8 +317,23 @@
             x[i] = rb[i];
           }
           if (y[i] > fl[i]) {
-            if (!this.hitF[i]) { this.hitF[i] = 1; this.vN[i + N] = Math.max(0, (y[i] - oy[i]) / h); }
+            if (!this.hitF[i]) { this.hitF[i] = 1; this.vN[i + N] = Math.max(0, (y[i] - oy[i]) / h); this.surf[i] = fl[i]; }
             y[i] = fl[i];
+          }
+          if (boxes) {
+            const r = RADIUS[i];
+            for (let k = 0; k < boxes.length; k++) {
+              const b = boxes[k], px = x[i], py = y[i];
+              if (px <= b.x0 - r || px >= b.x1 + r || py <= b.y0 - r || py >= b.y1 + r) continue;
+              const dl = px - (b.x0 - r), dr = b.x1 + r - px, dt = py - (b.y0 - r), db = b.y1 + r - py;
+              const mn = Math.min(dl, dr, dt, db);
+              if (mn === dt) {
+                if (!this.hitF[i]) { this.hitF[i] = 1; this.vN[i + N] = Math.max(0, (py - oy[i]) / h); }
+                this.surf[i] = b.y0 - r; y[i] = b.y0 - r;
+              } else if (mn === db) { y[i] = b.y1 + r; oy[i] = y[i]; }
+              else if (mn === dl) { x[i] = b.x0 - r; ox[i] = x[i]; }
+              else { x[i] = b.x1 + r; ox[i] = x[i]; }
+            }
           }
         }
       }
@@ -282,6 +343,7 @@
         const dx = x[i] - ox[i], dy = y[i] - oy[i], d2 = dx * dx + dy * dy;
         if (d2 > VMAXH * VMAXH) { const k = VMAXH / Math.sqrt(d2); ox[i] = x[i] - dx * k; oy[i] = y[i] - dy * k; }
       }
+      if (this.hitF[I.FTA] || this.hitF[I.FTB]) this.groundAge = 0; else this.groundAge += h;
       // --- contact response + events
       const ev = env.events;
       for (let i = 0; i < N; i++) {
@@ -295,9 +357,10 @@
         }
         if (this.hitF[i]) {
           const s = this.vN[i + N];
-          y[i] = fl[i];
+          y[i] = this.surf[i];
           oy[i] = y[i] + 0.12 * s * h;
-          ox[i] = x[i] - (x[i] - ox[i]) * 0.25;
+          const fric = env.walkV && (i === I.FTA || i === I.FTB) ? 0.9985 : 0.25; // feet slide while walking, everything sticks otherwise
+          ox[i] = x[i] - (x[i] - ox[i]) * fric;
           if (ev && s > 1.2) ev.push({ type: 'floor', i, speed: s, x: x[i], y: y[i] + RADIUS[i] });
         }
       }
@@ -305,7 +368,7 @@
   }
   BR.Ragdoll = Ragdoll;
 
-  BR.PHYS = { G, SUB, SPLAT_SPEED, I, N, RADIUS, MASS_FRAC, REST, DRAG };
+  BR.PHYS = { LEG, G, SUB, SPLAT_SPEED, I, N, RADIUS, MASS_FRAC, REST, DRAG };
 
   /** Closed-form stretch ratio s: peak extension = s * L. K is the rope constant (N). */
   BR.stretchRatio = function (K, massKg) {
