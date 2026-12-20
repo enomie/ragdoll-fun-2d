@@ -17,7 +17,7 @@ npm run backup # copy key files into .backups/
 
 - Mouse / touch: drag any body part and throw it.
 - Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let the rope pull it and it goes limp (an attached, slack rope changes nothing); once it lies still it gets up and brushes itself off.
-- `R` or *Reset*: new ragdoll. `C` or *Attach rope*: the ragdoll starts on a platform without the rope. *Attach rope* starts a rope at the yellow dot of the first free hand (the one turned to the screen first) and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). Each hand takes one rope, so a second *Attach rope* uses the other hand; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). `T` or the rope type button: normal rope or elastic rope for the next attach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
+- `R` or *Reset*: new ragdoll. `C` or *Attach rope*: the ragdoll starts on a platform without the rope. *Attach rope* starts a rope at the yellow dot of the first free hand (the one turned to the screen first) and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it cannot be attached through one (the aim line turns red). Each hand takes one rope, so a second *Attach rope* uses the other hand; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). `T` or the rope type button: normal rope or elastic rope for the next attach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
 ## Layout
 
@@ -25,6 +25,7 @@ npm run backup # copy key files into .backups/
 - `src/src-tree.txt` — generated tree of `src/`.
 - `src/locales/` — UI strings per language (`en.js` is the source, `de.js` the translation); `src/js/i18n.js` — `BR.t(key)`, language detection, `data-i18n` in `index.html`.
 - `src/js/palette.js` — the only colour source.
+- `src/js/rope.js` — rope vs. obstacles: the rope bends around the corners of any polygon (boxes are four-corner polygons) and unwraps again.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs.
 - `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.

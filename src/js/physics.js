@@ -245,7 +245,7 @@
         const d = Math.hypot(dx, dy) || 1e-6;
         const ux = dx / d, uy = dy / d;
         this.ropeD = d;
-        const st = d - rope.L;
+        const st = d + rope.pre - rope.L; // rope.pre: fixed length before the last pivot (rope.js); ax, ay is the last pivot
         if (st > 0) {
           let F = rope.k * st + rope.c * (hvx * ux + hvy * uy);
           if (F < 0) F = 0;
@@ -410,13 +410,13 @@
     let pulling = false;
     for (let r = 0; r < ropes.length; r++) {
       const rope = ropes[r];
-      if (rope.on && Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay) > rope.L) pulling = true;
+      if (rope.on && rope.pre + Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay) > rope.L) pulling = true;
     }
     if (!pulling) return;
     for (let r = 0; r < ropes.length; r++) {
       const rope = ropes[r];
       if (!rope.on) continue;
-      const slack = rope.L - Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay);
+      const slack = rope.L - rope.pre - Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay);
       if (slack <= 0) continue;
       const L = Math.max(REEL_MIN, rope.L - Math.min(slack, REEL_SPEED * h));
       rope.L = L; rope.k = rope.K / L; rope.c = 2 * 0.05 * Math.sqrt(rope.k * massKg);
@@ -426,6 +426,9 @@
   BR.makeRope = function (anchorX, anchorY, L, K, massKg, hold) {
     const k = K / L;
     const c = 2 * 0.05 * Math.sqrt(k * massKg);
-    return { ax: anchorX, ay: anchorY, L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold };
+    // ax, ay: the last pivot (the anchor while the rope is straight); px, py, side, n: the pivots from the anchor on (rope.js); pre: length of the segments before the last pivot
+    const px = new Float64Array(16), py = new Float64Array(16);
+    px[0] = anchorX; py[0] = anchorY;
+    return { ax: anchorX, ay: anchorY, L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0 };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -9,6 +9,7 @@ src/
 │  ├─ palette.js
 │  ├─ physics.js
 │  ├─ render.js
+│  ├─ rope.js
 │  ├─ skeleton.js
 │  └─ util.js
 ├─ locales/

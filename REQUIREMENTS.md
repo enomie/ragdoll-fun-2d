@@ -8,6 +8,8 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - The ragdoll swings on a rope that hangs on its hand — **done** (hand turned to the screen, `rope.hold`).
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
+- Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns red) — **done**.
+- Obstacle shapes other than boxes (slopes, triangles, any polygon) for the ragdoll to stand on and collide with — **open** (the rope already handles any polygon; body collision is boxes only).
 - Rope placement: *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` button, key `T`).
 - Look of the ragdoll: black outlines only, blue head, nose tip line, yellow dot at the end of each arm — **done** (`render.js`).

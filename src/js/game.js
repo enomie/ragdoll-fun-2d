@@ -18,8 +18,16 @@
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0 } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
+  let shapes = []; // the level's obstacles as polygons (BR.rope): every platform box is a four-corner shape; other polygons can be added to a level as polys [{ x: [], y: [] }]
+  function buildShapes(lv) {
+    const out = [];
+    for (let k = 0; k < lv.boxes.length; k++) { const b = lv.boxes[k]; out.push({ n: 4, x: [b.x0, b.x1, b.x1, b.x0], y: [b.y0, b.y0, b.y1, b.y1] }); }
+    const polys = lv.polys || [];
+    for (let k = 0; k < polys.length; k++) out.push({ n: polys[k].x.length, x: polys[k].x, y: polys[k].y });
+    return out;
+  }
   const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true };
 
   function resize() {
@@ -33,7 +41,7 @@
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
     view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - 0.6;
-    level = lv; resize(); reset(); updateCamera(true);
+    level = lv; shapes = buildShapes(lv); resize(); reset(); updateCamera(true);
   }
 
   /** y of the surface under x for something at height y (the highest platform top below it, else the floor). */
@@ -55,7 +63,7 @@
     S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
-      ropes, boxes: level.boxes, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0,
+      ropes, shapes, boxes: level.boxes, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0,
       stand: false, walkV: 0, legMin: [1, 1], tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
     BR.control.reset(d, S.env);
@@ -91,6 +99,7 @@
   /** The player clicked the loose end: the rope hangs from the aimed hand to (x, y), as long as that distance. */
   function attachRope(x, y) {
     const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold;
+    if (BR.rope.blocked(shapes, d.x[hold], d.y[hold], x, y)) return; // not through an obstacle
     const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
     const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
     rope.elastic = S.elastic; S.ropes[k] = rope; view.aim.on = false; updateHud();
@@ -124,7 +133,10 @@
   });
   cv.addEventListener('pointermove', function (e) {
     const p = toWorld(e);
-    if (view.aim.on) { view.aim.x = p.x; view.aim.y = p.y; }
+    if (view.aim.on) {
+      const d = S.doll, h = view.aim.hold;
+      view.aim.x = p.x; view.aim.y = p.y; view.aim.blocked = BR.rope.blocked(shapes, d.x[h], d.y[h], p.x, p.y);
+    }
     if (S.grab >= 0) { S.tx = p.x; S.ty = p.y; }
   });
   const release = function () { S.grab = -1; BR.control.setHold(false); };
@@ -156,6 +168,7 @@
       if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
         const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
       }
+      for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, shapes);
       BR.reelIn(S.ropes, d, MASS, SUB);
       BR.control.update(d, S.env, SUB);
       S.env.events.length = 0;

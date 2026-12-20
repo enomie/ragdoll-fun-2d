@@ -16,14 +16,17 @@
   function handDot(ctx, d, i, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(d.x[i], d.y[i], 0.07, 0, 6.2832); ctx.fill(); }
 
   /** A rope from the hold to (ex, ey); slack (distance shorter than its length L) hangs down in a curve, a pulling rope is straight. */
-  function ropeLine(ctx, d, hold, ex, ey, elastic, anchored, L) {
-    const hx = d.x[hold], hy = d.y[hold], dist = Math.hypot(ex - hx, ey - hy);
-    const sag = L > dist ? 2 * Math.sqrt(0.375 * dist * (L - dist)) : 0; // parabola sag for the extra length, doubled for the control point
-    ctx.strokeStyle = elastic ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
+  const aimRope = { hold: 0, pre: 0 }; // stands in for a rope while aiming (no allocation per frame)
+
+  function ropeLine(ctx, d, rope, ex, ey, elastic, anchored, L, bad) {
+    const hold = rope.hold, hx = d.x[hold], hy = d.y[hold], dist = Math.hypot(ex - hx, ey - hy);
+    const sag = L > dist + rope.pre ? 2 * Math.sqrt(0.375 * dist * (L - rope.pre - dist)) : 0; // parabola sag for the extra length, doubled for the control point
+    ctx.strokeStyle = bad ? P.c1 : elastic ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(hx, hy);
     if (sag > 0.02) ctx.quadraticCurveTo((hx + ex) / 2, (hy + ey) / 2 + sag, ex, ey); else ctx.lineTo(ex, ey);
+    for (let i = anchored ? rope.n - 2 : -1; i >= 0; i--) ctx.lineTo(rope.px[i], rope.py[i]); // the bent part: back through the pivots to the anchor
     ctx.stroke();
-    if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(ex, ey, 0.1, 0, 6.2832); ctx.fill(); }
+    if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(rope.px[0], rope.py[0], 0.1, 0, 6.2832); ctx.fill(); }
   }
 
   /** view = { w, h, ppm, left, right, floorY, aim }; world metres -> pixels via ppm. */
@@ -38,9 +41,9 @@
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];
-      if (rope.on) ropeLine(ctx, doll, rope.hold, rope.ax, rope.ay, rope.elastic, true, rope.L);
+      if (rope.on) ropeLine(ctx, doll, rope, rope.ax, rope.ay, rope.elastic, true, rope.L, false);
     }
-    if (view.aim.on) ropeLine(ctx, doll, view.aim.hold, view.aim.x, view.aim.y, view.aim.elastic, false, 0);
+    if (view.aim.on) ropeLine(ctx, doll, (aimRope.hold = view.aim.hold, aimRope), view.aim.x, view.aim.y, view.aim.elastic, false, 0, view.aim.blocked);
     const skin = P.c11, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
     limb(ctx, doll, I.HIPB, I.KNB, I.FTB, 0.17, suitB, out);
