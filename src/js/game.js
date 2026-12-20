@@ -18,9 +18,9 @@
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, hold: 0 } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0 } };
   let level = levels[0];
-  const S = { doll: null, ropes: [], order: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true };
+  const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true };
 
   function resize() {
     view.dpr = Math.min(root.devicePixelRatio || 1, 2);
@@ -52,7 +52,7 @@
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
     ropes[0].on = ropes[1].on = false;
     const d = new BR.Ragdoll(MASS, level.start.x, level.start.y - BR.PHYS.RADIUS[I.FTA]);
-    S.doll = d; S.ropes = ropes; S.order.length = 0; S.grab = -1; S.acc = 0;
+    S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
       ropes, boxes: level.boxes, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0,
@@ -79,20 +79,21 @@
   function freeHand() { for (let k = 0; k < S.ropes.length; k++) if (!S.ropes[k].on) return k; return -1; }
 
   function updateHud() {
-    const attach = document.getElementById('btn-rope'), cut = document.getElementById('btn-cut');
+    const attach = document.getElementById('btn-rope');
     attach.textContent = BR.t(view.aim.on ? 'hud.cancel' : 'hud.attach');
     attach.disabled = !view.aim.on && freeHand() < 0;
-    cut.hidden = S.order.length === 0;
+    document.getElementById('btn-cut-right').hidden = !S.ropes[0].on;
+    document.getElementById('btn-cut-left').hidden = !S.ropes[1].on;
     document.getElementById('btn-rope-type').textContent = BR.t(S.elastic ? 'hud.elastic' : 'hud.normal');
     document.getElementById('hint').textContent = BR.t(view.aim.on ? 'hud.aim' : 'hud.hint');
   }
 
   /** The player clicked the loose end: the rope hangs from the aimed hand to (x, y), as long as that distance. */
   function attachRope(x, y) {
-    const d = S.doll, k = view.aim.hold, hold = S.ropes[k].hold;
+    const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold;
     const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
     const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
-    rope.elastic = S.elastic; S.ropes[k] = rope; S.order.push(k); view.aim.on = false; updateHud();
+    rope.elastic = S.elastic; S.ropes[k] = rope; view.aim.on = false; updateHud();
   }
 
   /** Attach: start aiming from the first free hand; while aiming: cancel. */
@@ -101,16 +102,15 @@
       const k = freeHand();
       if (k < 0) return;
       const d = S.doll, h = S.ropes[k].hold;
-      view.aim.on = true; view.aim.hold = k; view.aim.x = d.x[h]; view.aim.y = d.y[h] - 3;
+      view.aim.on = true; view.aim.slot = k; view.aim.hold = h; // slot = hand index, hold = its particle view.aim.x = d.x[h]; view.aim.y = d.y[h] - 3;
     }
     updateHud();
   }
 
-  /** Cut the rope that was attached last. */
-  function cutRope() {
+  /** Cut the rope on one hand: slot 0 = right hand (hand A), 1 = left hand (hand B). While aiming: cancel. */
+  function cutRope(slot) {
     if (view.aim.on) { toggleRope(); return; }
-    if (S.order.length) S.ropes[S.order.pop()].on = false;
-    updateHud();
+    S.ropes[slot].on = false; updateHud();
   }
 
   cv.addEventListener('pointerdown', function (e) {
@@ -132,14 +132,17 @@
 
   document.getElementById('btn-reset').addEventListener('click', function () { reset(); this.blur(); });
   document.getElementById('btn-rope').addEventListener('click', function () { toggleRope(); this.blur(); });
-  document.getElementById('btn-cut').addEventListener('click', function () { cutRope(); this.blur(); });
+  document.getElementById('btn-cut-right').addEventListener('click', function () { cutRope(0); this.blur(); });
+  document.getElementById('btn-cut-left').addEventListener('click', function () { cutRope(1); this.blur(); });
   document.getElementById('btn-rope-type').addEventListener('click', function () { S.elastic = view.aim.elastic = !S.elastic; updateHud(); this.blur(); });
   root.addEventListener('keydown', function (e) {
     if (e.key === 'r' || e.key === 'R') reset();
     if (e.key === 'n' || e.key === 'N') setLevel(S.level + 1);
     if (e.key === 'c' || e.key === 'C') toggleRope();
     if (e.key === 't' || e.key === 'T') document.getElementById('btn-rope-type').click();
-    if (e.key === 'x' || e.key === 'X' || (e.key === 'Escape' && view.aim.on)) cutRope();
+    if (e.key === 'x' || e.key === 'X') cutRope(0);
+    if (e.key === 'z' || e.key === 'Z') cutRope(1);
+    if (e.key === 'Escape' && view.aim.on) toggleRope();
   });
   root.addEventListener('resize', resize);
 

@@ -5,7 +5,8 @@
   (BR.locales = BR.locales || {}).de = {
     'app.title': 'Ragdoll Fun',
     'hud.reset': 'Neustart',
-    'hud.cut': 'Seil kappen',
+    'hud.cutRight': 'Rechtes Seil kappen',
+    'hud.cutLeft': 'Linkes Seil kappen',
     'hud.attach': 'Seil anhängen',
     'hud.cancel': 'Abbrechen',
     'hud.elastic': 'Gummiseil',

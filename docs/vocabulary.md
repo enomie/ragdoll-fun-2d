@@ -10,7 +10,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope | the rope the ragdoll hangs on (`BR.makeRope`), of one rope type | bungee, cord, string |
 | rope type | `normal` (does not stretch) or `elastic` (rubber), chosen before the rope is attached | rope mode, rubber |
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
-| hold | the particle a rope hangs on (`rope.hold`): hand A (turned to the screen) or hand B; one rope per hold | grip, attach point |
+| hold | the particle a rope hangs on (`rope.hold`): hand A or hand B; one rope per hold | grip, attach point |
+| right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
 | aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
 | nose tip | the short line on the head that shows where the ragdoll faces | beak |
@@ -29,7 +30,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | splat | death by hitting a surface too fast | crash |
 | gib | tear a limb off | dismember |
 | reset | start the level again with a new ragdoll | restart, respawn |
-| cut rope / attach rope | detach the newest rope / add a rope on a free hand | release, drop |
+| cut rope / attach rope | detach the rope of the right or left hand / add a rope on a free hand | release, drop |
 | grab | pointer drags a particle | pick, drag (as a noun) |
 
 Units: metres, kilograms, seconds; +y points down.

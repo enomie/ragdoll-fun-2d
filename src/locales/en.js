@@ -5,7 +5,8 @@
   (BR.locales = BR.locales || {}).en = {
     'app.title': 'Ragdoll Fun',
     'hud.reset': 'Reset',
-    'hud.cut': 'Cut rope',
+    'hud.cutRight': 'Cut right rope',
+    'hud.cutLeft': 'Cut left rope',
     'hud.attach': 'Attach rope',
     'hud.cancel': 'Cancel',
     'hud.elastic': 'Elastic rope',
