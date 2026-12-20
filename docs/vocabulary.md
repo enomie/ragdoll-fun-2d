@@ -15,7 +15,10 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | camera | horizontal scroll position of the view (`view.camX`) | viewport offset, scroll |
 | zoom | screen pixels per metre, derived from level height (`view.ppm`) | scale |
 | platform | static box the ragdoll can stand on (`boxes` per level) | ledge, block |
-| stand mode | controlled upright state while the rope is detached (`env.stand`) | balance mode |
+| stand / air / limp / getup | the character states in `control.js`; limp = no muscles, a plain ragdoll | mode, phase |
+| muscle | per-particle pull towards a target pose (`env.mus`) | spring, motor |
+| root | the hip centre the animation is built around | pelvis, origin |
+| step | one swing of a foot to a new planted position | stride |
 | walk / run / jump | keyboard-driven movement (`control.js`) | move, hop |
 | floor | bottom boundary of a level | ground |
 | ink | limited drawing resource for player shapes (planned) | paint, pencil |

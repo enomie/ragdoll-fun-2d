@@ -16,7 +16,7 @@ npm run backup # copy key files into .backups/
 ## Controls
 
 - Mouse / touch: drag any body part and throw it.
-- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Works while the rope is detached; with the rope attached the ragdoll swings freely.
+- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or attach the rope and it goes limp; once it lies still it gets up and brushes itself off.
 - `R` or *Reset*: new ragdoll. `C` or *Attach rope* / *Cut rope*: the ragdoll starts on a platform without the rope; attach it to swing. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
 ## Layout
@@ -26,7 +26,8 @@ npm run backup # copy key files into .backups/
 - `src/locales/` — UI strings per language (`en.js` is the source, `de.js` the translation); `src/js/i18n.js` — `BR.t(key)`, language detection, `data-i18n` in `index.html`.
 - `src/js/palette.js` — the only colour source.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and an elastic rope hanging on one hand.
-- `src/js/control.js` — keyboard control (walk, run, jump, turn).
+- `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs.
+- `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera, levels (the `levels` list lives there).
 - `src/js/compat.js` — fallbacks for older browsers. `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.

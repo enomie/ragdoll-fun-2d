@@ -36,15 +36,27 @@
     level = lv; view.ax = lv.start.x + 6; resize(); reset(); updateCamera(true);
   }
 
+  /** y of the surface under x for something at height y (the highest platform top below it, else the floor). */
+  function groundAt(x, y) {
+    let g = view.floorY;
+    for (let k = 0; k < level.boxes.length; k++) {
+      const b = level.boxes[k];
+      if (x >= b.x0 - 0.05 && x <= b.x1 + 0.05 && b.y0 >= y - 0.4 && b.y0 < g) g = b.y0;
+    }
+    return g;
+  }
+
   function reset() {
     const rope = BR.makeRope(view.ax, view.ay, ROPE_LEN, ROPE_K, MASS);
     rope.on = false; // the ragdoll starts standing on its platform; the rope is attached on demand
     const d = new BR.Ragdoll(MASS, level.start.x, level.start.y - BR.PHYS.RADIUS[I.FTA]);
     S.doll = d; S.rope = rope; S.grab = -1; S.acc = 0;
+    const tg = BR.skel.makeTargets();
     S.env = {
       rope, boxes: level.boxes, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0,
-      upright: 0, stand: false, walkV: 0, legMin: [1, 1], legLift: [0, 0], legPush: [0, 0],
+      stand: false, walkV: 0, legMin: [1, 1], tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
+    BR.control.reset(d, S.env);
     document.getElementById('btn-rope').textContent = BR.t('hud.attach');
     updateCamera(true);
   }
@@ -65,12 +77,12 @@
     const p = toWorld(e), d = S.doll;
     let best = -1, bd = GRAB_R;
     for (let i = 0; i < N; i++) { const r = Math.hypot(d.x[i] - p.x, d.y[i] - p.y); if (r < bd) { bd = r; best = i; } }
-    S.grab = best; S.tx = p.x; S.ty = p.y;
+    S.grab = best; S.tx = p.x; S.ty = p.y; BR.control.setHold(best >= 0);
     if (best >= 0) { try { cv.setPointerCapture(e.pointerId); } catch (_) { /* old browsers */ } }
     e.preventDefault();
   });
   cv.addEventListener('pointermove', function (e) { if (S.grab >= 0) { const p = toWorld(e); S.tx = p.x; S.ty = p.y; } });
-  const release = function () { S.grab = -1; };
+  const release = function () { S.grab = -1; BR.control.setHold(false); };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 
   document.getElementById('btn-reset').addEventListener('click', function () { reset(); this.blur(); });

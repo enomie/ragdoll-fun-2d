@@ -8,7 +8,7 @@
   const DRAG = 0.0009; // quadratic air drag -> terminal ~100 m/s (small, so the rope maths stays honest)
   const SUB = 1 / 480; // fixed physics step
   const ITER = 12;
-  const POSE_K = 0.04; // 0..1, stiffness of the stand pose per sub-step
+  const MUSCLE_V = 8; // m/s, fastest a muscle moves a particle
   const WALK_K = 30; // 1/s, how fast the body follows the walk speed
   const DAMP = 0.99996;
   const SPLAT_SPEED = 7.0; // impact speed (m/s) above which the floor kills
@@ -70,9 +70,12 @@
       this.hitF = new Uint8Array(N); this.hitW = new Int8Array(N);
       this.vN = new Float64Array(N * 2); // [0..N) wall speed, [N..2N) floor speed
       this.broken = new Uint8Array(C.length);
+      this.mx = new Float64Array(N); this.my = new Float64Array(N); // scratch: muscle displacement
       this.surf = new Float64Array(N); // y of the surface a particle rests on this step (floor or platform top)
       this.face = 1; // 1 = looks right, -1 = looks left
-      this.groundAge = 1; // seconds since a foot last touched a surface
+      this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0; // hardest hit of the last step (m/s): feet and knees / rest of the body (hands excluded) / walls
+      this.contactAge = 1; // seconds since any particle touched a surface
+      this.groundAge = 0; // seconds since a foot last touched a surface
       this.tension = 0; this.stretch = 0; this.ropeD = 0;
       this.maxTension = 0;
       const py = feetY - 0.85;
@@ -96,6 +99,12 @@
     /** Add a velocity (m/s, +y down) to every particle: jumps. */
     kick(vx, vy) {
       for (let i = 0; i < N; i++) { this.ox[i] -= vx * SUB; this.oy[i] -= vy * SUB; }
+    }
+    /** Speed of the centre of mass (m/s) without allocating. */
+    comSpeed(h) {
+      let vx = 0, vy = 0;
+      for (let i = 0; i < N; i++) { vx += (this.x[i] - this.ox[i]) * MASS_FRAC[i]; vy += (this.y[i] - this.oy[i]) * MASS_FRAC[i]; }
+      return Math.hypot(vx, vy) / (h || SUB);
     }
     /** True while a foot touches the floor or a platform (a few ms of grace). */
     get onGround() { return this.groundAge < 0.06; }
@@ -190,7 +199,7 @@
         const sp = Math.hypot(vx, vy);
         ax[i] = -DRAG * sp * vx;
         ay[i] = G - DRAG * sp * vy;
-        if (env.walkV) ax[i] += (env.walkV - vx) * WALK_K; // walking: every particle is eased towards the walk speed (no torque)
+        if (env.walkV && i !== I.FTA && i !== I.FTB) ax[i] += (env.walkV - vx) * WALK_K; // walking: the body (not the planted feet) is eased towards the walk speed
       }
       // --- aero stabiliser: a force couple (net force 0, so rope maths stays exact)
       //     that swings the body head-first, like a dart. env.aero = 0..1 strength.
@@ -223,11 +232,6 @@
           ay[i] += alpha * (x[i] - cx);
         }
       }
-      // --- legs (walking): extra lift / push on a foot; the controller sets env.legLift / env.legPush per leg
-      if (env.legLift) {
-        ay[I.FTA] -= env.legLift[0]; ay[I.FTB] -= env.legLift[1];
-        ax[I.FTA] += env.legPush[0]; ax[I.FTB] += env.legPush[1];
-      }
       // --- rope (Hooke spring, only pulls) on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
       const rope = env.rope;
       this.tension = 0; this.stretch = 0;
@@ -254,14 +258,23 @@
         const ny = y[i] + (y[i] - oy[i]) * DAMP + ay[i] * h2;
         ox[i] = x[i]; oy[i] = y[i]; x[i] = nx; y[i] = ny;
       }
-      // --- stand pose: every particle is eased towards the upright rest pose around the hip centre (muscle tone)
-      if (env.stand) {
-        const hx = (x[I.HIPA] + x[I.HIPB]) * 0.5, hy = (y[I.HIPA] + y[I.HIPB]) * 0.5, f = this.face;
+      // --- muscles: particle i is eased towards its target (env.tx, env.ty) by env.mus[i] per sub-step (0 = limp, ~0.05 = firm)
+      const mus = env.mus;
+      if (mus) {
+        const cap = MUSCLE_V * h, mx = this.mx, my = this.my;
+        let sx = 0, sy = 0, tot = 0;
         for (let i = 0; i < N; i++) {
-          const foot = i === I.FTA || i === I.FTB; // feet: only kept under the hips sideways, height comes from the floor
-          x[i] += (hx + REST[i][0] * f - x[i]) * (foot ? POSE_K * 0.5 : POSE_K);
-          if (!foot) y[i] += (hy + REST[i][1] - y[i]) * POSE_K;
+          let dx = 0, dy = 0;
+          const k = mus[i];
+          if (k > 0) {
+            dx = (env.tx[i] - x[i]) * k; dy = (env.ty[i] - y[i]) * k;
+            const m = Math.hypot(dx, dy);
+            if (m > cap) { dx *= cap / m; dy *= cap / m; } // a muscle never moves a particle faster than MUSCLE_V
+          }
+          mx[i] = dx; my[i] = dy; sx += dx * this.m[i]; sy += dy * this.m[i]; tot += this.m[i];
         }
+        sx /= tot; sy /= tot; // muscles are internal forces: the rest of the body takes the reaction, the centre of mass stays put
+        for (let i = 0; i < N; i++) { x[i] += mx[i] - sx; y[i] += my[i] - sy; }
       }
       // --- collision bounds (static during the step)
       const lb = this.lb, rb = this.rb, fl = this.fl;
@@ -320,6 +333,7 @@
             if (!this.hitF[i]) { this.hitF[i] = 1; this.vN[i + N] = Math.max(0, (y[i] - oy[i]) / h); this.surf[i] = fl[i]; }
             y[i] = fl[i];
           }
+          if (y[i] < RADIUS[i]) { y[i] = RADIUS[i]; oy[i] = y[i]; } // the ceiling of the level (y = 0)
           if (boxes) {
             const r = RADIUS[i];
             for (let k = 0; k < boxes.length; k++) {
@@ -344,6 +358,17 @@
         if (d2 > VMAXH * VMAXH) { const k = VMAXH / Math.sqrt(d2); ox[i] = x[i] - dx * k; oy[i] = y[i] - dy * k; }
       }
       if (this.hitF[I.FTA] || this.hitF[I.FTB]) this.groundAge = 0; else this.groundAge += h;
+      this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0;
+      let touch = false;
+      for (let i = 0; i < N; i++) {
+        if (this.hitF[i]) {
+          touch = true; const v = this.vN[i + N];
+          if (i === I.FTA || i === I.FTB || i === I.KNA || i === I.KNB) { if (v > this.impactFoot) this.impactFoot = v; } // legs take a landing
+          else if (i !== I.HNA && i !== I.HNB && v > this.impactBody) this.impactBody = v;
+        }
+        if (this.hitW[i]) { touch = true; if (this.vN[i] > this.impactWall) this.impactWall = this.vN[i]; }
+      }
+      if (touch) this.contactAge = 0; else this.contactAge += h;
       // --- contact response + events
       const ev = env.events;
       for (let i = 0; i < N; i++) {
@@ -359,8 +384,7 @@
           const s = this.vN[i + N];
           y[i] = this.surf[i];
           oy[i] = y[i] + 0.12 * s * h;
-          const fric = env.walkV && (i === I.FTA || i === I.FTB) ? 0.9985 : 0.25; // feet slide while walking, everything sticks otherwise
-          ox[i] = x[i] - (x[i] - ox[i]) * fric;
+          ox[i] = x[i] - (x[i] - ox[i]) * 0.25;
           if (ev && s > 1.2) ev.push({ type: 'floor', i, speed: s, x: x[i], y: y[i] + RADIUS[i] });
         }
       }
