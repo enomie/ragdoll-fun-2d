@@ -15,9 +15,14 @@
 
   function handDot(ctx, d, i, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(d.x[i], d.y[i], 0.07, 0, 6.2832); ctx.fill(); }
 
-  function ropeLine(ctx, d, hold, ex, ey, elastic, anchored) {
+  /** A rope from the hold to (ex, ey); slack (distance shorter than its length L) hangs down in a curve, a pulling rope is straight. */
+  function ropeLine(ctx, d, hold, ex, ey, elastic, anchored, L) {
+    const hx = d.x[hold], hy = d.y[hold], dist = Math.hypot(ex - hx, ey - hy);
+    const sag = L > dist ? 2 * Math.sqrt(0.375 * dist * (L - dist)) : 0; // parabola sag for the extra length, doubled for the control point
     ctx.strokeStyle = elastic ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(d.x[hold], d.y[hold]); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx, hy);
+    if (sag > 0.02) ctx.quadraticCurveTo((hx + ex) / 2, (hy + ey) / 2 + sag, ex, ey); else ctx.lineTo(ex, ey);
+    ctx.stroke();
     if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(ex, ey, 0.1, 0, 6.2832); ctx.fill(); }
   }
 
@@ -33,9 +38,9 @@
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];
-      if (rope.on) ropeLine(ctx, doll, rope.hold, rope.ax, rope.ay, rope.elastic, true);
+      if (rope.on) ropeLine(ctx, doll, rope.hold, rope.ax, rope.ay, rope.elastic, true, rope.L);
     }
-    if (view.aim.on) ropeLine(ctx, doll, view.aim.hold, view.aim.x, view.aim.y, view.aim.elastic, false);
+    if (view.aim.on) ropeLine(ctx, doll, view.aim.hold, view.aim.x, view.aim.y, view.aim.elastic, false, 0);
     const skin = P.c11, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
     limb(ctx, doll, I.HIPB, I.KNB, I.FTB, 0.17, suitB, out);
