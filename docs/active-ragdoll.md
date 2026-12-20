@@ -40,6 +40,10 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 
 Thresholds and times: constants in `control.js` (landing, hit and rest speeds, getup duration, step sizes per walk / run).
 
+## Obstacles
+
+Platforms are boxes; slopes, triangles and any other polygon (`polys` per level, `src/js/polygon.js`) are collision shapes too. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under a foot from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Limits: limbs collide as points with a radius, not as segments; a very thin polygon can be tunnelled by a fast particle.
+
 ## Input
 
 Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a direction held it jumps that way; a jump pressed just before landing still counts). Touch controls are open.
@@ -60,4 +64,4 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 1. Muscle strength and state machine — **done**.
 2. Skeleton, IK legs, clips for idle, walk, run, jump, landing — **done** (first version).
 3. Getup and brush-off — **done** (first version).
-4. Open: smoother getup from any lying pose, limbs colliding with platforms as segments, balance and stumbling, damage and splat with limbs tearing off, blood, hand IK (rope, ledges), crouch before a jump, touch controls.
+4. Open: smoother getup from any lying pose, limbs colliding with platforms and slopes as segments, balance and stumbling, damage and splat with limbs tearing off, blood, hand IK (rope, ledges), crouch before a jump, touch controls.

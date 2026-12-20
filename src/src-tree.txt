@@ -8,6 +8,7 @@ src/
 │  ├─ i18n.js
 │  ├─ palette.js
 │  ├─ physics.js
+│  ├─ polygon.js
 │  ├─ render.js
 │  ├─ rope.js
 │  ├─ skeleton.js

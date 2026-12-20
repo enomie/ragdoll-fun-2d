@@ -30,14 +30,22 @@
   }
 
   /** view = { w, h, ppm, left, right, floorY, aim }; world metres -> pixels via ppm. */
-  BR.drawScene = function (ctx, view, doll, ropes, boxes) {
+  BR.drawScene = function (ctx, view, doll, ropes, shapes) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.fillStyle = P.g10; ctx.fillRect(0, 0, view.w, view.h); // outside the level
     ctx.setTransform(view.dpr * view.ppm, 0, 0, view.dpr * view.ppm, view.dpr * (view.w / 2 - view.camX * view.ppm), 0);
     // level area, ground + ceiling anchor (flat fills, no outline)
     ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.h / view.ppm);
     ctx.fillStyle = P.c19; ctx.fillRect(view.left, view.floorY, view.right - view.left, view.h / view.ppm - view.floorY + 1);
-    if (boxes) { ctx.fillStyle = P.g7; for (let k = 0; k < boxes.length; k++) { const b = boxes[k]; ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); } }
+    if (shapes) { // obstacles: flat fills
+      ctx.fillStyle = P.g7;
+      for (let k = 0; k < shapes.length; k++) {
+        const s = shapes[k];
+        ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
+        for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
+        ctx.closePath(); ctx.fill();
+      }
+    }
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];

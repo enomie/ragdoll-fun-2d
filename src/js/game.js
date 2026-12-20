@@ -8,8 +8,9 @@
   // so a taller level is shown smaller; wider than the screen -> the camera scrolls horizontally.
   // start = where the ragdoll stands (feet on the platform top), boxes = platforms { x0, y0, x1, y1 } (x from the level centre, y from the top).
   const levels = [
-    { w: 40, h: 16, start: { x: -17, y: 5 }, boxes: [{ x0: -19.5, y0: 5, x1: -11, y1: 5.6 }, { x0: -5, y0: 9, x1: 3, y1: 9.6 }, { x0: 9, y0: 6.5, x1: 18, y1: 7.1 }] },
-    { w: 24, h: 13, start: { x: -9, y: 4 }, boxes: [{ x0: -11.5, y0: 4, x1: -5, y1: 4.6 }, { x0: 2, y0: 7, x1: 9, y1: 7.6 }] },
+    { w: 40, h: 16, start: { x: -17, y: 5 }, boxes: [{ x0: -19.5, y0: 5, x1: -11, y1: 5.6 }, { x0: -5, y0: 9, x1: 3, y1: 9.6 }, { x0: 9, y0: 6.5, x1: 18, y1: 7.1 }],
+      polys: [{ x: [-9, -3, -3], y: [15.4, 15.4, 12.2] }, { x: [4, 9, 6.5], y: [15.4, 15.4, 11.4] }, { x: [11, 17, 17, 14], y: [15.4, 15.4, 12.6, 12.6] }] },
+    { w: 24, h: 13, start: { x: -9, y: 4 }, boxes: [{ x0: -11.5, y0: 4, x1: -5, y1: 4.6 }, { x0: 2, y0: 7, x1: 9, y1: 7.6 }], polys: [{ x: [-4, 2, 2], y: [12.4, 12.4, 8.6] }] },
     { w: 70, h: 24, start: { x: -32, y: 6 }, boxes: [{ x0: -34.5, y0: 6, x1: -26, y1: 6.6 }, { x0: -18, y0: 10, x1: -8, y1: 10.6 }, { x0: 0, y0: 14, x1: 12, y1: 14.6 }, { x0: 18, y0: 9, x1: 28, y1: 9.6 }] },
   ];
   const MASS = 70;          // kg
@@ -20,12 +21,12 @@
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
   const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
-  let shapes = []; // the level's obstacles as polygons (BR.rope): every platform box is a four-corner shape; other polygons can be added to a level as polys [{ x: [], y: [] }]
+  let shapes = []; // all obstacles as polygons (the rope bends around them): every platform box as a four-corner shape, then the polys
+  let polys = [];  // the level's polygon obstacles (slopes, triangles ...) made by BR.polygon.make from the level's polys [{ x: [], y: [] }]
   function buildShapes(lv) {
     const out = [];
     for (let k = 0; k < lv.boxes.length; k++) { const b = lv.boxes[k]; out.push({ n: 4, x: [b.x0, b.x1, b.x1, b.x0], y: [b.y0, b.y0, b.y1, b.y1] }); }
-    const polys = lv.polys || [];
-    for (let k = 0; k < polys.length; k++) out.push({ n: polys[k].x.length, x: polys[k].x, y: polys[k].y });
+    for (let k = 0; k < polys.length; k++) out.push(polys[k]);
     return out;
   }
   const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true };
@@ -41,7 +42,7 @@
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
     view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - 0.6;
-    level = lv; shapes = buildShapes(lv); resize(); reset(); updateCamera(true);
+    level = lv; polys = (lv.polys || []).map((q) => BR.polygon.make(q.x, q.y)); shapes = buildShapes(lv); resize(); reset(); updateCamera(true);
   }
 
   /** y of the surface under x for something at height y (the highest platform top below it, else the floor). */
@@ -51,6 +52,7 @@
       const b = level.boxes[k];
       if (x >= b.x0 - 0.05 && x <= b.x1 + 0.05 && b.y0 >= y - 0.4 && b.y0 < g) g = b.y0;
     }
+    for (let k = 0; k < polys.length; k++) { const s = BR.polygon.surfaceY(polys[k], x, y - 0.4); if (s < g) g = s; }
     return g;
   }
 
@@ -63,7 +65,7 @@
     S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
-      ropes, shapes, boxes: level.boxes, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0,
+      ropes, shapes, boxes: level.boxes, polys, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0,
       stand: false, walkV: 0, legMin: [1, 1], tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
     BR.control.reset(d, S.env);
@@ -175,7 +177,7 @@
       d.step(SUB, S.env);
     }
     updateCamera(false, dt);
-    BR.drawScene(ctx, view, d, S.ropes, level.boxes);
+    BR.drawScene(ctx, view, d, S.ropes, shapes);
   }
 
   let q = 0; try { q = parseInt(new URLSearchParams(root.location.search).get('level'), 10) || 0; } catch (_) { /* old browsers */ }

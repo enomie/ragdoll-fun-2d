@@ -11,6 +11,8 @@
   const MUSCLE_V = 8; // m/s, fastest a muscle moves a particle
   const WALK_K = 30; // 1/s, how fast the body follows the walk speed
   const DAMP = 0.99996;
+  const POLY_FRICTION = 0.6; // Coulomb friction on polygon obstacles: slopes up to about 35 degrees hold a resting body
+  const FLOOR_NY = -0.5;     // a polygon face whose outward normal points up more than this counts as floor (else wall)
   const SPLAT_SPEED = 7.0; // impact speed (m/s) above which the floor kills
 
   // particle indices
@@ -71,6 +73,8 @@
       this.vN = new Float64Array(N * 2); // [0..N) wall speed, [N..2N) floor speed
       this.broken = new Uint8Array(C.length);
       this.mx = new Float64Array(N); this.my = new Float64Array(N); // scratch: muscle displacement
+      // contact with polygon obstacles (env.polys): flag, outward normal, velocity (displacement per step) at the first contact of the step
+      this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
       this.surf = new Float64Array(N); // y of the surface a particle rests on this step (floor or platform top)
       this.face = 1; // 1 = looks right, -1 = looks left
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0; // hardest hit of the last step (m/s): feet and knees / rest of the body (hands excluded) / walls
@@ -284,9 +288,9 @@
         lb[i] = env.left(y[i]) + RADIUS[i];
         rb[i] = env.right(y[i]) - RADIUS[i];
         fl[i] = env.floor(x[i]) - RADIUS[i];
-        this.hitF[i] = 0; this.hitW[i] = 0;
+        this.hitF[i] = 0; this.hitW[i] = 0; this.hitP[i] = 0;
       }
-      const boxes = env.boxes;
+      const boxes = env.boxes, polys = env.polys, pc = this.pc;
       const fr = this.front();
       const broken = this.broken;
       for (let it = 0; it < ITER; it++) {
@@ -351,6 +355,14 @@
               else { x[i] = b.x1 + r; ox[i] = x[i]; }
             }
           }
+          if (polys) { // slopes, triangles, any polygon: push the particle out along the nearest edge or corner; velocity is handled after the iterations
+            const r = RADIUS[i];
+            for (let k = 0; k < polys.length; k++) {
+              if (!BR.polygon.push(polys[k], x[i], y[i], r, pc)) continue;
+              if (!this.hitP[i]) { this.hitP[i] = 1; this.pvx[i] = x[i] - ox[i]; this.pvy[i] = y[i] - oy[i]; }
+              this.pnx[i] = pc.nx; this.pny[i] = pc.ny; x[i] = pc.x; y[i] = pc.y;
+            }
+          }
         }
       }
       // --- speed limiter: contact jams (body wedged against a sloped wall) must never inject energy
@@ -359,7 +371,7 @@
         const dx = x[i] - ox[i], dy = y[i] - oy[i], d2 = dx * dx + dy * dy;
         if (d2 > VMAXH * VMAXH) { const k = VMAXH / Math.sqrt(d2); ox[i] = x[i] - dx * k; oy[i] = y[i] - dy * k; }
       }
-      if (this.hitF[I.FTA] || this.hitF[I.FTB]) this.groundAge = 0; else this.groundAge += h;
+      if (this.hitF[I.FTA] || this.hitF[I.FTB] || (this.hitP[I.FTA] && this.pny[I.FTA] < FLOOR_NY) || (this.hitP[I.FTB] && this.pny[I.FTB] < FLOOR_NY)) this.groundAge = 0; else this.groundAge += h;
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0;
       let touch = false;
       for (let i = 0; i < N; i++) {
@@ -369,6 +381,14 @@
           else if (i !== I.HNA && i !== I.HNB && v > this.impactBody) this.impactBody = v;
         }
         if (this.hitW[i]) { touch = true; if (this.vN[i] > this.impactWall) this.impactWall = this.vN[i]; }
+        if (this.hitP[i]) { // a polygon: a face that points mostly up is a floor, anything steeper a wall
+          touch = true;
+          const v = Math.max(0, -(this.pvx[i] * this.pnx[i] + this.pvy[i] * this.pny[i]) / h);
+          if (this.pny[i] < FLOOR_NY) {
+            if (i === I.FTA || i === I.FTB || i === I.KNA || i === I.KNB) { if (v > this.impactFoot) this.impactFoot = v; }
+            else if (i !== I.HNA && i !== I.HNB && v > this.impactBody) this.impactBody = v;
+          } else if (v > this.impactWall) this.impactWall = v;
+        }
       }
       if (touch) this.contactAge = 0; else this.contactAge += h;
       // --- contact response + events
@@ -381,6 +401,16 @@
           ox[i] = x[i] + dir * 0.15 * s * h; // bounce back inward (e = .15)
           oy[i] = y[i] - (y[i] - oy[i]) * 0.997;
           if (ev && s > 2.5) ev.push({ type: 'wall', i, speed: s, x: x[i] + dir * RADIUS[i], y: y[i], dir });
+        }
+        if (this.hitP[i]) { // bounce a little off the face, friction along it (Coulomb: the tangential speed drops by mu times the normal impulse, so slopes below the friction angle hold)
+          const nx = this.pnx[i], ny = this.pny[i], vx = this.pvx[i], vy = this.pvy[i], vn = vx * nx + vy * ny;
+          if (vn < 0) {
+            const s = -vn / h, e = s > 1 ? 0.12 : 0;
+            const tx = vx - vn * nx, ty = vy - vn * ny, tl = Math.sqrt(tx * tx + ty * ty), cut = POLY_FRICTION * (1 + e) * -vn;
+            const k = tl > cut ? (tl - cut) / tl : 0, vo = -e * vn;
+            ox[i] = x[i] - (tx * k + vo * nx); oy[i] = y[i] - (ty * k + vo * ny);
+            if (ev && s > 1.2) ev.push({ type: 'floor', i, speed: s, x: x[i] - nx * RADIUS[i], y: y[i] - ny * RADIUS[i] });
+          } else { ox[i] = x[i] - vx; oy[i] = y[i] - vy; } // moving away: keep the velocity, drop the position correction from it
         }
         if (this.hitF[i]) {
           const s = this.vN[i + N];
