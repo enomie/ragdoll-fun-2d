@@ -14,10 +14,13 @@
 <body>
   <canvas id="view"></canvas>
   <div id="hud">
-    <button id="btn-reset" type="button">Reset</button>
-    <button id="btn-rope" type="button">Cut rope</button>
-    <span id="hint">Drag the ragdoll</span>
+    <button id="btn-reset" type="button" data-i18n="hud.reset">Reset</button>
+    <button id="btn-rope" type="button" data-i18n="hud.cut">Cut rope</button>
+    <span id="hint" data-i18n="hud.hint">Drag the ragdoll</span>
   </div>
+  <script src="src/locales/en.js"></script>
+  <script src="src/locales/de.js"></script>
+  <script src="src/js/i18n.js"></script>
   <script src="src/js/palette.js"></script>
   <script src="src/js/compat.js"></script>
   <script src="src/js/util.js"></script>

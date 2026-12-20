@@ -4,8 +4,12 @@ src/
 ├─ js/
 │  ├─ compat.js
 │  ├─ game.js
+│  ├─ i18n.js
 │  ├─ palette.js
 │  ├─ physics.js
 │  ├─ render.js
 │  └─ util.js
+├─ locales/
+│  ├─ de.js
+│  └─ en.js
 └─ manifest.webmanifest

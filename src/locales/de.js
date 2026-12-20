@@ -1,0 +1,12 @@
+/* German translation of en.js: same keys. */
+(function (root) {
+  'use strict';
+  const BR = (root.BR = root.BR || {});
+  (BR.locales = BR.locales || {}).de = {
+    'app.title': 'Ragdoll Fun',
+    'hud.reset': 'Neustart',
+    'hud.cut': 'Seil kappen',
+    'hud.attach': 'Seil anhängen',
+    'hud.hint': 'Zieh an der Figur',
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

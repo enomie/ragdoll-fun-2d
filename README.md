@@ -16,12 +16,13 @@ npm run backup # copy key files into .backups/
 ## Controls
 
 - Mouse / touch: drag any body part and throw it.
-- `R` or *Reset*: new ragdoll. `C` or *Cut rope*: drop to the floor / reattach. `N` or `?level=<index>`: switch level.
+- `R` or *Reset*: new ragdoll. `C` or *Cut rope*: drop to the floor / reattach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
 ## Layout
 
 - `index.html` — plain scripts, no ES modules (also works via file://).
 - `src/src-tree.txt` — generated tree of `src/`.
+- `src/locales/` — UI strings per language (`en.js` is the source, `de.js` the translation); `src/js/i18n.js` — `BR.t(key)`, language detection, `data-i18n` in `index.html`.
 - `src/js/palette.js` — the only colour source.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and an elastic rope hanging on one hand.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera, levels (the `levels` list lives there).

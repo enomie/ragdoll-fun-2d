@@ -34,7 +34,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 ## Project setup (guidelines)
 
-- English code and docs; UI texts via i18n with English source and German translation — **open** (UI strings are hard-coded).
+- English code and docs; UI texts via i18n with English source and German translation — **done** (`src/locales/`, `src/js/i18n.js`; locale files are plain scripts, not JSON, so file:// keeps working).
 - Vocabulary in `docs/vocabulary.md` — **done**.
 - Git repo, branch workflow, backup and src-tree scripts — **done**.
 - Vitest, `npm run build` runs tests first, `dist/` deployable to a plain Apache/PHP server from any folder (relative base) — **open** (no build yet).

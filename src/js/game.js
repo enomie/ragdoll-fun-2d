@@ -39,7 +39,7 @@
     for (let i = 0; i < N; i++) { d.x[i] += dx; d.y[i] += dy; d.ox[i] += dx; d.oy[i] += dy; }
     S.doll = d; S.rope = rope; S.grab = -1; S.acc = 0;
     S.env = { rope, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [], aero: 0 };
-    document.getElementById('btn-rope').textContent = 'Cut rope';
+    document.getElementById('btn-rope').textContent = BR.t('hud.cut');
   }
 
   function toWorld(e) { return { x: (e.clientX - view.w / 2) / view.ppm + view.camX, y: e.clientY / view.ppm }; }
@@ -58,7 +58,7 @@
 
   document.getElementById('btn-reset').addEventListener('click', reset);
   document.getElementById('btn-rope').addEventListener('click', function () {
-    S.rope.on = !S.rope.on; this.textContent = S.rope.on ? 'Cut rope' : 'Attach rope';
+    S.rope.on = !S.rope.on; this.textContent = BR.t(S.rope.on ? 'hud.cut' : 'hud.attach');
   });
   root.addEventListener('keydown', function (e) {
     if (e.key === 'r' || e.key === 'R') reset();

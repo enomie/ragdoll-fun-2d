@@ -24,4 +24,4 @@ One agreed name per concept. Read this before writing code; add a term here **be
 
 Units: metres, kilograms, seconds; +y points down.
 
-Language: English only in code and docs. UI strings are still hard-coded and move into locale files (EN source, DE translation) once i18n is set up; see REQUIREMENTS.md.
+Language: English only in code and docs. UI strings live in `src/locales/` (EN source, DE translation); keys are dot-separated, lowercase, by area (`hud.reset`), never by text content.
