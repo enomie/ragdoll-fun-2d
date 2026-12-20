@@ -1,0 +1,30 @@
+# Ragdoll Fun
+
+2D ragdoll + rope physics base for a desktop and mobile browser game. The game is plain scripts, no build step.
+
+## Run
+
+```bash
+npm install    # once
+npm start      # dev server (port and network access: see vite.config.js)
+npm test       # physics determinism + rope tests
+npm run check:palette
+npm run tree   # regenerate src/src-tree.txt
+npm run backup # copy key files into .backups/
+```
+
+## Controls
+
+- Mouse / touch: drag any body part and throw it.
+- `R` or *Reset*: new ragdoll. `C` or *Cut rope*: drop to the floor / reattach. `N` or `?level=<index>`: switch level.
+
+## Layout
+
+- `index.html` — plain scripts, no ES modules (also works via file://).
+- `src/src-tree.txt` — generated tree of `src/`.
+- `src/js/palette.js` — the only colour source.
+- `src/js/physics.js` — Verlet ragdoll with joint limits and an elastic rope hanging on one hand.
+- `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera, levels (the `levels` list lives there).
+- `src/js/compat.js` — fallbacks for older browsers. `src/css/style.css` — layout.
+- `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.
+- `docs/vocabulary.md` — agreed names for concepts. [REQUIREMENTS.md](REQUIREMENTS.md) — target state and status.

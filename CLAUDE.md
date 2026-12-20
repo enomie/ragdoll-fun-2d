@@ -1,0 +1,27 @@
+# CLAUDE.md
+
+Ragdoll Fun — 2D ragdoll + rope physics game base (browser, desktop + mobile). Details: [README.md](README.md).
+
+## Game design
+
+Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop: the ragdoll swings on an elastic rope that hangs on its hand, the player draws shapes with limited ink, blood stays. Full-height levels: the level always fills the screen height, never scrolls vertically; if it is wider than the screen the camera scrolls horizontally (only when the ragdoll would leave the screen, clamped to the level). Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN. Requirements (with done/open status): [REQUIREMENTS.md](REQUIREMENTS.md) — read it before feature work and keep it current.
+
+Level sizes: a level's height always maps to the screen height, so levels may differ in height (= zoom level); width is free and scrolls horizontally when wider than the screen.
+
+## Run
+
+- `npm install` once, then `npm start` (Vite dev server) → http://localhost:<port> (preview config: `.claude/launch.json`, `ragdoll-fun`). `npm test`, `npm run check:palette`, `npm run tree`, `npm run backup` (port: see `vite.config.js`).
+
+## Rules
+
+- Vite is the only dependency and only serves the dev server; the game stays plain scripts, no ES module syntax, nothing newer than ES2019 without a fallback (`src/js/compat.js`).
+- Physics stays deterministic: fixed sub-steps (`SUB` in `physics.js`), seeded RNG (`BR.rng`).
+- Colours only from `src/js/palette.js` (`P.c4`, CSS `var(--c4)`); run `npm run check:palette`. No black drop shadows; outlines only on the ragdoll.
+- Mobile first: pointer events, `touch-action: none`, safe-area insets, no `shadowBlur`/`ctx.filter`, no per-frame allocations.
+- localStorage always in try/catch.
+- Docs describe only the current state and contain no concrete values (sizes, timings, colours, limits): point to the file that defines them. Update README.md and this file with every change.
+- General guidelines: English for code, comments, docs and commits; read `docs/vocabulary.md` before writing code and extend it before introducing a new term; camelCase names, kebab-case files, no abbreviations unless in the vocabulary.
+- Git: `main` always works, work on `feat/`, `fix/`, `chore/` branches, small commits with `feat:`/`fix:`/`docs:`/`refactor:`/`chore:` prefix; `npm run backup` before bigger changes.
+- Still to adopt: i18n (EN source, DE translation; UI strings are hard-coded for now), Vitest (tests use `node --test` for now), renaming the short legacy names to the vocabulary.
+- The rope hangs on the right hand (`rope.hold`, `BR.makeRope(..., hold)`), a deliberate change in `physics.js` vs. Deep Drop (ankles there).
+- `physics.js`, `util.js`, `palette.js` come from the sibling game Deep Drop (`../2d_bungee_ragdoll_simulator `).

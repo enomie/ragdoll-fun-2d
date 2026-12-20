@@ -1,0 +1,40 @@
+# Requirements
+
+Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not built yet. Update this file whenever a requirement is decided or changes.
+
+## Game concept
+
+- Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop. Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN
+- The ragdoll swings on an elastic rope that hangs on its hand — **done** (right hand, `rope.hold`).
+- The player draws shapes with limited ink — **open**.
+- Blood stays — **open**.
+- Level goal, death (splat, gibbing) and restart flow — **open**.
+
+## Levels and camera
+
+- A level is always **full height**: its height fills the screen height exactly, nothing scrolls vertically — **done**.
+- Levels may have **different heights**. The level height is always mapped to the screen height, so a taller level is shown at a smaller zoom and a shorter one at a larger zoom (zoom = screen height / level height) — **done** (`levels` in `game.js`, width and height per level; `N` cycles, `?level=<index>` picks).
+- Level width is free. If the level is wider than the screen at its zoom, the camera scrolls **horizontally** only, only when the ragdoll would leave the screen (no scrolling while it stays visible), clamped to the level; narrower levels stay centred — **done** (width per level).
+- Physics, ink and rope lengths are in metres and do not depend on the zoom; only drawing, pointer mapping and line widths scale with it — **open** (pointer mapping is already zoom-aware via `ppm`).
+- Level borders (walls, floor) are the level bounds, not the screen — **done**.
+
+## Controls
+
+- Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
+- `R` / Reset, `C` / cut and re-attach the rope — **done**.
+- Drawing shapes with the pointer (ink) — **open**.
+
+## Platform
+
+- Browser, desktop and mobile (mobile first): pointer events, `touch-action: none`, safe-area insets.
+- Plain scripts, no ES module syntax, nothing newer than ES2019 without a fallback; Vite only serves the dev server.
+- Physics is deterministic: fixed sub-steps, seeded RNG.
+- Colours only from `palette.js`; no black drop shadows; outlines only on the ragdoll; no `shadowBlur` / `ctx.filter`; no per-frame allocations.
+- localStorage always in try/catch.
+
+## Project setup (guidelines)
+
+- English code and docs; UI texts via i18n with English source and German translation — **open** (UI strings are hard-coded).
+- Vocabulary in `docs/vocabulary.md` — **done**.
+- Git repo, branch workflow, backup and src-tree scripts — **done**.
+- Vitest, `npm run build` runs tests first, `dist/` deployable to a plain Apache/PHP server from any folder (relative base) — **open** (no build yet).

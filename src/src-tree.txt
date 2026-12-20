@@ -1,0 +1,11 @@
+src/
+├─ css/
+│  └─ style.css
+├─ js/
+│  ├─ compat.js
+│  ├─ game.js
+│  ├─ palette.js
+│  ├─ physics.js
+│  ├─ render.js
+│  └─ util.js
+└─ manifest.webmanifest

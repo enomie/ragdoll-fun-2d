@@ -1,0 +1,17 @@
+{
+  "name": "ragdoll-fun",
+  "version": "0.1.0",
+  "description": "Ragdoll Fun — a 2D ragdoll + rope physics toy/game base (desktop and mobile).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "test": "node --test scripts/dev/",
+    "check:palette": "node scripts/check-palette.mjs",
+    "tree": "node scripts/src-tree.mjs",
+    "backup": "node scripts/backup.mjs"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
