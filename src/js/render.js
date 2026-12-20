@@ -15,8 +15,14 @@
 
   function handDot(ctx, d, i, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(d.x[i], d.y[i], 0.07, 0, 6.2832); ctx.fill(); }
 
+  function ropeLine(ctx, d, hold, ex, ey, elastic, anchored) {
+    ctx.strokeStyle = elastic ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(d.x[hold], d.y[hold]); ctx.lineTo(ex, ey); ctx.stroke();
+    if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(ex, ey, 0.1, 0, 6.2832); ctx.fill(); }
+  }
+
   /** view = { w, h, ppm, left, right, floorY, aim }; world metres -> pixels via ppm. */
-  BR.drawScene = function (ctx, view, doll, rope, boxes) {
+  BR.drawScene = function (ctx, view, doll, ropes, boxes) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.fillStyle = P.g10; ctx.fillRect(0, 0, view.w, view.h); // outside the level
     ctx.setTransform(view.dpr * view.ppm, 0, 0, view.dpr * view.ppm, view.dpr * (view.w / 2 - view.camX * view.ppm), 0);
@@ -24,14 +30,12 @@
     ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.h / view.ppm);
     ctx.fillStyle = P.c19; ctx.fillRect(view.left, view.floorY, view.right - view.left, view.h / view.ppm - view.floorY + 1);
     if (boxes) { ctx.fillStyle = P.g7; for (let k = 0; k < boxes.length; k++) { const b = boxes[k]; ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); } }
-    // rope: attached (anchor to hold) or being aimed (hold to pointer)
-    const hold = rope.hold, aim = view.aim && view.aim.on;
-    if (rope.on || aim) {
-      const ex = rope.on ? rope.ax : view.aim.x, ey = rope.on ? rope.ay : view.aim.y;
-      ctx.strokeStyle = (rope.on ? rope.elastic : view.aim.elastic) ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(doll.x[hold], doll.y[hold]); ctx.lineTo(ex, ey); ctx.stroke();
-      if (rope.on) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(ex, ey, 0.1, 0, 6.2832); ctx.fill(); }
+    // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
+    for (let k = 0; k < ropes.length; k++) {
+      const rope = ropes[k];
+      if (rope.on) ropeLine(ctx, doll, rope.hold, rope.ax, rope.ay, rope.elastic, true);
     }
+    if (view.aim.on) ropeLine(ctx, doll, view.aim.hold, view.aim.x, view.aim.y, view.aim.elastic, false);
     const skin = P.c11, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
     limb(ctx, doll, I.HIPB, I.KNB, I.FTB, 0.17, suitB, out);

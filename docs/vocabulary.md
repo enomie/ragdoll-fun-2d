@@ -10,9 +10,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope | the rope the ragdoll hangs on (`BR.makeRope`), of one rope type | bungee, cord, string |
 | rope type | `normal` (does not stretch) or `elastic` (rubber), chosen before the rope is attached | rope mode, rubber |
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
-| hold | the particle the rope hangs on (`rope.hold`): the hand turned to the screen, hand A | grip, attach point |
+| hold | the particle a rope hangs on (`rope.hold`): hand A (turned to the screen) or hand B; one rope per hold | grip, attach point |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
-| aim | the phase after *Attach rope* and before the anchor click: the rope runs from the hand dot to the pointer (`view.aim`) | preview, placing |
+| aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
 | nose tip | the short line on the head that shows where the ragdoll faces | beak |
 | level | one playable single-height scene with its own size | stage, map, screen |
 | level width / level height | extent of a level in metres (`levels` in `game.js`) | world size |
@@ -29,7 +29,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | splat | death by hitting a surface too fast | crash |
 | gib | tear a limb off | dismember |
 | reset | start the level again with a new ragdoll | restart, respawn |
-| cut rope / attach rope | detach / re-attach the rope | release, drop |
+| cut rope / attach rope | detach the newest rope / add a rope on a free hand | release, drop |
 | grab | pointer drags a particle | pick, drag (as a noun) |
 
 Units: metres, kilograms, seconds; +y points down.

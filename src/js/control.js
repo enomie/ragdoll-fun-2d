@@ -104,13 +104,13 @@
       S.vy = vy / h; // downward speed of the centre of mass: a landing is judged by it, not by a swinging foot
       const hx = (x[I.HIPA] + x[I.HIPB]) * 0.5, hy = (y[I.HIPA] + y[I.HIPB]) * 0.5;
       // --- the muscles let go
-      if (S.mode !== 'limp' && ((env.rope && env.rope.on && d.stretch > ROPE_PULL) || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode !== 'getup' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
+      if (S.mode !== 'limp' && (d.stretch > ROPE_PULL || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode !== 'getup' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
         S.mode = 'limp'; S.restT = 0; S.swing[0].on = S.swing[1].on = false;
       }
       if (S.mode === 'limp') {
         // lying still on a surface for a while -> get up
         if (d.contactAge < 0.4 && d.comSpeed(h) < REST_SPEED) S.restT += h; else S.restT = 0;
-        if (S.restT > REST_TIME && !(env.rope && env.rope.on && d.stretch > ROPE_PULL) && !S.hold) startGetup(d, env, hx, hy);
+        if (S.restT > REST_TIME && !d.stretch > ROPE_PULL && !S.hold) startGetup(d, env, hx, hy);
         return;
       }
 

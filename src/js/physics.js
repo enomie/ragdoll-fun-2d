@@ -77,7 +77,7 @@
       this.contactAge = 1; // seconds since any particle touched a surface
       this.groundAge = 0; // seconds since a foot last touched a surface
       this.tension = 0; this.stretch = 0; this.ropeD = 0;
-      this.maxTension = 0;
+      this.maxTension = 0; this.oneRope = [null]; // oneRope: lets a single env.rope run through the same loop without allocating
       const py = feetY - 0.85;
       for (let i = 0; i < N; i++) {
         this.x[i] = this.ox[i] = cx + REST[i][0];
@@ -232,10 +232,12 @@
           ay[i] += alpha * (x[i] - cx);
         }
       }
-      // --- rope (Hooke spring, only pulls) on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
-      const rope = env.rope;
+      // --- ropes (Hooke springs, only pull), each on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
       this.tension = 0; this.stretch = 0;
-      if (rope && rope.on) {
+      const ropes = env.ropes || (env.rope ? (this.oneRope[0] = env.rope, this.oneRope) : null);
+      for (let r = 0; ropes && r < ropes.length; r++) {
+        const rope = ropes[r];
+        if (!rope.on) continue;
         const A = rope.hold; // the particle the rope hangs on (the hand)
         const hx = x[A], hy = y[A];
         const hvx = (x[A] - ox[A]) / h, hvy = (y[A] - oy[A]) / h;
@@ -248,8 +250,8 @@
           let F = rope.k * st + rope.c * (hvx * ux + hvy * uy);
           if (F < 0) F = 0;
           ax[A] -= (ux * F) / m[A]; ay[A] -= (uy * F) / m[A];
-          this.tension = F; this.stretch = st;
-          if (F > this.maxTension) this.maxTension = F;
+          this.tension += F; if (st > this.stretch) this.stretch = st;
+          if (this.tension > this.maxTension) this.maxTension = this.tension;
         }
       }
       // --- integrate
