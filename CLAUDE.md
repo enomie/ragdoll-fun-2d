@@ -4,7 +4,7 @@ Ragdoll Fun — 2D ragdoll + rope physics game base (browser, desktop + mobile).
 
 ## Game design
 
-Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop: the ragdoll swings on an elastic rope that hangs on its hand, the player draws shapes with limited ink, blood stays. Full-height levels: the level always fills the screen height, never scrolls vertically; if it is wider than the screen the camera scrolls horizontally (only when the ragdoll would leave the screen, clamped to the level). Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN. Requirements (with done/open status): [REQUIREMENTS.md](REQUIREMENTS.md) — read it before feature work and keep it current.
+Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop: the ragdoll swings on a rope (normal or elastic, the player's choice) that hangs on its hand, the player draws shapes with limited ink, blood stays. Full-height levels: the level always fills the screen height, never scrolls vertically; if it is wider than the screen the camera scrolls horizontally (only when the ragdoll would leave the screen, clamped to the level). Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN. Requirements (with done/open status): [REQUIREMENTS.md](REQUIREMENTS.md) — read it before feature work and keep it current.
 
 Level sizes: a level's height always maps to the screen height, so levels may differ in height (= zoom level); width is free and scrolls horizontally when wider than the screen.
 
@@ -28,5 +28,5 @@ Level sizes: a level's height always maps to the screen height, so levels may di
 - Git: `main` always works, work on `feat/`, `fix/`, `chore/` branches, small commits with `feat:`/`fix:`/`docs:`/`refactor:`/`chore:` prefix; `npm run backup` before bigger changes.
 - i18n: no hard-coded UI strings. Add the key to `src/locales/en.js` and `de.js` (same keys, enforced by a test), use `BR.t(key)` in code or `data-i18n` in HTML. Locales are plain scripts instead of JSON so the game still runs via file://.
 - Still to adopt: Vitest (tests use `node --test` for now), renaming the short legacy names to the vocabulary.
-- The rope hangs on the right hand (`rope.hold`, `BR.makeRope(..., hold)`), a deliberate change in `physics.js` vs. Deep Drop (ankles there).
+- The rope hangs on the hand turned to the screen (`rope.hold`, hand A, `BR.makeRope(..., hold)`), a deliberate change in `physics.js` vs. Deep Drop (ankles there). The player places it: *Attach rope* starts the aim phase (rope from the yellow hand dot to the pointer), the next click sets the anchor (`game.js`). Look of the ragdoll (`render.js`): black outlines only, blue head with nose tip, yellow hand dots.
 - `physics.js`, `util.js`, `palette.js` come from the sibling game Deep Drop (`../2d_bungee_ragdoll_simulator `).

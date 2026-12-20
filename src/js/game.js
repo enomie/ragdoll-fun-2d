@@ -13,14 +13,14 @@
     { w: 70, h: 24, start: { x: -32, y: 6 }, boxes: [{ x0: -34.5, y0: 6, x1: -26, y1: 6.6 }, { x0: -18, y0: 10, x1: -8, y1: 10.6 }, { x0: 0, y0: 14, x1: 12, y1: 14.6 }, { x0: 18, y0: 9, x1: 28, y1: 9.6 }] },
   ];
   const MASS = 70;          // kg
-  const ROPE_LEN = 7;       // m
-  const ROPE_K = 4 * MASS * G; // rope constant (N): static stretch = L/4
+  const ROPE_K = { elastic: 4 * MASS * G, normal: 400 * MASS * G }; // rope constant (N) per rope type: elastic static stretch = L/4, normal practically none
+  const ROPE_MIN = 0.5;     // m, shortest rope
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, ax: 0, ay: 1 };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true } };
   let level = levels[0];
-  const S = { doll: null, rope: null, env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0 };
+  const S = { doll: null, rope: null, env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true };
 
   function resize() {
     view.dpr = Math.min(root.devicePixelRatio || 1, 2);
@@ -33,7 +33,7 @@
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
     view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - 0.6;
-    level = lv; view.ax = lv.start.x + 6; resize(); reset(); updateCamera(true);
+    level = lv; resize(); reset(); updateCamera(true);
   }
 
   /** y of the surface under x for something at height y (the highest platform top below it, else the floor). */
@@ -47,7 +47,8 @@
   }
 
   function reset() {
-    const rope = BR.makeRope(view.ax, view.ay, ROPE_LEN, ROPE_K, MASS);
+    view.aim.on = false;
+    const rope = BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS);
     rope.on = false; // the ragdoll starts standing on its platform; the rope is attached on demand
     const d = new BR.Ragdoll(MASS, level.start.x, level.start.y - BR.PHYS.RADIUS[I.FTA]);
     S.doll = d; S.rope = rope; S.grab = -1; S.acc = 0;
@@ -57,7 +58,7 @@
       stand: false, walkV: 0, legMin: [1, 1], tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
     BR.control.reset(d, S.env);
-    document.getElementById('btn-rope').textContent = BR.t('hud.attach');
+    updateHud();
     updateCamera(true);
   }
 
@@ -73,26 +74,55 @@
 
   function toWorld(e) { return { x: (e.clientX - view.w / 2) / view.ppm + view.camX, y: e.clientY / view.ppm }; }
 
+  function updateHud() {
+    const r = S.rope;
+    document.getElementById('btn-rope').textContent = BR.t(r.on ? 'hud.cut' : view.aim.on ? 'hud.cancel' : 'hud.attach');
+    document.getElementById('btn-rope-type').textContent = BR.t(S.elastic ? 'hud.elastic' : 'hud.normal');
+    document.getElementById('hint').textContent = BR.t(view.aim.on ? 'hud.aim' : 'hud.hint');
+  }
+
+  /** The player clicked the loose end: the rope hangs from the hold to (x, y), as long as that distance. */
+  function attachRope(x, y) {
+    const d = S.doll, hold = S.rope.hold;
+    const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
+    const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
+    rope.elastic = S.elastic; S.rope = rope; S.env.rope = rope; view.aim.on = false; updateHud();
+  }
+
+  function toggleRope() {
+    if (S.rope.on) { S.rope.on = false; } else if (view.aim.on) { view.aim.on = false; } else {
+      const d = S.doll, h = S.rope.hold;
+      view.aim.on = true; view.aim.x = d.x[h]; view.aim.y = d.y[h] - 3;
+    }
+    updateHud();
+  }
+
   cv.addEventListener('pointerdown', function (e) {
     const p = toWorld(e), d = S.doll;
+    if (view.aim.on) { attachRope(p.x, p.y); e.preventDefault(); return; }
     let best = -1, bd = GRAB_R;
     for (let i = 0; i < N; i++) { const r = Math.hypot(d.x[i] - p.x, d.y[i] - p.y); if (r < bd) { bd = r; best = i; } }
     S.grab = best; S.tx = p.x; S.ty = p.y; BR.control.setHold(best >= 0);
     if (best >= 0) { try { cv.setPointerCapture(e.pointerId); } catch (_) { /* old browsers */ } }
     e.preventDefault();
   });
-  cv.addEventListener('pointermove', function (e) { if (S.grab >= 0) { const p = toWorld(e); S.tx = p.x; S.ty = p.y; } });
+  cv.addEventListener('pointermove', function (e) {
+    const p = toWorld(e);
+    if (view.aim.on) { view.aim.x = p.x; view.aim.y = p.y; }
+    if (S.grab >= 0) { S.tx = p.x; S.ty = p.y; }
+  });
   const release = function () { S.grab = -1; BR.control.setHold(false); };
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 
   document.getElementById('btn-reset').addEventListener('click', function () { reset(); this.blur(); });
-  document.getElementById('btn-rope').addEventListener('click', function () {
-    S.rope.on = !S.rope.on; this.textContent = BR.t(S.rope.on ? 'hud.cut' : 'hud.attach'); this.blur();
-  });
+  document.getElementById('btn-rope').addEventListener('click', function () { toggleRope(); this.blur(); });
+  document.getElementById('btn-rope-type').addEventListener('click', function () { S.elastic = view.aim.elastic = !S.elastic; updateHud(); this.blur(); });
   root.addEventListener('keydown', function (e) {
     if (e.key === 'r' || e.key === 'R') reset();
     if (e.key === 'n' || e.key === 'N') setLevel(S.level + 1);
-    if (e.key === 'c' || e.key === 'C') document.getElementById('btn-rope').click();
+    if (e.key === 'c' || e.key === 'C') toggleRope();
+    if (e.key === 't' || e.key === 'T') document.getElementById('btn-rope-type').click();
+    if (e.key === 'Escape' && view.aim.on) toggleRope();
   });
   root.addEventListener('resize', resize);
 

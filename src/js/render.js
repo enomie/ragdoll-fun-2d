@@ -13,7 +13,9 @@
     ctx.strokeStyle = col; ctx.lineWidth = w; line(ctx, d, a, b, c);
   }
 
-  /** view = { w, h, ppm, left, right, floorY, ax, ay }; world metres -> pixels via ppm. */
+  function handDot(ctx, d, i, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(d.x[i], d.y[i], 0.07, 0, 6.2832); ctx.fill(); }
+
+  /** view = { w, h, ppm, left, right, floorY, aim }; world metres -> pixels via ppm. */
   BR.drawScene = function (ctx, view, doll, rope, boxes) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.fillStyle = P.g10; ctx.fillRect(0, 0, view.w, view.h); // outside the level
@@ -21,18 +23,21 @@
     // level area, ground + ceiling anchor (flat fills, no outline)
     ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.h / view.ppm);
     ctx.fillStyle = P.c19; ctx.fillRect(view.left, view.floorY, view.right - view.left, view.h / view.ppm - view.floorY + 1);
-    ctx.fillStyle = P.g7; ctx.fillRect(view.ax - 0.5, view.ay - 0.2, 1, 0.2);
     if (boxes) { ctx.fillStyle = P.g7; for (let k = 0; k < boxes.length; k++) { const b = boxes[k]; ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); } }
-    // rope
-    if (rope.on) {
-      const hx = doll.x[rope.hold], hy = doll.y[rope.hold];
-      ctx.strokeStyle = P.c4; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(view.ax, view.ay); ctx.lineTo(hx, hy); ctx.stroke();
+    // rope: attached (anchor to hold) or being aimed (hold to pointer)
+    const hold = rope.hold, aim = view.aim && view.aim.on;
+    if (rope.on || aim) {
+      const ex = rope.on ? rope.ax : view.aim.x, ey = rope.on ? rope.ay : view.aim.y;
+      ctx.strokeStyle = (rope.on ? rope.elastic : view.aim.elastic) ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(doll.x[hold], doll.y[hold]); ctx.lineTo(ex, ey); ctx.stroke();
+      if (rope.on) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(ex, ey, 0.1, 0, 6.2832); ctx.fill(); }
     }
-    const skin = P.c20, suit = P.c12, suitB = P.c13, out = P.g10;
+    const skin = P.c11, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
     limb(ctx, doll, I.HIPB, I.KNB, I.FTB, 0.17, suitB, out);
     limb(ctx, doll, I.SHB, I.ELB, I.HNB, 0.11, suitB, out);
+    handDot(ctx, doll, I.HNB, dot);
+    handDot(ctx, doll, I.HNB, dot);
     ctx.fillStyle = suit; ctx.strokeStyle = out; ctx.lineWidth = 0.07; ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(doll.x[I.SHA], doll.y[I.SHA]); ctx.lineTo(doll.x[I.SHB], doll.y[I.SHB]);
@@ -40,6 +45,14 @@
     ctx.stroke(); ctx.fill();
     limb(ctx, doll, I.HIPA, I.KNA, I.FTA, 0.17, suit, out);
     limb(ctx, doll, I.SHA, I.ELA, I.HNA, 0.11, suit, out);
-    ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(doll.x[I.HEAD], doll.y[I.HEAD], R[I.HEAD], 0, 6.2832); ctx.stroke(); ctx.fill();
+    handDot(ctx, doll, I.HNA, dot);
+    // head with nose tip: forward = neck direction turned 90 degrees towards the facing
+    const hx = doll.x[I.HEAD], hy = doll.y[I.HEAD], r = R[I.HEAD];
+    let nx = hx - (doll.x[I.SHA] + doll.x[I.SHB]) / 2, ny = hy - (doll.y[I.SHA] + doll.y[I.SHB]) / 2;
+    const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const fx = -ny * doll.face, fy = nx * doll.face;
+    ctx.fillStyle = skin; ctx.strokeStyle = out; ctx.lineWidth = 0.07; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.arc(hx, hy, r, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + fx * r * 0.6, hy + fy * r * 0.6); ctx.lineTo(hx + fx * (r + 0.1), hy + fy * (r + 0.1)); ctx.stroke();
   };
 })(typeof window !== 'undefined' ? window : globalThis);

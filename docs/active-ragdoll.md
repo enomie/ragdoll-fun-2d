@@ -44,6 +44,10 @@ Thresholds and times: constants in `control.js` (landing, hit and rest speeds, g
 
 Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a direction held it jumps that way; a jump pressed just before landing still counts). Touch controls are open.
 
+## Look
+
+`render.js` draws the figure with black outlines only (darkest palette grey), a blue head with a nose tip line that follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. The rope starts at the dot of the hold (hand A, drawn in front). Rope placement and type are game input, not character state: attaching still triggers limp.
+
 ## Adding or changing things
 
 - **New animation**: set the arm angles and lean, and the foot targets in `control.js`; build poses through `skeleton.js`. Do not set particle positions anywhere else.

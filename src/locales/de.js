@@ -7,6 +7,10 @@
     'hud.reset': 'Neustart',
     'hud.cut': 'Seil kappen',
     'hud.attach': 'Seil anhängen',
+    'hud.cancel': 'Abbrechen',
+    'hud.elastic': 'Gummiseil',
+    'hud.normal': 'Normales Seil',
+    'hud.aim': 'Klicken, um das Seilende zu setzen',
     'hud.hint': 'Zieh an der Figur',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

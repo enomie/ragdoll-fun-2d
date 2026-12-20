@@ -17,7 +17,7 @@ npm run backup # copy key files into .backups/
 
 - Mouse / touch: drag any body part and throw it.
 - Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or attach the rope and it goes limp; once it lies still it gets up and brushes itself off.
-- `R` or *Reset*: new ragdoll. `C` or *Attach rope* / *Cut rope*: the ragdoll starts on a platform without the rope; attach it to swing. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
+- `R` or *Reset*: new ragdoll. `C` or *Attach rope* / *Cut rope*: the ragdoll starts on a platform without the rope. *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). `T` or the rope type button: normal rope or elastic rope for the next attach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
 ## Layout
 
@@ -25,7 +25,7 @@ npm run backup # copy key files into .backups/
 - `src/src-tree.txt` — generated tree of `src/`.
 - `src/locales/` — UI strings per language (`en.js` is the source, `de.js` the translation); `src/js/i18n.js` — `BR.t(key)`, language detection, `data-i18n` in `index.html`.
 - `src/js/palette.js` — the only colour source.
-- `src/js/physics.js` — Verlet ragdoll with joint limits and an elastic rope hanging on one hand.
+- `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs.
 - `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera, levels (the `levels` list lives there).

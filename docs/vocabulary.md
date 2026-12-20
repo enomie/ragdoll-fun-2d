@@ -7,9 +7,13 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | ragdoll | the player figure (`BR.Ragdoll`) | doll, dummy, character, puppet |
 | particle | one point mass of the ragdoll | node, bone, vertex |
 | constraint | distance or range link between two particles | joint, stick |
-| rope | the elastic rope the ragdoll hangs on (`BR.makeRope`) | bungee, cord, string |
-| anchor | the fixed rope end in the level | hook, pivot |
-| hold | the particle the rope hangs on (`rope.hold`) | grip, attach point |
+| rope | the rope the ragdoll hangs on (`BR.makeRope`), of one rope type | bungee, cord, string |
+| rope type | `normal` (does not stretch) or `elastic` (rubber), chosen before the rope is attached | rope mode, rubber |
+| anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
+| hold | the particle the rope hangs on (`rope.hold`): the hand turned to the screen, hand A | grip, attach point |
+| hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
+| aim | the phase after *Attach rope* and before the anchor click: the rope runs from the hand dot to the pointer (`view.aim`) | preview, placing |
+| nose tip | the short line on the head that shows where the ragdoll faces | beak |
 | level | one playable single-height scene with its own size | stage, map, screen |
 | level width / level height | extent of a level in metres (`levels` in `game.js`) | world size |
 | camera | horizontal scroll position of the view (`view.camX`) | viewport offset, scroll |

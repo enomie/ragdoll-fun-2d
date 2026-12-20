@@ -5,7 +5,10 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 ## Game concept
 
 - Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop. Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN
-- The ragdoll swings on an elastic rope that hangs on its hand — **done** (right hand, `rope.hold`).
+- The ragdoll swings on a rope that hangs on its hand — **done** (hand turned to the screen, `rope.hold`).
+- Rope placement: *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
+- Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` button, key `T`).
+- Look of the ragdoll: black outlines only, blue head, nose tip line, yellow dot at the end of each arm — **done** (`render.js`).
 - The player draws shapes with limited ink — **open**.
 - Blood stays — **open**.
 - Level goal, death (splat, gibbing) and restart flow — **open**.
