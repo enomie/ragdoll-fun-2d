@@ -17,7 +17,7 @@
   const FLAP_REACH = 0.7;    // m, how close a click must be to a flap
 
   /** The hopper's outline around its outlet, for drawing and as an obstacle. */
-  const HOPPER = { x: [-1.3, 1.3, 0.35, -0.35], y: [-1.9, -1.9, 0, 0] };
+  const HOPPER = { x: [-1.25, 1.25, 0.25, -0.25], y: [-2, -2, 0, 0] }; // on the grid (BR.GRID)
 
   function makeBed(data) {
     const n = Math.max(2, Math.round((data.x1 - data.x0) / CELL)), height = new Float64Array(n), pts = data.heap || [];
@@ -127,11 +127,11 @@
         for (let k = 0; k < hoppers.length; k++) {
           const q = hoppers[k], level01 = q.amount / q.full;
           if (level01 > 0.001) { // a window showing what is left
-            const top = q.y - 0.2 - 1.5 * level01, half = (v) => 0.3 + ((q.y - v) / 1.9) * 0.85;
+            const top = q.y - 0.2 - 1.5 * level01, half = (v) => 0.2 + ((q.y - v) / 2) * 0.85;
             ctx.fillStyle = sandColor; ctx.beginPath(); ctx.moveTo(q.x - half(top), top); ctx.lineTo(q.x + half(top), top); ctx.lineTo(q.x + half(q.y - 0.2), q.y - 0.2); ctx.lineTo(q.x - half(q.y - 0.2), q.y - 0.2); ctx.closePath(); ctx.fill();
           }
           ctx.fillStyle = flapColor;
-          if (q.open) ctx.fillRect(q.x + 0.35, q.y, 0.12, 0.6); else ctx.fillRect(q.x - 0.45, q.y, 0.9, 0.16);
+          if (q.open) ctx.fillRect(q.x + 0.25, q.y, 0.12, 0.6); else ctx.fillRect(q.x - 0.35, q.y, 0.7, 0.16);
         }
       },
     };

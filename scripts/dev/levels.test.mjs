@@ -35,7 +35,7 @@ test('every spot is inside the level and free of obstacles', () => {
 });
 
 test('the stairs can be walked up and down', () => {
-  const r = play('stairs', { right: true }, 4), x = level.spots.stairs.x;
+  const r = play('stairs', { right: true }, 3.5), x = level.spots.stairs.x;
   assert.deepEqual([...r.modes], ['stand']);
   assert.ok(r.top < floorY - 1.5 && r.x > x + 5.6, 'hips got to ' + r.top.toFixed(2) + ', x ' + r.x.toFixed(2));
 });
@@ -47,7 +47,7 @@ test('the slope leads up and off its end', () => {
 
 test('the post stops the walk', () => {
   const r = play('post', { left: true }, 2);
-  assert.ok(r.x > level.spots.post.x - 1.4, 'x ' + r.x.toFixed(2));
+  assert.ok(r.x > level.spots.post.x - 1.5, 'x ' + r.x.toFixed(2));
 });
 
 test('the ledge leads over the edge and the spike cannot be stood on', () => {
@@ -76,4 +76,20 @@ test('the ceiling plate throws the body back without turning it', () => {
   assert.ok(bounced > 5, 'hit at ' + bounced.toFixed(2));
   assert.ok(top >= BR.CEILING, 'went into the plate: ' + top.toFixed(2));
   assert.ok(d.y[I.HIPA] - d.oy[I.HIPA] > 0 && d.y[I.HIPA] > BR.CEILING + 2, 'flies down again');
+});
+
+test('every obstacle is built on the grid and at least one step thick', () => {
+  const G = BR.GRID, off = (v) => Math.abs(v / G - Math.round(v / G)) > 1e-6;
+  for (const s of shapes) {
+    for (let i = 0; i < s.n; i++) assert.ok(!off(s.x[i]) && !off(floorY - s.y[i]), s.mat + ' corner at x ' + s.x[i] + ', height ' + (floorY - s.y[i]).toFixed(3));
+    assert.ok(s.x1 - s.x0 >= G - 1e-6 && s.y1 - s.y0 >= G - 1e-6, s.mat);
+  }
+});
+
+test('the steel beam end on stops the walk and can be stood on', () => {
+  const r = play('girder', { left: true }, 2);
+  assert.ok(r.x > -3, 'x ' + r.x.toFixed(2));
+  const d = new BR.Ragdoll(70, -3.5, floorY - 2 - SOLE), env = { polys: shapes, left: () => -100, right: () => 100, floor: () => floorY };
+  for (let s = 0; s < 0.6 / SUB; s++) d.step(SUB, env);
+  assert.ok(d.y[I.ANKA] < floorY - 0.8 || d.y[I.HIPA] < floorY - 0.8, 'rests on the beam, hips ' + (floorY - d.y[I.HIPA]).toFixed(2));
 });

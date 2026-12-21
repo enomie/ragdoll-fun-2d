@@ -54,6 +54,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | view height | metres of height the screen shows (`BR.VIEW_H`); it sets the scale (`view.ppm`) | scale |
 | storey | one floor of a house, `BR.STOREY` high | level, floor |
 | ceiling plate | the plate at the top of a level that bounces one off (`BR.CEILING` thick, `env.ceiling` its underside) | lid, roof |
+| grid | the measure everything solid is built in (`BR.GRID`); one step = one grid unit | raster, tile |
+| beam | a steel beam seen from the side (`beam`, `BR.BEAM`) | girder, joist |
+| girder | a steel beam seen from its end: an I-shaped obstacle (`girder` in `levels.js`) | I-beam, profile |
 | facade | a house front drawn behind everything, nothing collides with it (`facades`) | backdrop |
 | scenery | what is only drawn behind and around the level: sky, clouds, stars, facades, walls (`BR.scenery`) | background |
 | platform | static box the ragdoll can stand on (`boxes` per level) | ledge, block |

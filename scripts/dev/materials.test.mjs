@@ -80,7 +80,7 @@ test('the deep mud hole holds until a rope pulls the body out', () => {
 });
 
 test('a thrown body slides much further on ice than on concrete', () => {
-  const slide = (name, dx) => { const r = setup(name); r.d.x.forEach((v, i) => { r.d.x[i] += dx; r.d.ox[i] += dx; }); BR.control.setHold(true); r.run(0.02, {}); r.d.kick(3, 0); BR.control.setHold(false); const x = r.d.x[I.HIPA]; r.run(2, {}); return r.d.x[I.HIPA] - x; };
+  const slide = (name, dx) => { const r = setup(name); r.d.x.forEach((v, i) => { r.d.x[i] += dx; r.d.ox[i] += dx; r.d.y[i] -= 0.25; r.d.oy[i] -= 0.25; }); /* up onto the patch */ BR.control.setHold(true); r.run(0.02, {}); r.d.kick(3, 0); BR.control.setHold(false); const x = r.d.x[I.HIPA]; r.run(2, {}); return r.d.x[I.HIPA] - x; };
   const ice = slide('ice', 2), concrete = slide('concrete', 2);
   assert.ok(ice > concrete * 1.6, 'ice ' + ice.toFixed(2) + ', concrete ' + concrete.toFixed(2));
 });

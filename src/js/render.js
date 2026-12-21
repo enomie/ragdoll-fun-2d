@@ -96,6 +96,12 @@
     ctx.stroke(); ctx.restore();
   }
 
+  /** A steel beam from the side: the web lies back between the two flanges, so it is shaded. */
+  function web(ctx, s) {
+    ctx.globalAlpha = 0.3; ctx.fillStyle = P.g10; ctx.fillRect(s.x0, s.y0 + BR.GRID, s.x1 - s.x0, s.y1 - s.y0 - 2 * BR.GRID);
+    ctx.globalAlpha = 1;
+  }
+
   /** The obstacles, or (soft) the volumes to wade in. */
   function drawShapes(ctx, shapes, soft) {
     for (let k = 0; shapes && k < shapes.length; k++) {
@@ -104,6 +110,7 @@
       ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
       for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
       ctx.closePath(); fillMaterial(ctx, m);
+      if (s.beam) web(ctx, s);
       if (m.glint) glint(ctx, s, m.glint);
       if (m.shine) shine(ctx, s, m.shine);
     }

@@ -87,9 +87,9 @@
     // walls left and right, the plate on top with a pad every few metres: it throws one back
     ctx.fillStyle = P.g8;
     ctx.fillRect(view.left - WALL, 0, WALL, view.levelH); ctx.fillRect(view.right, 0, WALL, view.levelH);
-    ctx.fillRect(view.left - WALL, 0, view.right - view.left + 2 * WALL, view.ceiling - 0.35);
+    ctx.fillRect(view.left - WALL, 0, view.right - view.left + 2 * WALL, view.ceiling - BR.GRID);
     ctx.fillStyle = P.c4;
-    for (let x = view.left; x < view.right; x += PAD_EVERY) if (x + PAD_W > x0 && x < x1) ctx.fillRect(x + (PAD_EVERY - PAD_W) / 2, view.ceiling - 0.35, PAD_W, 0.35);
+    for (let x = view.left; x < view.right; x += PAD_EVERY) if (x + PAD_W > x0 && x < x1) ctx.fillRect(x + (PAD_EVERY - PAD_W) / 2, view.ceiling - BR.GRID, PAD_W, BR.GRID);
   }
 
   BR.scenery = { draw, WALL };
