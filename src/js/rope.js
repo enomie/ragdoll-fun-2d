@@ -73,15 +73,10 @@
   }
 
   BR.rope = {
-    MAX_PIVOTS, blocked,
+    blocked,
 
     /** Does the segment cross any shape edge properly? (blocked() also counts end points inside a shape.) */
     crossesAny: function (shapes, ax, ay, bx, by) { return firstHit(shapes, ax, ay, bx, by) >= 0; },
-
-    /** Total length of the rope as it lies now: fixed segments plus the last segment to the hand. */
-    pathLength: function (rope, doll) {
-      return rope.pre + Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay);
-    },
 
     /** Update the pivots of one rope for the hand's move this sub-step: unwrap pivots the rope no longer touches, wrap around new corners. */
     wrap: function (rope, doll, shapes) {

@@ -12,7 +12,5 @@
     c11: '#4a9be0', c12: '#2f6fd0', c13: '#243f8f', c14: '#5b49c8', c15: '#8c4fd0',
     c16: '#c748b5', c17: '#ec6c9c', c18: '#f29aa6', c19: '#8a5a3a', c20: '#d9b98a',
   });
-  BR.GREYS = Object.keys(P).filter((k) => k[0] === 'g').map((k) => P[k]);
-  BR.COLORS = Object.keys(P).filter((k) => k[0] === 'c').map((k) => P[k]);
   if (typeof document !== 'undefined') for (const k in P) document.documentElement.style.setProperty('--' + k, P[k]);
 })(typeof window !== 'undefined' ? window : globalThis);

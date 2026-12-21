@@ -4,12 +4,14 @@
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
-  const { I, N, REST } = BR.PHYS;
+  const { I, N, REST, FOOT, FEET: PARTS } = BR.PHYS;
+  const TOE_X = FOOT.toe[0] - FOOT.ball[0], TOE_Y = FOOT.toe[1] - FOOT.ball[1];
   const len = (a, b) => Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1]);
-  const UPPER_ARM = len(I.SHA, I.ELA), FOREARM = len(I.ELA, I.HNA), THIGH = len(I.HIPA, I.KNA), SHIN = len(I.KNA, I.FTA);
+  const UPPER_ARM = len(I.SHA, I.ELA), FOREARM = len(I.ELA, I.HNA), THIGH = len(I.HIPA, I.KNA), SHIN = len(I.KNA, I.ANKA);
 
   const UPPER = [I.HEAD, I.SHA, I.SHB], SHOULDERS = [I.SHA, I.SHB], ELBOWS = [I.ELA, I.ELB], HANDS = [I.HNA, I.HNB];
-  const HIPS = [I.HIPA, I.HIPB], KNEES = [I.KNA, I.KNB], FEET = [I.FTA, I.FTB];
+  const POINT = 0.3; // rad
+  const HIPS = [I.HIPA, I.HIPB], KNEES = [I.KNA, I.KNB], ANKLES = [I.ANKA, I.ANKB];
 
   BR.skel = {
     THIGH, SHIN,
@@ -36,10 +38,20 @@
     legs: function (out, f, lean, angles) {
       const tx = out.tx, ty = out.ty;
       for (let k = 0; k < 2; k++) {
-        const hip = HIPS[k], knee = KNEES[k], foot = FEET[k], a = angles[k * 2] - lean, b = a + angles[k * 2 + 1];
+        const hip = HIPS[k], knee = KNEES[k], ankle = ANKLES[k], a = angles[k * 2] - lean, b = a + angles[k * 2 + 1];
         tx[knee] = tx[hip] + Math.sin(a) * THIGH * f; ty[knee] = ty[hip] + Math.cos(a) * THIGH;
-        tx[foot] = tx[knee] + Math.sin(b) * SHIN * f; ty[foot] = ty[knee] + Math.cos(b) * SHIN;
+        tx[ankle] = tx[knee] + Math.sin(b) * SHIN * f; ty[ankle] = ty[knee] + Math.cos(b) * SHIN;
+        BR.skel.foot(out, k, tx[ankle], ty[ankle], b - POINT, 0, f); // toes point down a little in the air
       }
+    },
+
+    /** Heel, ball and toe of foot k around the ankle (ax, ay). pitch: rad, positive = toes up; bend: the toes against the sole, positive = up. */
+    foot: function (out, k, ax, ay, pitch, bend, f) {
+      const tx = out.tx, ty = out.ty, c = Math.cos(pitch), s = Math.sin(pitch), heel = PARTS[k][1], ball = PARTS[k][2], toe = PARTS[k][3];
+      tx[heel] = ax + (FOOT.heel[0] * c + FOOT.heel[1] * s) * f; ty[heel] = ay - FOOT.heel[0] * s + FOOT.heel[1] * c;
+      tx[ball] = ax + (FOOT.ball[0] * c + FOOT.ball[1] * s) * f; ty[ball] = ay - FOOT.ball[0] * s + FOOT.ball[1] * c;
+      const tc = Math.cos(pitch + bend), ts = Math.sin(pitch + bend);
+      tx[toe] = tx[ball] + (TOE_X * tc + TOE_Y * ts) * f; ty[toe] = ty[ball] - TOE_X * ts + TOE_Y * tc;
     },
 
     /** Two-bone IK for leg k (0 = A, 1 = B): knee target for hip (hx, hy) and foot (fx, fy); the knee bends towards the facing f. */

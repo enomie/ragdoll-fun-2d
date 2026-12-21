@@ -8,7 +8,7 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 
 | Level | Used by | What drives the particles |
 |---|---|---|
-| Animation | stand (incl. walk, run), getup | hips, torso and legs are placed exactly every sub-step; head and arms stay soft |
+| Animation | stand (incl. walk, run), getup | hips, torso, legs and feet are placed exactly every sub-step; head and arms stay soft |
 | Muscles | head and arms in stand and getup | particles are eased towards a target pose |
 | Posture muscles | air | head, arms and legs change their pose against the torso; flight path and spin stay physics (`env.musFree`) |
 | None | limp | physics only |
@@ -16,7 +16,7 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 ## Layers
 
 - **Physics** — `src/js/physics.js`. Verlet particles with constraints, floor, walls, ceiling and static obstacles (polygons, `env.polys`). Provides the muscle step (`env.mus`, `env.tx`, `env.ty`), the impact readings the controller reacts to (`impactFoot`, `impactBody`, `impactWall`, `contactAge`, `groundAge`) and helpers (`kick`, `flip`, `comSpeed`). Muscles are momentum-neutral: the rest of the body takes the reaction, so they cannot push the figure through the air. A muscle moves a particle at a limited speed.
-- **Skeleton** — `src/js/skeleton.js`. Forward kinematics for torso, head and arms from a lean angle and four arm angles; two-bone inverse kinematics for the legs (knee from hip and foot, bending towards the facing). Writes targets, no allocations.
+- **Skeleton** — `src/js/skeleton.js`. Forward kinematics for torso, head and arms from a lean angle and four arm angles; two-bone inverse kinematics for the legs (knee from hip and ankle, bending towards the facing); heel, ball and toe from ankle, sole pitch and toe bend (`foot`). Writes targets, no allocations.
 - **Control** — `src/js/control.js`. Key input, the state machine, gait, getup, and the per-sub-step `update`. Runs before every physics sub-step; it reads only key state and physics state, so the simulation stays deterministic.
 - **Game** — `src/js/game.js`. Builds the env (platforms, `groundAt`, target arrays), tells the controller when the pointer holds a body part (`setHold`) and resets it.
 - **Render** — `src/js/render.js`. Draws the particles; knows nothing about states.
@@ -45,13 +45,22 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 
 Thresholds and times: constants in `control.js` (landing, hit and rest speeds, getup duration, step sizes per walk / run).
 
+## Feet
+
+A foot is four particles: ankle, heel, ball and toe (`FOOT`, `FEET` in `physics.js`). Ankle, heel and ball are rigid; the toe hinges at the ball.
+
+- **Foot IK** (`footOn` in `control.js`): the ground under heel and ball gives the pitch of the sole and the height of the ankle; then the leg IK runs to that ankle, and the hips sink until the lower foot is reached. A difference steeper than `PITCH_MAX` is a step: the foot stays flat on the higher side.
+- **Rolling**: a stepping foot comes down on its heel (`HEEL_STRIKE`), lies flat, lifts its heel around the ball as it falls behind while the toes stay on the ground (`HEEL_OFF`), and pushes off into the next step.
+- **Air and limp**: posture muscles point the feet a little down in the air; limp feet are plain physics inside their joint limits.
+- **Corners**: between its points a sole is checked against obstacle corners (`soles` in `physics.js`), so it rests on an edge instead of letting it through.
+
 ## Joint limits
 
-Hips, knees, shoulders and elbows only move within an angle range against the parent segment (`LIMIT` in `physics.js`; the parent of thigh and upper arm is the torso). A limit turns the limb back a little per iteration, shared by mass between the two ends; the whole body keeps its angular momentum, so it adds no momentum and a hard hit can exceed it for a moment. The turn gives no speed (the previous position moves along) and whatever still moves the limb further out is removed: a limit that adds speed flings the whole body off the ground. The limits apply in every state and follow the facing (`face`). The neck is limited by distance constraints.
+Hips, knees, ankles, toes, shoulders and elbows only move within an angle range against the parent segment (`LIMIT` in `physics.js`; the parent of thigh and upper arm is the torso). A limit turns the limb back a little per iteration, shared by mass between the two ends; the whole body keeps its angular momentum, so it adds no momentum and a hard hit can exceed it for a moment. The turn gives no speed (the previous position moves along) and whatever still moves the limb further out is removed: a limit that adds speed flings the whole body off the ground. The limits apply in every state and follow the facing (`face`). The neck is limited by distance constraints.
 
 ## Obstacles
 
-Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under a foot from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Limits: limbs collide as points with a radius, not as segments; a very thin polygon can be tunnelled by a fast particle.
+Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under heel and ball from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Limits: apart from the soles, limbs collide as points with a radius, not as segments; a very thin polygon can be tunnelled by a fast particle.
 
 ## Input
 
@@ -59,7 +68,7 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a cap whose brim follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
+`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a cap whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
 
 ## Adding or changing things
 

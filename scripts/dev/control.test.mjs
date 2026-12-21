@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './stub-listeners.mjs'; // control.js registers key listeners on the global object
 import '../../src/js/palette.js';
-import '../../src/js/util.js';
 import '../../src/js/polygon.js';
 import '../../src/js/physics.js';
 import '../../src/js/skeleton.js';
@@ -12,10 +11,10 @@ const BR = globalThis.BR, { SUB, I } = BR.PHYS, keys = BR.control.keys;
 
 const BOX = { x0: -19.5, y0: 5, x1: -5, y1: 5.6 };
 function setup(startX = -15) {
-  const d = new BR.Ragdoll(70, startX, 5 - BR.PHYS.RADIUS[I.FTA]);
+  const d = new BR.Ragdoll(70, startX, 5 - BR.PHYS.SOLE);
   const t = BR.skel.makeTargets();
   const env = {
-    polys: [BR.polygon.box(BOX)], left: () => -20, right: () => 20, floor: () => 15.4, events: [],
+    polys: [BR.polygon.box(BOX)], left: () => -20, right: () => 20, floor: () => 15.4,
     tx: t.tx, ty: t.ty, mus: new Float64Array(BR.PHYS.N),
     groundAt: (x, y) => (x >= BOX.x0 && x <= BOX.x1 && BOX.y0 >= y - 0.4 ? BOX.y0 : 15.4),
   };
@@ -112,7 +111,7 @@ function worstJoint(d) {
   let worst = 0;
   for (const s of ['A', 'B']) {
     for (const [rel, lim] of [
-      [seg(I['HIP' + s], I['KN' + s]) - torso, L.hip], [seg(I['KN' + s], I['FT' + s]) - seg(I['HIP' + s], I['KN' + s]), L.knee],
+      [seg(I['HIP' + s], I['KN' + s]) - torso, L.hip], [seg(I['KN' + s], I['ANK' + s]) - seg(I['HIP' + s], I['KN' + s]), L.knee],
       [seg(I['SH' + s], I['EL' + s]) - torso, L.shoulder], [seg(I['EL' + s], I['HN' + s]) - seg(I['SH' + s], I['EL' + s]), L.elbow],
     ]) {
       const mid = (lim[0] + lim[1]) / 2, t = 2 * Math.PI;
@@ -136,7 +135,7 @@ test('walking or running off a ledge never stretches a leg', () => {
     for (const run of [false, true]) {
       const a = setup(startX); a.run(0.3); keys.right = true; keys.run = run;
       let longest = 0;
-      for (let s = 0; s < 4 / SUB; s++) { a.run(SUB); longest = Math.max(longest, ...['A', 'B'].map((k) => Math.hypot(a.d.x[I['FT' + k]] - a.d.x[I['HIP' + k]], a.d.y[I['FT' + k]] - a.d.y[I['HIP' + k]]))); }
+      for (let s = 0; s < 4 / SUB; s++) { a.run(SUB); longest = Math.max(longest, ...['A', 'B'].map((k) => Math.hypot(a.d.x[I['ANK' + k]] - a.d.x[I['HIP' + k]], a.d.y[I['ANK' + k]] - a.d.y[I['HIP' + k]]))); }
       assert.ok(longest < BR.PHYS.LEG + 0.1, 'from ' + startX + (run ? ' running: ' : ' walking: ') + longest.toFixed(2));
     }
   }
@@ -168,7 +167,7 @@ test('muscles in the air change neither the flight path nor the spin', () => {
   const fly = (muscles) => {
     const d = new BR.Ragdoll(70, 0, 50), t = BR.skel.makeTargets(), N = BR.PHYS.N;
     for (let i = 0; i < N; i++) d.ox[i] = d.x[i] - (2 - 3 * (d.y[i] - 49)) * SUB, d.oy[i] = d.y[i] - 3 * d.x[i] * SUB;
-    const env = { left: () => -500, right: () => 500, floor: () => 1000, events: [], tx: t.tx, ty: t.ty, mus: new Float64Array(N), musFree: true };
+    const env = { left: () => -500, right: () => 500, floor: () => 1000, tx: t.tx, ty: t.ty, mus: new Float64Array(N), musFree: true };
     for (let s = 0; s < 0.6 / SUB; s++) {
       if (muscles) { BR.skel.upper(env, 1, d.x[I.HIPA], d.y[I.HIPA], 0.3, [2, 2.3, 1.6, 2]); BR.skel.legs(env, 1, 0.3, [1, -1.5, 0.4, -1]); env.mus.fill(0.02, 5); }
       d.step(SUB, env);
@@ -212,8 +211,8 @@ test('jumps straight up at the edge of the level', () => {
 /** Standing on a slope that rises to the right by `rise` per metre; the floor of the test env is far below. */
 function onSlope(rise, x = -10) {
   const slope = BR.polygon.make([-14, -6, -6], [12, 12, 12 - 8 * rise]);
-  const d = new BR.Ragdoll(70, x, 12 - (x + 14) * rise - BR.PHYS.RADIUS[I.FTA]), t = BR.skel.makeTargets();
-  const env = { polys: [slope], left: () => -20, right: () => 20, floor: () => 15.4, events: [], tx: t.tx, ty: t.ty, mus: new Float64Array(BR.PHYS.N),
+  const d = new BR.Ragdoll(70, x, 12 - (x + 14) * rise - BR.PHYS.SOLE), t = BR.skel.makeTargets();
+  const env = { polys: [slope], left: () => -20, right: () => 20, floor: () => 15.4, tx: t.tx, ty: t.ty, mus: new Float64Array(BR.PHYS.N),
     groundAt: (px, py) => Math.min(15.4, BR.polygon.surfaceY(slope, px, py - 0.4)) };
   keys.left = keys.right = keys.run = false;
   BR.control.reset(d, env);
@@ -233,4 +232,36 @@ test('a jump from a slope does not blow up', () => {
 test('a steep face cannot be stood on', () => {
   const a = onSlope(1.5); a.run(0.1);
   assert.notEqual(BR.control.mode(), 'stand');
+});
+
+/** Pitch (rad, toes up) of the sole (heel -> ball) and of the toes (ball -> toe) of foot k (0 = A, 1 = B). */
+function footAngles(d, k) {
+  const [, heel, ball, toe] = BR.PHYS.FEET[k], up = (a, b) => Math.atan2(d.y[a] - d.y[b], (d.x[b] - d.x[a]) * d.face);
+  return { sole: up(heel, ball), toes: up(ball, toe) };
+}
+
+test('both soles lie flat on flat ground', () => {
+  const a = setup(); a.run(1);
+  for (const k of [0, 1]) {
+    assert.ok(Math.abs(footAngles(a.d, k).sole) < 0.05, 'pitch ' + footAngles(a.d, k).sole.toFixed(2));
+    for (const i of BR.PHYS.FEET[k].slice(1)) assert.ok(a.d.y[i] + BR.PHYS.RADIUS[i] < BOX.y0 + 0.02, 'particle ' + i + ' above the ground');
+  }
+});
+
+test('the soles follow a slope', () => {
+  for (const rise of [0.3, 0.55]) {
+    const a = onSlope(rise); a.run(1);
+    assert.equal(BR.control.mode(), 'stand');
+    for (const k of [0, 1]) assert.ok(Math.abs(footAngles(a.d, k).sole - Math.atan(rise) * a.d.face) < 0.1, rise + ': ' + footAngles(a.d, k).sole.toFixed(2));
+  }
+});
+
+test('walking rolls the feet: toes up at the heel strike, heel up with the toes on the ground', () => {
+  const a = setup(-18); a.run(0.3); keys.right = true; a.run(0.5);
+  let strike = 0, lift = 0, bent = 0;
+  for (let s = 0; s < 2 / SUB; s++) {
+    a.run(SUB); const f = footAngles(a.d, 0);
+    strike = Math.max(strike, f.sole); lift = Math.min(lift, f.sole); bent = Math.max(bent, f.toes - f.sole);
+  }
+  assert.ok(strike > 0.15 && lift < -0.3 && bent > 0.3, [strike, lift, bent].map((v) => v.toFixed(2)).join(' '));
 });

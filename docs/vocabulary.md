@@ -12,6 +12,12 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
 | hold | the particle a rope hangs on (`rope.hold`): hand A or hand B; one rope per hold | grip, attach point |
 | right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |
+| foot | ankle, heel, ball and toe of one leg (`FEET` in `physics.js`); ankle = `I.ANKA` / `I.ANKB` | paw |
+| sole | the underside of a foot, heel to ball to toe | - |
+| ball | the point of the sole where the toes hinge | pad |
+| shoe | how a foot is drawn | boot |
+| foot IK | ankle height and sole pitch from the ground under the foot | - |
+| pitch / roll | angle of a sole (toes up positive) / the extra turn around heel or ball while stepping | tilt |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
 | aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
 | obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Platforms (`boxes` per level, `BR.polygon.box`) and any other polygon (`polys`) together are `env.polys` in the game, also used by the rope |
@@ -31,7 +37,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | floor | bottom boundary of a level | ground |
 | ink | limited drawing resource for player shapes (planned) | paint, pencil |
 | splat | death by hitting a surface too fast | crash |
-| gib | tear a limb off | dismember |
+| gib | tear a limb off (planned) | dismember |
 | probe | test circle checked against obstacles before the body moves there | sensor, feeler |
 | joint limit | angle range of a limb against its parent segment | stop, clamp |
 | windup | going into the knees before a jump takes off | anticipation, pre-jump |

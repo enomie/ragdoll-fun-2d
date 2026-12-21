@@ -1,12 +1,12 @@
 /* Ragdoll Fun — character control: an active ragdoll. Keyboard: arrow keys walk, Shift runs, Space / Arrow Up jumps.
- * A state machine decides how much of the body the character controls: stand = hips, torso and legs follow an animation (root motion, foot steps,
- * two-bone IK), head and arms stay soft; getup also uses muscles (env.mus, env.tx, env.ty from skeleton.js);
- * air and limp = no control at all = a plain ragdoll. update() runs before every physics sub-step,
+ * A state machine decides how much of the body the character controls: stand and getup = hips, torso, legs and feet follow an animation (root
+ * motion, foot steps, foot and leg IK), head and arms stay soft on muscles (env.mus, env.tx, env.ty from skeleton.js);
+ * air = posture muscles only; limp = no control at all = a plain ragdoll. update() runs before every physics sub-step,
  * only reads the key state and the physics state, and allocates nothing, so the simulation stays deterministic. */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
-  const { I, N, RADIUS } = BR.PHYS, SK = BR.skel;
+  const { I, N, RADIUS, FOOT, SOLE, FEET } = BR.PHYS, SK = BR.skel;
 
   // movement
   const WALK = 1.8, RUN = 4.5;          // m/s body speed
@@ -26,6 +26,12 @@
   const REST_SPEED = 0.6, REST_TIME = 0.8, GETUP_TIME = 1.8, BRUSH_TIME = 1.6; // s unless noted
   // landing on the feet, by the downward speed at touchdown: from LAND_SOFT (m/s) on the crouch gets deeper and longer, at FALL_SPEED it is a fall
   const LAND_SOFT = 5, LAND_TIME = [0.25, 0.7], LAND_DIP = [0.06, 0.3]; // [soft, hardest]: s, share of the leg length
+  // feet: the ankle position and pitch come from the ground under heel and ball (foot IK); roll turns the foot on its ball (heel up) or heel (toes up)
+  const PITCH_MAX = 0.8;   // rad, a steeper difference between heel and ball is a step, not a slope
+  const HEEL_OFF = 0.7;    // rad, how far the heel lifts before the foot leaves the ground
+  const HEEL_STRIKE = 0.3; // rad, toes up when a stepping foot comes down
+  const ROLL_RATE = 14, PITCH_RATE = 30; // 1/s
+  const TOE_AHEAD = 0.15;  // m, how far the toes reach before the ankle (a step must not end in a wall)
   const LEG_STAND = 0.985;
   const GETUP_BLEND = 0.35;             // share of the getup during which the lying pose turns into the animation
   const STEEP = 1;                      // rise per run of a surface too steep to stand on (45 degrees): the body slides instead
@@ -44,7 +50,9 @@
 
   const keys = { left: false, right: false, run: false };
   const newSwing = () => ({ on: false, u: 0, sx: 0, by: 0, tx: 0, T: 0.3, lift: 0.1 });
-  const S = { vy: 0, g0: { hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0] };
+  const newFoot = () => ({ pitch: 0, roll: 0, roll0: 0, bend: 0 });
+  const sole = { pitch: 0, ground: false }; // result of footOn
+  const S = { fresh: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0] };
 
   function setKey(e, down) {
     const k = e.key;
@@ -85,8 +93,29 @@
     return false;
   }
 
-  /** Height of a foot at x that is now at height y: on the ground, or unchanged where there is only a drop. */
-  function footOn(env, x, y, i) { const g = env.groundAt(x, y) - RADIUS[i]; return g - y > DROP ? y : g; }
+  /** Foot IK: the height of the ankle of a flat or sloped foot at x whose ankle is now at height y, facing f. Leaves the pitch of the sole and
+   *  whether there is ground in `sole`. Over a drop the height stays as it is. */
+  function footOn(env, x, y, f) {
+    const low = y + SOLE, heelX = x + FOOT.heel[0] * f, ballX = x + FOOT.ball[0] * f;
+    let heel = env.groundAt(heelX, low), ball = env.groundAt(ballX, low);
+    const noHeel = heel - low > DROP, noBall = ball - low > DROP;
+    sole.pitch = 0; sole.ground = !(noHeel && noBall);
+    if (!sole.ground) return y;
+    if (!noHeel && !noBall) sole.pitch = Math.atan2(heel - ball, FOOT.ball[0] - FOOT.heel[0]);
+    if (Math.abs(sole.pitch) > PITCH_MAX) sole.pitch = 0; // a step: stand flat on the higher side
+    const c = Math.cos(sole.pitch), s = Math.sin(sole.pitch);
+    let ankle = Infinity;
+    if (!noHeel) ankle = heel - RADIUS[I.HEELA] - (FOOT.heel[1] * c - FOOT.heel[0] * s);
+    if (!noBall) ankle = Math.min(ankle, ball - RADIUS[I.BALLA] - (FOOT.ball[1] * c - FOOT.ball[0] * s));
+    const mid = env.groundAt(x, low); // a crest between heel and ball
+    if (mid - low <= DROP) ankle = Math.min(ankle, mid - SOLE / c);
+    return ankle;
+  }
+  /** Pitch (rad, toes up) of the sole of foot k as the particles lie, at most `most`. */
+  function pitchOf(d, k, most) {
+    const heel = FEET[k][1], ball = FEET[k][2];
+    return Math.max(-most, Math.min(most, Math.atan2(d.y[heel] - d.y[ball], (d.x[ball] - d.x[heel]) * d.face)));
+  }
   const tilt = (d, hx, hy) => Math.atan2((d.x[I.SHA] + d.x[I.SHB]) * 0.5 - hx, hy - (d.y[I.SHA] + d.y[I.SHB]) * 0.5);
 
   const OFF_WALL = [I.HIPA, I.HIPB, I.KNA, I.KNB, I.SHA, I.SHB]; // not the feet: they step up against edges
@@ -101,9 +130,13 @@
   function poseHard(d, env, lean, w) { // w < 1: only that far from the lying pose towards the animation (start of the getup)
     SK.upper(env, d.face, S.rx, S.ry, lean, S.arms);
     for (let k = 0; k < 2; k++) {
-      const f = k ? I.FTB : I.FTA, hip = k ? I.HIPB : I.HIPA;
-      env.tx[f] = S.P[k].x; env.ty[f] = S.P[k].y;
-      SK.knee(env, k, env.tx[hip], env.ty[hip], S.P[k].x, S.P[k].y, d.face);
+      const ankle = FEET[k][0], hip = k ? I.HIPB : I.HIPA, foot = S.foot[k], c = Math.cos(foot.pitch), s = Math.sin(foot.pitch);
+      // rolling: the ankle turns around the point that stays on the ground, the ball (heel up) or the heel (toes up)
+      const at = foot.roll < 0 ? FOOT.ball : FOOT.heel, c2 = Math.cos(foot.pitch + foot.roll), s2 = Math.sin(foot.pitch + foot.roll);
+      const ax = S.P[k].x + (at[0] * (c - c2) + at[1] * (s - s2)) * d.face, ay = S.P[k].y - at[0] * (s - s2) + at[1] * (c - c2);
+      env.tx[ankle] = ax; env.ty[ankle] = ay;
+      SK.knee(env, k, env.tx[hip], env.ty[hip], ax, ay, d.face);
+      SK.foot(env, k, ax, ay, foot.pitch + foot.roll, foot.bend, d.face);
     }
     for (let n = 0; w < 1 && n < HARD.length; n++) {
       const i = HARD[n], G = S.g0;
@@ -119,7 +152,8 @@
   function startGetup(d, env, hx, hy) {
     const G = S.g0, dx = d.x[I.HEAD] - hx, dy = d.y[I.HEAD] - hy;
     S.mode = 'getup'; S.getT = 0; G.hx = hx; G.hy = hy; G.phi = Math.atan2(dx, -dy) * d.face; // torso angle from upright
-    G.fx[0] = d.x[I.FTA]; G.fy[0] = d.y[I.FTA]; G.fx[1] = d.x[I.FTB]; G.fy[1] = d.y[I.FTB];
+    G.fx[0] = d.x[I.ANKA]; G.fy[0] = d.y[I.ANKA]; G.fx[1] = d.x[I.ANKB]; G.fy[1] = d.y[I.ANKB];
+    for (let k = 0; k < 2; k++) { G.pitch[k] = pitchOf(d, k, Math.PI); S.foot[k].roll = S.foot[k].bend = 0; }
     G.standY = env.groundAt(hx, G.hy) - LEG_STAND * BR.PHYS.LEG;
     for (let i = 0; i < N; i++) { S.px[i] = G.x[i] = d.x[i]; S.py[i] = G.y[i] = d.y[i]; }
     S.swing[0].on = S.swing[1].on = false;
@@ -142,7 +176,8 @@
     SK.legs(env, d.face, lean, AIR);
     const k = S.jumped ? MUS.jump : MUS.fall, mus = env.mus;
     env.musFree = true;
-    mus[I.HEAD] = mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = mus[I.KNA] = mus[I.FTA] = mus[I.KNB] = mus[I.FTB] = k;
+    mus[I.HEAD] = mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = mus[I.KNA] = mus[I.KNB] = k;
+    for (let n = 0; n < 2; n++) for (let e = 0; e < 4; e++) mus[FEET[n][e]] = k;
   }
   /** Move the whole body up until nothing is inside an obstacle. A crouch on a slope puts knees or feet into it, and the physics would throw
    *  them out at the take-off. Moving everything together changes no velocity and no limb length. */
@@ -156,24 +191,30 @@
     }
     for (let i = 0; i < N; i++) { d.y[i] -= lift; d.oy[i] -= lift; }
   }
-  function startSwing(sw, sx, sy, tx, T, lift) { sw.on = true; sw.u = 0; sw.by = sy; sw.sx = sx; sw.tx = tx; sw.T = T; sw.lift = lift; }
+  function startSwing(sw, foot, sx, sy, tx, T, lift) { foot.roll0 = foot.roll; sw.on = true; sw.u = 0; sw.by = sy; sw.sx = sx; sw.tx = tx; sw.T = T; sw.lift = lift; }
   /** Arm angles; k < 1 only moves them that fraction of the way (standing). */
   function setArms(a1, a2, b1, b2, k) {
     const a = S.arms, t = k === undefined ? 1 : k;
     a[0] += (a1 - a[0]) * t; a[1] += (a2 - a[1]) * t; a[2] += (b1 - a[2]) * t; a[3] += (b2 - a[3]) * t;
   }
-  const HARD = [I.HIPA, I.HIPB, I.SHA, I.SHB, I.KNA, I.KNB, I.FTA, I.FTB]; // particles the animation places exactly (stand, getup)
+  const HARD = [I.HIPA, I.HIPB, I.SHA, I.SHB, I.KNA, I.KNB].concat(FEET[0], FEET[1]); // particles the animation places exactly (stand, getup)
   /** Put the animated particles on their targets; their velocity is the animation's own step, not what the constraints did to them. */
   function snap(d, env) {
     for (let n = 0; n < HARD.length; n++) {
       const i = HARD[n];
-      d.ox[i] = S.px[i]; d.oy[i] = S.py[i]; d.x[i] = env.tx[i]; d.y[i] = env.ty[i]; S.px[i] = d.x[i]; S.py[i] = d.y[i];
+      d.ox[i] = S.fresh ? env.tx[i] : S.px[i]; d.oy[i] = S.fresh ? env.ty[i] : S.py[i]; d.x[i] = env.tx[i]; d.y[i] = env.ty[i]; S.px[i] = d.x[i]; S.py[i] = d.y[i];
     }
+    S.fresh = false;
   }
   /** Take over from physics: the hips become the root, the feet stand where they are, snapped to the ground. */
   function enterStand(d, env, hx, hy) {
-    S.mode = 'stand'; S.windup = 0; S.jumped = false; S.rx = hx; S.ry = hy; S.vx = 0; S.swing[0].on = S.swing[1].on = false;
-    for (let k = 0; k < 2; k++) { const f = k ? I.FTB : I.FTA; S.P[k].x = d.x[f]; S.P[k].y = footOn(env, d.x[f], d.y[f], f); }
+    S.mode = 'stand'; S.fresh = true; // the first snap onto the ground gives no speed
+    S.windup = 0; S.jumped = false; S.rx = hx; S.ry = hy; S.vx = 0; S.swing[0].on = S.swing[1].on = false;
+    for (let k = 0; k < 2; k++) {
+      const a = FEET[k][0], foot = S.foot[k];
+      S.P[k].x = d.x[a]; S.P[k].y = footOn(env, d.x[a], d.y[a], d.face);
+      foot.pitch = pitchOf(d, k, PITCH_MAX); foot.roll = foot.bend = 0; // from the angle the foot has right now
+    }
     for (let i = 0; i < N; i++) { S.px[i] = d.x[i]; S.py[i] = d.y[i]; }
     S.vx = (d.x[I.HIPA] - d.ox[I.HIPA]) / SUB_H;
     // carry on from the torso angle the body has right now
@@ -224,7 +265,8 @@
         lean = G.phi * (1 - q); // G.phi already counts from the facing
         S.rx = G.hx; S.ry = G.hy + (G.standY - G.hy) * r - 0.2 * Math.sin(Math.PI * r);
         for (let k = 0; k < 2; k++) {
-          const e = smooth(u / 0.8), tx = G.hx + f * (k ? -0.06 : 0.06), ty = Math.min(env.groundAt(tx, G.fy[k]), env.groundAt(G.hx, G.hy) + DROP) - RADIUS[I.FTA]; // no reaching down past an edge
+          const e = smooth(u / 0.8), tx = G.hx + f * (k ? -0.06 : 0.06), ty = Math.min(env.groundAt(tx, G.fy[k]), env.groundAt(G.hx, G.hy) + DROP) - SOLE; // no reaching down past an edge
+          footOn(env, tx, ty, f); S.foot[k].pitch = G.pitch[k] + (sole.pitch - G.pitch[k]) * e;
           S.P[k].x = G.fx[k] + (tx - G.fx[k]) * e; S.P[k].y = G.fy[k] + (ty - G.fy[k]) * e - 0.15 * Math.sin(Math.PI * e);
         }
         setArms(0.9 * (1 - u) + 0.08 * u, 1.4 * (1 - u) + 0.5 * u, 0.6 * (1 - u) - 0.05 * u, 1.1 * (1 - u) + 0.4 * u);
@@ -266,30 +308,38 @@
               // the standing foot must not trail further than the leg reaches while this one swings
               const T = Math.max(0.12, Math.min(g.T, (g.reach - stance) / Math.max(0.5, Math.abs(S.vx))));
               let tx = S.rx + sgn * (Math.abs(S.vx) * T + g.half);
-              while ((tx - S.rx) * sgn > 0.1 && solid(env, tx, footY - FOOT_PROBE, 0.1)) tx -= sgn * 0.1; // do not step into a wall
-              startSwing(sw[k], P[k].x, P[k].y, tx, T, g.lift);
+              while ((tx - S.rx) * sgn > 0.1 && solid(env, tx + sgn * TOE_AHEAD, footY - FOOT_PROBE, 0.1)) tx -= sgn * 0.1; // do not step into a wall
+              startSwing(sw[k], S.foot[k], P[k].x, P[k].y, tx, T, g.lift);
             }
           } else {
             // standing: bring a stray foot back under the hips
             const e0 = P[0].x - (S.rx + d.face * 0.06), e1 = P[1].x - (S.rx - d.face * 0.06), k = Math.abs(e0) > Math.abs(e1) ? 0 : 1;
-            if (Math.abs(k ? e1 : e0) > 0.2) startSwing(sw[k], P[k].x, P[k].y, S.rx + d.face * (k ? -0.06 : 0.06), 0.3, 0.06);
+            if (Math.abs(k ? e1 : e0) > 0.2) startSwing(sw[k], S.foot[k], P[k].x, P[k].y, S.rx + d.face * (k ? -0.06 : 0.06), 0.3, 0.06);
           }
         }
         let tyHip = -1e9; const reach = (LEG_STAND - Math.max(landing, windup)) * BR.PHYS.LEG;
         for (let k = 0; k < 2; k++) {
-          const f = sw[k];
-          let carries = false; // a swinging foot or one over a drop carries no weight
+          const f = sw[k], foot = S.foot[k];
+          let carries = false, roll = 0, bend = 0, pitch = 0; // a swinging foot or one over a drop carries no weight
           if (f.on) {
             f.u += h / f.T;
             const t = Math.min(1, f.u), e = t * t * (3 - 2 * t);
             P[k].x = f.sx + (f.tx - f.sx) * e;
-            f.by = footOn(env, P[k].x, f.by, I.FTA);
+            f.by = footOn(env, P[k].x, f.by, d.face); pitch = sole.pitch;
             P[k].y = f.by - f.lift * Math.sin(Math.PI * t);
+            // from the pushed-off toes to the heel first
+            foot.roll = foot.roll0 + ((f.lift >= GAIT[0].lift ? HEEL_STRIKE : 0) - foot.roll0) * smooth(t / 0.65);
+            foot.bend *= Math.max(0, 1 - h * ROLL_RATE);
             if (t >= 1) { f.on = false; P[k].y = f.by; }
           } else {
-            P[k].y = footOn(env, P[k].x, P[k].y, I.FTA);
-            carries = env.groundAt(P[k].x, P[k].y) - RADIUS[I.FTA] - P[k].y < 0.01;
+            P[k].y = footOn(env, P[k].x, P[k].y, d.face); pitch = sole.pitch;
+            carries = sole.ground;
+            const behind = moving ? (S.rx - P[k].x) * Math.sign(S.vx) : 0; // the heel lifts as the foot falls behind; the toes stay down
+            roll = -HEEL_OFF * smooth((behind - 0.04) / g.half);
+            foot.roll += (roll - foot.roll) * Math.min(1, h * ROLL_RATE);
+            bend = Math.max(0, -foot.roll); foot.bend = bend;
           }
+          foot.pitch += (pitch - foot.pitch) * Math.min(1, h * PITCH_RATE);
           if (carries) {
             const dx = Math.max(-reach + 0.1, Math.min(reach - 0.1, S.rx - P[k].x));
             tyHip = Math.max(tyHip, P[k].y - Math.sqrt(reach * reach - dx * dx));

@@ -51,11 +51,11 @@
     // one rope slot per hand; the ragdoll starts standing on its platform without ropes, they are attached on demand
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
     ropes[0].on = ropes[1].on = false;
-    const d = new BR.Ragdoll(MASS, level.start.x, level.start.y - BR.PHYS.RADIUS[I.FTA]);
+    const d = new BR.Ragdoll(MASS, level.start.x, level.start.y - BR.PHYS.SOLE);
     S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
-      ropes, shapes, polys: shapes, left: () => view.left, right: () => view.right, floor: () => view.floorY, events: [],
+      ropes, shapes, polys: shapes, left: () => view.left, right: () => view.right, floor: () => view.floorY,
       tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
     BR.control.reset(d, S.env);
@@ -164,7 +164,6 @@
       for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, shapes);
       BR.reelIn(S.ropes, d, MASS, SUB);
       BR.control.update(d, S.env, SUB);
-      S.env.events.length = 0;
       d.step(SUB, S.env);
     }
     updateCamera(false, dt);

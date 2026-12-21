@@ -15,8 +15,12 @@
   const FLOOR_NY = -0.5;     // a polygon face whose outward normal points up more than this counts as floor (else wall)
 
   // particle indices
-  const I = { HEAD: 0, SHA: 1, SHB: 2, HIPA: 3, HIPB: 4, ELA: 5, HNA: 6, ELB: 7, HNB: 8, KNA: 9, FTA: 10, KNB: 11, FTB: 12 };
-  const N = 13;
+  const I = { HEAD: 0, SHA: 1, SHB: 2, HIPA: 3, HIPB: 4, ELA: 5, HNA: 6, ELB: 7, HNB: 8, KNA: 9, ANKA: 10, KNB: 11, ANKB: 12, HEELA: 13, BALLA: 14, TOEA: 15, HEELB: 16, BALLB: 17, TOEB: 18 };
+  const N = 19;
+  // The foot: points of the sole as [forward, down] from the ankle. Heel and ball make a rigid triangle with the ankle, the toe hinges at the ball.
+  const FOOT = { heel: [-0.055, 0.045], ball: [0.125, 0.045], toe: [0.205, 0.05] };
+  const SOLE = 0.08; // m, height of the ankle above the sole of a flat foot
+  const FEET = [[I.ANKA, I.HEELA, I.BALLA, I.TOEA], [I.ANKB, I.HEELB, I.BALLB, I.TOEB]];
   const REST = [
     [0.0, -0.76],
     [0.09, -0.52], [-0.09, -0.52],
@@ -25,31 +29,37 @@
     [-0.09, -0.22], [-0.09, 0.06],
     [0.06, 0.42], [0.06, 0.85],
     [-0.06, 0.42], [-0.06, 0.85],
+    [0.005, 0.895], [0.185, 0.895], [0.265, 0.9],
+    [-0.115, 0.895], [0.065, 0.895], [0.145, 0.9],
   ];
-  const MASS_FRAC = [0.08, 0.13, 0.13, 0.14, 0.14, 0.03, 0.02, 0.03, 0.02, 0.06, 0.08, 0.06, 0.08];
-  const RADIUS = [0.15, 0.11, 0.11, 0.12, 0.12, 0.06, 0.06, 0.06, 0.06, 0.07, 0.08, 0.07, 0.08];
+  const MASS_FRAC = [0.08, 0.13, 0.13, 0.14, 0.14, 0.03, 0.02, 0.03, 0.02, 0.06, 0.05, 0.06, 0.05, 0.012, 0.012, 0.006, 0.012, 0.012, 0.006];
+  const RADIUS = [0.15, 0.11, 0.11, 0.12, 0.12, 0.06, 0.06, 0.06, 0.06, 0.07, 0.05, 0.07, 0.05, 0.035, 0.035, 0.03, 0.035, 0.035, 0.03];
 
   const d0 = (a, b) => Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1]);
-  const LEG = d0(I.HIPA, I.KNA) + d0(I.KNA, I.FTA); // full leg length
+  const LEG = d0(I.HIPA, I.KNA) + d0(I.KNA, I.ANKA); // full leg length
   const C = [];
-  function rigid(a, b, grp) { C.push({ a, b, len: d0(a, b), min: 0, max: 0, grp }); }
-  function range(a, b, lo, hi, grp) { C.push({ a, b, len: 0, min: lo, max: hi, grp }); }
+  function rigid(a, b) { C.push({ a, b, len: d0(a, b), min: 0, max: 0 }); }
+  function range(a, b, lo, hi) { C.push({ a, b, len: 0, min: lo, max: hi }); }
   // torso box + diagonals
   rigid(I.SHA, I.SHB); rigid(I.HIPA, I.HIPB); rigid(I.SHA, I.HIPA); rigid(I.SHB, I.HIPB);
   rigid(I.SHA, I.HIPB); rigid(I.SHB, I.HIPA);
   // neck (flexible)
-  range(I.HEAD, I.SHA, 0.21, 0.3, 'neck'); range(I.HEAD, I.SHB, 0.21, 0.3, 'neck');
-  range(I.HEAD, I.HIPA, 0.64, 0.8, 'neck'); range(I.HEAD, I.HIPB, 0.64, 0.8, 'neck');
+  range(I.HEAD, I.SHA, 0.21, 0.3); range(I.HEAD, I.SHB, 0.21, 0.3);
+  range(I.HEAD, I.HIPA, 0.64, 0.8); range(I.HEAD, I.HIPB, 0.64, 0.8);
   // arms & legs
-  rigid(I.SHA, I.ELA, 'upperarm'); rigid(I.ELA, I.HNA, 'forearm');
-  rigid(I.SHB, I.ELB, 'upperarm'); rigid(I.ELB, I.HNB, 'forearm');
-  rigid(I.HIPA, I.KNA, 'thigh'); rigid(I.KNA, I.FTA, 'shin');
-  rigid(I.HIPB, I.KNB, 'thigh'); rigid(I.KNB, I.FTB, 'shin');
+  rigid(I.SHA, I.ELA); rigid(I.ELA, I.HNA);
+  rigid(I.SHB, I.ELB); rigid(I.ELB, I.HNB);
+  rigid(I.HIPA, I.KNA); rigid(I.KNA, I.ANKA);
+  rigid(I.HIPB, I.KNB); rigid(I.KNB, I.ANKB);
+  for (const [ankle, heel, ball, toe] of FEET) { rigid(ankle, heel); rigid(ankle, ball); rigid(heel, ball); rigid(ball, toe); }
+  const LEGS = new Uint8Array(N); // knees and feet: they take a landing
+  for (const i of [I.KNA, I.KNB].concat(FEET[0], FEET[1])) LEGS[i] = 1;
 
   // Joint limits: the angle of a limb segment against its parent segment (rad, positive = forward; 0 = straight on).
   // The parent of an upper arm and a thigh is the torso, pointing from the shoulders to the hips.
   // A knee only folds backwards, an elbow only forwards; hip and shoulder are [back, forward / up].
-  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], shoulder: [-1.2, 3.5], elbow: [0, 2.6] };
+  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], shoulder: [-1.2, 3.5], elbow: [0, 2.6], ankle: [0.3, 2.4], toe: [0.05, 1.3] };
+  // The ankle limit is the angle of ankle -> ball against the shin, the toe limit that of ball -> toe against ankle -> ball.
   const JOINT_STIFF = 0.2;   // fraction of the excess corrected per iteration
   const JOINT_STEP = 0.003;  // rad, most a joint is turned back per iteration: a badly bent joint returns smoothly instead of snapping
   const TURN = 2 * Math.PI;
@@ -88,8 +98,13 @@
     const tx = (x[I.HIPA] + x[I.HIPB] - x[I.SHA] - x[I.SHB]) / 2, ty = (y[I.HIPA] + y[I.HIPB] - y[I.SHA] - y[I.SHB]) / 2;
     joint(d, I.HIPA, I.KNA, tx, ty, LIMIT.hip);
     joint(d, I.HIPB, I.KNB, tx, ty, LIMIT.hip);
-    joint(d, I.KNA, I.FTA, x[I.KNA] - x[I.HIPA], y[I.KNA] - y[I.HIPA], LIMIT.knee);
-    joint(d, I.KNB, I.FTB, x[I.KNB] - x[I.HIPB], y[I.KNB] - y[I.HIPB], LIMIT.knee);
+    joint(d, I.KNA, I.ANKA, x[I.KNA] - x[I.HIPA], y[I.KNA] - y[I.HIPA], LIMIT.knee);
+    joint(d, I.KNB, I.ANKB, x[I.KNB] - x[I.HIPB], y[I.KNB] - y[I.HIPB], LIMIT.knee);
+    for (let k = 0; k < 2; k++) {
+      const ankle = FEET[k][0], ball = FEET[k][2], toe = FEET[k][3], knee = k ? I.KNB : I.KNA;
+      joint(d, ankle, ball, x[ankle] - x[knee], y[ankle] - y[knee], LIMIT.ankle);
+      joint(d, ball, toe, x[ball] - x[ankle], y[ball] - y[ankle], LIMIT.toe);
+    }
     joint(d, I.SHA, I.ELA, tx, ty, LIMIT.shoulder);
     joint(d, I.SHB, I.ELB, tx, ty, LIMIT.shoulder);
     joint(d, I.ELA, I.HNA, x[I.ELA] - x[I.SHA], y[I.ELA] - y[I.SHA], LIMIT.elbow);
@@ -107,7 +122,6 @@
       this.lb = new Float64Array(N); this.rb = new Float64Array(N); this.fl = new Float64Array(N);
       this.hitF = new Uint8Array(N); this.hitW = new Int8Array(N);
       this.vN = new Float64Array(N * 2); // [0..N) wall speed, [N..2N) floor speed
-      this.broken = new Uint8Array(C.length);
       this.mx = new Float64Array(N); this.my = new Float64Array(N); // scratch: muscle displacement
       // contact with polygon obstacles (env.polys): flag, outward normal, velocity (displacement per step) at the first contact of the step
       this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
@@ -117,7 +131,7 @@
       this.contactAge = 1; // seconds since any particle touched a surface
       this.groundAge = 0; // seconds since a foot last touched a surface
       this.stretch = 0; // m, how far the most stretched rope is stretched
-      const py = feetY - 0.85;
+      const py = feetY - REST[I.ANKA][1];
       for (let i = 0; i < N; i++) {
         this.x[i] = this.ox[i] = cx + REST[i][0];
         this.y[i] = this.oy[i] = py + REST[i][1];
@@ -148,28 +162,6 @@
       for (let i = 0; i < N; i++) { cx += this.x[i] * MASS_FRAC[i]; cy += this.y[i] * MASS_FRAC[i]; }
       return { x: cx, y: cy };
     }
-    /** Tear limbs off. Returns joint positions where it happened. */
-    gib(rnd, power) {
-      const out = [];
-      const prob = { forearm: 0.55, shin: 0.55, upperarm: 0.28, thigh: 0.28, neck: 0.16 };
-      const doneGroup = {};
-      for (let k = 0; k < C.length; k++) {
-        const c = C[k];
-        if (!c.grp || !prob[c.grp] || this.broken[k]) continue;
-        const key = c.grp + (c.grp === 'neck' ? '' : c.a);
-        if (doneGroup[key] === undefined) doneGroup[key] = rnd() < prob[c.grp];
-        if (!doneGroup[key]) continue;
-        this.broken[k] = 1;
-        const j = c.grp === 'neck' ? c.a : c.a;
-        out.push({ x: this.x[j], y: this.y[j], i: c.b });
-        const s = (2 + rnd() * 6) * power;
-        const ang = rnd() * Math.PI * 2;
-        this.ox[c.b] -= Math.cos(ang) * s * SUB;
-        this.oy[c.b] -= (Math.sin(ang) * s - 3) * SUB;
-      }
-      return out;
-    }
-
     /** Make the particle shifts (mx, my) internal: no net translation and, with spin, no net rotation. */
     balance(spin) {
       const mx = this.mx, my = this.my, x = this.x, y = this.y;
@@ -202,6 +194,30 @@
     spinBack(before) {
       const turn = (before - this.angular()) / this.spread;
       for (let i = 0; i < N; i++) { this.ox[i] += turn * (this.y[i] - this.cy); this.oy[i] -= turn * (this.x[i] - this.cx); }
+    }
+
+    /** A corner of an obstacle must not poke through a sole between two of its points: move the sole off it. */
+    soles(polys) {
+      const x = this.x, y = this.y, c = this.pc;
+      for (let n = 0; n < 2; n++) {
+        const foot = FEET[n], ankle = foot[0];
+        for (let s = 1; s < 3; s++) {
+          const a = foot[s], b = foot[s + 1];
+          let ux = x[b] - x[a], uy = y[b] - y[a];
+          const l = Math.hypot(ux, uy) || 1e-9; ux /= l; uy /= l;
+          const nx = -uy * this.face, ny = ux * this.face; // out of the sole, away from the ankle
+          for (let k = 0; k < polys.length; k++) {
+            if (!BR.polygon.corner(polys[k], x[a], y[a], x[b], y[b], nx, ny, RADIUS[a], SOLE - RADIUS[a], c)) continue;
+            const wa = 1 - c.t, wb = c.t, push = c.depth / (wa * wa + wb * wb);
+            for (let e = 0; e < 2; e++) {
+              const i = e ? b : a, w = (e ? wb : wa) * push;
+              if (!this.hitP[i]) { this.hitP[i] = 1; this.pvx[i] = x[i] - this.ox[i]; this.pvy[i] = y[i] - this.oy[i]; }
+              this.pnx[i] = -nx; this.pny[i] = -ny; x[i] -= nx * w; y[i] -= ny * w;
+            }
+            x[ankle] -= nx * push * 0.5; y[ankle] -= ny * push * 0.5; // the ankle goes along, else the rigid foot pulls the sole back
+          }
+        }
+      }
     }
 
     step(h, env) {
@@ -286,10 +302,8 @@
         this.hitF[i] = 0; this.hitW[i] = 0; this.hitP[i] = 0;
       }
       const polys = env.polys, pc = this.pc;
-      const broken = this.broken;
       for (let it = 0; it < ITER; it++) {
         for (let k = 0; k < C.length; k++) {
-          if (broken[k]) continue;
           const c = C[k];
           const a = c.a, b = c.b;
           let dx = x[b] - x[a], dy = y[b] - y[a];
@@ -328,6 +342,7 @@
             }
           }
         }
+        if (polys) this.soles(polys);
       }
       // --- speed limiter: contact jams (body wedged against a sloped wall) must never inject energy
       const VMAXH = 55 * h;
@@ -335,14 +350,16 @@
         const dx = x[i] - ox[i], dy = y[i] - oy[i], d2 = dx * dx + dy * dy;
         if (d2 > VMAXH * VMAXH) { const k = VMAXH / Math.sqrt(d2); ox[i] = x[i] - dx * k; oy[i] = y[i] - dy * k; }
       }
-      if (this.hitF[I.FTA] || this.hitF[I.FTB] || (this.hitP[I.FTA] && this.pny[I.FTA] < FLOOR_NY) || (this.hitP[I.FTB] && this.pny[I.FTB] < FLOOR_NY)) this.groundAge = 0; else this.groundAge += h;
+      let grounded = false;
+      for (let n = 0; n < 2; n++) for (let e = 0; e < 4; e++) { const i = FEET[n][e]; if (this.hitF[i] || (this.hitP[i] && this.pny[i] < FLOOR_NY)) grounded = true; }
+      this.groundAge = grounded ? 0 : this.groundAge + h;
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0;
       let touch = false;
       for (let i = 0; i < N; i++) {
         const hand = i === I.HNA || i === I.HNB; // hands flail: they never count as a hit
         if (this.hitF[i]) {
           touch = true; const v = this.vN[i + N];
-          if (i === I.FTA || i === I.FTB || i === I.KNA || i === I.KNB) { if (v > this.impactFoot) this.impactFoot = v; } // legs take a landing
+          if (LEGS[i]) { if (v > this.impactFoot) this.impactFoot = v; } // legs take a landing
           else if (!hand && v > this.impactBody) this.impactBody = v;
         }
         if (this.hitW[i]) { touch = true; if (!hand && this.vN[i] > this.impactWall) this.impactWall = this.vN[i]; }
@@ -350,14 +367,13 @@
           touch = true;
           const v = Math.max(0, -(this.pvx[i] * this.pnx[i] + this.pvy[i] * this.pny[i]) / h);
           if (this.pny[i] < FLOOR_NY) {
-            if (i === I.FTA || i === I.FTB || i === I.KNA || i === I.KNB) { if (v > this.impactFoot) this.impactFoot = v; }
+            if (LEGS[i]) { if (v > this.impactFoot) this.impactFoot = v; }
             else if (!hand && v > this.impactBody) this.impactBody = v;
           } else if (!hand && v > this.impactWall) this.impactWall = v;
         }
       }
       if (touch) this.contactAge = 0; else this.contactAge += h;
-      // --- contact response + events
-      const ev = env.events;
+      // --- contact response
       for (let i = 0; i < N; i++) {
         if (this.hitW[i]) {
           const s = this.vN[i];
@@ -365,7 +381,6 @@
           x[i] = dir < 0 ? lb[i] : rb[i];
           ox[i] = x[i] + dir * 0.15 * s * h; // bounce back inward (e = .15)
           oy[i] = y[i] - (y[i] - oy[i]) * 0.997;
-          if (ev && s > 2.5) ev.push({ type: 'wall', i, speed: s, x: x[i] + dir * RADIUS[i], y: y[i], dir });
         }
         if (this.hitP[i]) { // bounce a little off the face, friction along it (Coulomb: the tangential speed drops by mu times the normal impulse, so slopes below the friction angle hold)
           const nx = this.pnx[i], ny = this.pny[i], vx = this.pvx[i], vy = this.pvy[i], vn = vx * nx + vy * ny;
@@ -374,7 +389,7 @@
             const tx = vx - vn * nx, ty = vy - vn * ny, tl = Math.sqrt(tx * tx + ty * ty), cut = POLY_FRICTION * (1 + e) * -vn;
             const k = tl > cut ? (tl - cut) / tl : 0, vo = -e * vn;
             ox[i] = x[i] - (tx * k + vo * nx); oy[i] = y[i] - (ty * k + vo * ny);
-            if (ev && s > 1.2) ev.push({ type: 'floor', i, speed: s, x: x[i] - nx * RADIUS[i], y: y[i] - ny * RADIUS[i] });
+           
           } else { ox[i] = x[i] - vx; oy[i] = y[i] - vy; } // moving away: keep the velocity, drop the position correction from it
         }
         if (this.hitF[i]) {
@@ -382,14 +397,13 @@
           y[i] = this.surf[i];
           oy[i] = y[i] + 0.12 * s * h;
           ox[i] = x[i] - (x[i] - ox[i]) * 0.25;
-          if (ev && s > 1.2) ev.push({ type: 'floor', i, speed: s, x: x[i], y: y[i] + RADIUS[i] });
         }
       }
     }
   }
   BR.Ragdoll = Ragdoll;
 
-  BR.PHYS = { LIMIT, LEG, G, SUB, I, N, RADIUS, MASS_FRAC, REST };
+  BR.PHYS = { FOOT, SOLE, FEET, LIMIT, LEG, G, SUB, I, N, RADIUS, MASS_FRAC, REST };
 
   const REEL_SPEED = 3; // m/s, how fast a slack rope winds in
   const REEL_MIN = 0.5; // m, shortest rope length

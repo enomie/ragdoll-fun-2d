@@ -35,6 +35,22 @@
     return true;
   }
 
+  /** The corner of the polygon that pokes deepest through the sole segment a -> b, whose outward normal is (nx, ny): closer than r on that side, at most `reach` behind it.
+   *  out gets t (where along the segment) and depth (how far the segment has to move against the normal). */
+  function corner(p, ax, ay, bx, by, nx, ny, r, reach, out) {
+    if (Math.max(ax, bx) < p.x0 - r || Math.min(ax, bx) > p.x1 + r || Math.max(ay, by) < p.y0 - reach || Math.min(ay, by) > p.y1 + reach) return false;
+    const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey || 1e-9;
+    let deepest = 1e-6;
+    for (let i = 0; i < p.n; i++) {
+      const t = ((p.x[i] - ax) * ex + (p.y[i] - ay) * ey) / l2;
+      if (t <= 0 || t >= 1) continue; // beyond the ends the points themselves collide
+      const side = (p.x[i] - ax - t * ex) * nx + (p.y[i] - ay - t * ey) * ny; // positive: outside the sole
+      if (side < -reach || r - side <= deepest) continue;
+      deepest = r - side; out.t = t; out.depth = deepest;
+    }
+    return deepest > 1e-6;
+  }
+
   /** The smallest y at or below yMin where the vertical line at x crosses the polygon's boundary (the top surface a ragdoll can stand on), or Infinity. */
   function surfaceY(p, x, yMin) {
     if (x < p.x0 || x > p.x1) return Infinity;
@@ -51,5 +67,5 @@
   /** A platform { x0, y0, x1, y1 } as a four-corner polygon. */
   function box(b) { return make([b.x0, b.x1, b.x1, b.x0], [b.y0, b.y0, b.y1, b.y1]); }
 
-  BR.polygon = { make, box, push, surfaceY };
+  BR.polygon = { make, box, push, corner, surfaceY };
 })(typeof window !== 'undefined' ? window : globalThis);

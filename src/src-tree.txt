@@ -2,7 +2,6 @@ src/
 ├─ css/
 │  └─ style.css
 ├─ js/
-│  ├─ compat.js
 │  ├─ control.js
 │  ├─ game.js
 │  ├─ i18n.js
@@ -11,8 +10,7 @@ src/
 │  ├─ polygon.js
 │  ├─ render.js
 │  ├─ rope.js
-│  ├─ skeleton.js
-│  └─ util.js
+│  └─ skeleton.js
 ├─ locales/
 │  ├─ de.js
 │  └─ en.js

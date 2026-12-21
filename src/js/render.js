@@ -4,7 +4,7 @@
   const BR = (root.BR = root.BR || {});
   const P = BR.PAL, I = BR.PHYS.I, R = BR.PHYS.RADIUS;
 
-  function line(ctx, d, a, b, c, w) {
+  function line(ctx, d, a, b, c) {
     ctx.beginPath(); ctx.moveTo(d.x[a], d.y[a]); ctx.lineTo(d.x[b], d.y[b]); ctx.lineTo(d.x[c], d.y[c]); ctx.stroke();
   }
   function limb(ctx, d, a, b, c, w, col, out) {
@@ -13,7 +13,22 @@
     ctx.strokeStyle = col; ctx.lineWidth = w; line(ctx, d, a, b, c);
   }
 
+  const SOLE_W = 0.07; // thickness of a shoe
+  const HEM = 0.06;    // m, the leg ends this far above the ankle, so it does not show under the shoe
   const OUT = 0.035; // visible outline thickness, the same on every part of the ragdoll
+  /** Thigh and shin of one leg, then its shoe: ankle, heel, ball and toe. */
+  function leg(ctx, d, hip, knee, foot, col, out) {
+    const ankle = foot[0], x = d.x, y = d.y, sx = x[knee] - x[ankle], sy = y[knee] - y[ankle], l = Math.hypot(sx, sy) || 1;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x[hip], y[hip]); ctx.lineTo(x[knee], y[knee]); ctx.lineTo(x[ankle] + (sx / l) * HEM, y[ankle] + (sy / l) * HEM);
+    ctx.strokeStyle = out; ctx.lineWidth = 0.17 + 2 * OUT; ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = 0.17; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x[ankle], y[ankle]);
+    for (let e = 1; e < 4; e++) ctx.lineTo(x[foot[e]], y[foot[e]]);
+    ctx.lineTo(x[foot[2]], y[foot[2]]); ctx.closePath();
+    ctx.strokeStyle = out; ctx.fillStyle = out; ctx.lineWidth = SOLE_W + 2 * OUT; ctx.fill(); ctx.stroke(); // as far outside the particles as every other outline
+  }
+
   const TORSO_W = 0.2; // pill width
   const DOT_R = 0.07;
 
@@ -70,7 +85,7 @@
     if (view.aim.on) ropeLine(ctx, doll, (aimRope.hold = view.aim.hold, aimRope), view.aim.x, view.aim.y, view.aim.elastic, false, 0, view.aim.blocked);
     const cap = P.c17, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
-    limb(ctx, doll, I.HIPB, I.KNB, I.FTB, 0.17, suitB, out);
+    leg(ctx, doll, I.HIPB, I.KNB, BR.PHYS.FEET[1], suitB, out);
     limb(ctx, doll, I.SHB, I.ELB, I.HNB, 0.11, suitB, out);
     handDot(ctx, doll, I.HNB, dot, out);
     // torso: a pill between the shoulder and hip midpoints, so a twisted body never folds into two triangles
@@ -79,7 +94,7 @@
     ctx.lineTo((doll.x[I.HIPA] + doll.x[I.HIPB]) / 2, (doll.y[I.HIPA] + doll.y[I.HIPB]) / 2);
     ctx.lineCap = 'round'; ctx.strokeStyle = out; ctx.lineWidth = TORSO_W + 2 * OUT; ctx.stroke();
     ctx.strokeStyle = suit; ctx.lineWidth = TORSO_W; ctx.stroke();
-    limb(ctx, doll, I.HIPA, I.KNA, I.FTA, 0.17, suit, out);
+    leg(ctx, doll, I.HIPA, I.KNA, BR.PHYS.FEET[0], suit, out);
     limb(ctx, doll, I.SHA, I.ELA, I.HNA, 0.11, suit, out);
     handDot(ctx, doll, I.HNA, dot, out);
     // head with cap: local frame with x = forward and y = down, in head radii (forward = neck direction turned towards the facing)

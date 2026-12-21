@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/js/palette.js';
-import '../../src/js/util.js';
 import '../../src/js/polygon.js';
 import '../../src/js/physics.js';
 const BR = globalThis.BR, { SUB, RADIUS, N } = BR.PHYS;
@@ -30,10 +29,10 @@ function drop(angle, seconds) {
   const run = 8, rise = run * Math.tan((angle * Math.PI) / 180);
   const poly = BR.polygon.make([0, run, run], [15, 15, 15 - rise]); // hill: the slope rises to the right, a wall on its right side
   const d = new BR.Ragdoll(70, 3, 15 - rise * 0.4 - 3);
-  const env = { polys: [poly], left: () => -10, right: () => 30, floor: () => 15, events: [] };
+  const env = { polys: [poly], left: () => -10, right: () => 30, floor: () => 15 };
   let inside = 0;
   for (let t = 0; t < seconds; t += SUB) {
-    env.events.length = 0; d.step(SUB, env);
+    d.step(SUB, env);
     for (let i = 0; i < N; i++) if (BR.polygon.push(poly, d.x[i], d.y[i], RADIUS[i] - 0.05, out)) inside++;
   }
   return { d, inside, poly, env };
@@ -53,4 +52,27 @@ test('a ragdoll slides down a steep slope and never passes through it', () => {
 
 test('same drop, same result (deterministic)', () => {
   assert.deepEqual(Array.from(drop(35, 3).d.y), Array.from(drop(35, 3).d.y));
+});
+
+test('a corner does not poke through the sole of a foot', () => {
+  const { FEET, RADIUS } = BR.PHYS, [, heel, ball] = FEET[0];
+  const d = new BR.Ragdoll(70, 0, 5);
+  const x = (d.x[heel] + d.x[ball]) / 2, top = d.y[heel] + RADIUS[heel] + 0.05;
+  const spike = BR.polygon.make([x - 0.02, x + 0.02, x + 0.02, x - 0.02], [top, top, top + 2, top + 2]);
+  const env = { polys: [spike], left: () => -10, right: () => 10, floor: () => 30 };
+  for (let s = 0; s < 0.15 / SUB; s++) d.step(SUB, env); // later the body tips off the spike
+  const t = (x - d.x[heel]) / (d.x[ball] - d.x[heel]);
+  assert.ok(t > 0 && t < 1, 'still over the sole');
+  assert.ok(d.y[heel] + (d.y[ball] - d.y[heel]) * t < top, 'the sole stays on top of the corner');
+});
+
+test('a ragdoll thrown onto a slope lies still with its feet: no jitter', () => {
+  const slope = BR.polygon.make([-10, 10, 10], [12, 12, 8]);
+  const d = new BR.Ragdoll(70, 0, 7);
+  const env = { polys: [slope], left: () => -10, right: () => 10, floor: () => 15 };
+  for (let s = 0; s < 8 / SUB; s++) d.step(SUB, env);
+  assert.ok(d.comSpeed(SUB) < 0.6, 'speed ' + d.comSpeed(SUB).toFixed(2));
+  for (const [, heel, ball, toe] of BR.PHYS.FEET) {
+    for (const i of [heel, ball, toe]) assert.ok(Math.hypot(d.x[i] - d.ox[i], d.y[i] - d.oy[i]) / SUB < 1, 'particle ' + i + ' is quiet');
+  }
 });

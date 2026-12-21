@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/js/palette.js';
-import '../../src/js/util.js';
 import '../../src/js/physics.js';
 import '../../src/js/rope.js';
 const BR = globalThis.BR, H = BR.PHYS.I.HNA;
@@ -55,7 +54,6 @@ test('a rope bends around the slanted corners of a triangle', () => {
   assert.deepEqual(pivots(rope), [[2, -5], [0, 0]], 'below the apex the rope only touches the top left corner');
   const doll = drag(rope, [TRIANGLE], [[2, 5], [4, 4]]);
   assert.deepEqual(pivots(rope), [[2, -5], [0, 0], [2, 3]], 'then it slides around the apex');
-  assert.ok(BR.rope.pathLength(rope, doll) > 0);
 });
 
 test('a rope bends around concave shapes and never ends inside a shape', () => {

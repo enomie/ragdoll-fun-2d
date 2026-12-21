@@ -9,10 +9,11 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
 - Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns red) — **done**.
-- Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Limbs collide as points with a radius, not yet as segments — **open**.
+- Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Soles also collide with corners between their points; the other limbs collide as points with a radius, not yet as segments — **open**.
 - Rope placement: *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` button, key `T`).
-- Look of the ragdoll: black outlines only, head with a cap (brim shows the facing), face in the torso colour, yellow dot at the end of each arm — **done** (`render.js`).
+- Look of the ragdoll: black outlines only, head with a cap (brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
+- Feet with a flat sole and toes: they lie on slopes (foot IK) and roll from heel to toes when walking — **done** (`FOOT` in `physics.js`, `control.js`).
 - The player draws shapes with limited ink — **open**.
 - Blood stays — **open**.
 - Level goal, death (splat, gibbing) and restart flow — **open**.
