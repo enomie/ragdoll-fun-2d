@@ -29,6 +29,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - How one gets up there (rope, elastic rope, drawn shapes, more anchors) — **open**, to be found by playing.
 - Gravity is the same everywhere — **done**.
 - One measure for all parts: a grid that divides well, nothing thinner than one step, so shapes never get too small — **done** for level data (`BR.GRID`); for drawn ink shapes — **open**.
+- A glass pane in the air sits in the notches of a steel girder on the left and on the right; glass is drawn as see-through blue only and steel as one flat grey, without lines or light strips — **done** (`pane`, `holders` in `levels.js`, `materials.js`).
 - Steel beams: an I seen from the end, a long beam with two flange lines from the side — **done** (`girder`, `beam` in `levels.js`).
 - Physics, ink and rope lengths are in metres and do not depend on the screen; only drawing, pointer mapping and line widths scale — **done**.
 - Level borders (walls, floor, ceiling) are the level bounds, not the screen — **done**.

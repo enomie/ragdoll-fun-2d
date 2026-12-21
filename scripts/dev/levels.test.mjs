@@ -93,3 +93,15 @@ test('the steel beam end on stops the walk and can be stood on', () => {
   for (let s = 0; s < 0.6 / SUB; s++) d.step(SUB, env);
   assert.ok(d.y[I.ANKA] < floorY - 0.8 || d.y[I.HIPA] < floorY - 0.8, 'rests on the beam, hips ' + (floorY - d.y[I.HIPA]).toFixed(2));
 });
+
+test('every glass pane in the air is held by steel on the left and on the right', () => {
+  const panes = shapes.filter((s) => s.mat === 'glass' && s.y1 < floorY - 1);
+  assert.ok(panes.length > 2);
+  const steel = (x, y) => shapes.some((s) => s.mat === 'metal' && BR.polygon.push(s, x, y, 0.02, {}));
+  for (const p of panes) for (const y of [p.y0, p.y1]) { // the web beside it, a flange above and below the notch
+    const middle = (p.y0 + p.y1) / 2;
+    assert.ok(steel(p.x0, middle) && steel(p.x1, middle), 'pane at x ' + p.x0 + ' touches no web');
+    const past = y === p.y0 ? y - 0.1 : y + 0.1;
+    assert.ok(steel(p.x0 + 0.1, past) && steel(p.x1 - 0.1, past), 'pane at x ' + p.x0 + ' is not in the notch');
+  }
+});

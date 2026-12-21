@@ -32,15 +32,24 @@
     return poly([0, w, w, w - g, w - g, w, w, 0, 0, g, g, 0].map((v) => x + v), [w, w, w - g, w - g, g, g, 0, 0, g, g, w - g, w - g].map((v) => height + v), 'metal');
   }
 
+  // A glass pane in the air sits in the notches of two girders: as high as their web, from web to web. x0, x1 = the faces of the webs.
+  const pane = (x0, x1, top) => box(x0, x1, top - 2 * BR.GRID, top, 'glass');
+  const holders = (x0, x1, top) => [girder(x0 - 3 * BR.GRID, top - 3 * BR.GRID), girder(x1 - BR.GRID, top - 3 * BR.GRID)];
+
   /** A house front with a balcony per storey, left and right in turn, and a roof to stand on. */
-  function house(x0, x1, storeys) {
+  function house(x0, x1, storeys, girders) {
     const boxes = [slab(x0 - 0.5, x1 + 0.5, storeys * BR.STOREY + 0.5)];
     for (let k = 1; k < storeys; k++) {
       const left = k % 2 === 1;
-      boxes.push(slab(left ? x0 - 2 : x1, left ? x0 : x1 + 2, k * BR.STOREY, k % 4 === 0 ? 'glass' : k % 3 === 0 ? 'metal' : undefined));
+      const from = left ? x0 - 2 : x1, mat = k % 4 === 0 ? 'glass' : k % 3 === 0 ? 'metal' : undefined;
+      boxes.push((mat === 'glass' ? pane : slab)(from, from + 2, k * BR.STOREY, mat));
+      if (mat === 'glass') girders.push(...holders(from, from + 2, k * BR.STOREY));
     }
     return boxes;
   }
+
+  const balconyHolders = []; // house() collects the girders of its glass balconies here (polys, not boxes)
+  const houses = [...house(8, 18, 10, balconyHolders), ...house(26, 33, 4, balconyHolders)];
 
   // The one level, the test ground: every situation the character has to cope with has a place and a spot next to it.
   // From left to right: sand yard, materials yard (construction site), the town with the high-rise, the obstacle course. Above: sky and space.
@@ -57,8 +66,8 @@
         box(-94.25, -94, 0, 1.25, 'metal'), box(-90, -89.75, 0, 1.25, 'metal'), // walls of the sand container
         slab(-80, -72, 6.5, 'metal'), slab(-70, -64, 10, 'metal'), // scaffold
         box(-62, -48, 5, 5.5), // floor slab of the building shell
-        slab(-46, -40, 8.5, 'glass'),
-        box(-83, -80.25, 4, 4.5, 'glass'),
+        pane(-46, -40, 8.5),
+        pane(-83, -80, 4.5),
         beam(-36, -22, 11), // crane beam
         box(-76, -75.5, 0, 1.5, 'metal'), // post
         // patches to walk over
@@ -68,7 +77,7 @@
         box(-11, -8, 0, 1, 'mud'), // deep mud hole: only the rope gets one out
         box(-8, -6, 0, 1, 'earth'), // its far bank
         // town
-        ...house(8, 18, 10), ...house(26, 33, 4),
+        ...houses,
         beam(18, 26, 17), // between the two houses
         // obstacle course
         box(42, 51, 9.75, 10.25), box(57, 65, 6, 6.5), box(71, 80, 8.25, 8.75),
@@ -78,6 +87,7 @@
         slab(20, 32, 37, 'metal'), slab(-14, -6, 45, 'metal'), slab(-42, -34, 52, 'metal'), slab(36, 44, 58, 'metal'), slab(-2, 8, 68, 'metal'),
       ],
       polys: [
+        ...holders(-46, -40, 8.5), ...holders(-83, -80, 4.5), ...balconyHolders,
         poly([-56, -52, -50.5, -46], [0, 1.75, 1.75, 0], 'earth'), // heap of excavated earth
         poly([-26, -21, -21], [0, 2, 0], 'ice'), // ice ramp
         poly([-14, -12, -11, -11], [0, 1, 1, 0], 'earth'), // the near bank of the hole

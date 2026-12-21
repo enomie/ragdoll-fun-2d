@@ -81,21 +81,6 @@
     ctx.stroke();
   }
 
-  const GLINT_EVERY = 1.1, GLINT_W = 0.07; // m between the reflections, and their width
-
-  /** Slanted reflections and a frame, clipped to the shape: what makes glass read as glass. */
-  function glint(ctx, s, col) {
-    const tall = s.y1 - s.y0;
-    ctx.save(); ctx.clip(); // the current path is still the shape
-    ctx.strokeStyle = col; ctx.globalAlpha = 0.75; ctx.lineWidth = GLINT_W; ctx.stroke();
-    ctx.beginPath();
-    for (let x = s.x0 + 0.3; x < s.x1; x += GLINT_EVERY) {
-      ctx.moveTo(x, s.y1); ctx.lineTo(x + tall, s.y0);
-      ctx.moveTo(x + 0.18, s.y1); ctx.lineTo(x + 0.18 + tall, s.y0);
-    }
-    ctx.stroke(); ctx.restore();
-  }
-
   /** A steel beam from the side: the web lies back between the two flanges, so it is shaded. */
   function web(ctx, s) {
     ctx.globalAlpha = 0.3; ctx.fillStyle = P.g10; ctx.fillRect(s.x0, s.y0 + BR.GRID, s.x1 - s.x0, s.y1 - s.y0 - 2 * BR.GRID);
@@ -111,7 +96,6 @@
       for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
       ctx.closePath(); fillMaterial(ctx, m);
       if (s.beam) web(ctx, s);
-      if (m.glint) glint(ctx, s, m.glint);
       if (m.shine) shine(ctx, s, m.shine);
     }
   }
