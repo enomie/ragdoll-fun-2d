@@ -12,6 +12,10 @@ Level sizes: a level's height always maps to the screen height, so levels may di
 
 - `npm install` once, then `npm start` (Vite dev server) → http://localhost:<port> (preview config: `.claude/launch.json`, `ragdoll-fun`). `npm test`, `npm run check:palette`, `npm run tree`, `npm run backup` (port: see `vite.config.js`).
 
+## Testing
+
+The first level (`levels.js`) is the test ground: every situation the character has to cope with, each with a named spot. Keep it that way: a new ability or obstacle kind gets its place and spot there, and a test in `scripts/dev/levels.test.mjs`. To look at it in the browser use `?spot`, `?zoom`, `?slow` or `BR.dev.film` (filmstrip of a deterministic run; options in `dev.js`). Coding agents: film a run instead of judging the tiny figure from a screenshot, and try pointer dragging before calling it untested.
+
 ## Rules
 
 - Vite is the only dependency and only serves the dev server; the game stays plain scripts, no ES module syntax, nothing newer than ES2019 without a fallback.
@@ -20,7 +24,7 @@ Level sizes: a level's height always maps to the screen height, so levels may di
 - Active ragdoll: `src/js/control.js` is a state machine (stand, air, limp, getup). Stand and getup are animation: hips, torso, legs and feet are placed exactly each sub-step (root motion, foot steps, foot IK to the ground, rolling over heel and toes, two-bone leg IK from `skeleton.js`), head and arms stay soft; because placing overrides collision, obstacles too high to step on block walking in the controller. Soft head and arms use muscles (`env.mus`, `env.tx`, `env.ty`: blend per sub-step towards a target, momentum-neutral). In the air, posture muscles pose head, arms and legs but keep linear and angular momentum (`env.musFree`); limp is plain physics. Nothing may add rotation. Joint limits (`physics.js`) apply in all states. The controller runs before every sub-step, reads only key state and physics state, and allocates nothing, so input stays deterministic.
 - Character docs: `docs/active-ragdoll.md` describes the whole character system. Update it in the same commit whenever `control.js`, `skeleton.js` or the muscle / impact code in `physics.js` changes (states, triggers, pitfalls, roadmap).
 - Triggers for limp: rope pulling (stretched beyond `ROPE_PULL`, merely attached does not count), pointer holds a part, hard landing, body or wall hit, long fall. Getting up starts after lying still. Thresholds live in `control.js`.
-- All obstacles are static polygons (`env.polys`): per level in `game.js` platforms (`boxes`, turned into polygons) and any other shape (`polys`); one collision path for all. `groundAt` in `game.js` gives the surface height under an x for standing and walking. Touch controls for walking are still open.
+- All obstacles are static polygons (`env.polys`): per level in `levels.js` platforms (`boxes`, turned into polygons) and any other shape (`polys`); one collision path for all. `groundAt` (`BR.groundUnder` in `levels.js`) gives the surface height under an x for standing and walking. Touch controls for walking are still open.
 - Mobile first: pointer events, `touch-action: none`, safe-area insets, no `shadowBlur`/`ctx.filter`, no per-frame allocations.
 - localStorage always in try/catch.
 - Docs describe only the current state and contain no concrete values (sizes, timings, colours, limits): point to the file that defines them. Update README.md and this file with every change.

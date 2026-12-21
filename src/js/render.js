@@ -64,10 +64,10 @@
   BR.drawScene = function (ctx, view, doll, ropes, shapes) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.fillStyle = P.g10; ctx.fillRect(0, 0, view.w, view.h); // outside the level
-    ctx.setTransform(view.dpr * view.ppm, 0, 0, view.dpr * view.ppm, view.dpr * (view.w / 2 - view.camX * view.ppm), 0);
+    ctx.setTransform(view.dpr * view.ppm, 0, 0, view.dpr * view.ppm, view.dpr * (view.w / 2 - view.camX * view.ppm), -view.dpr * view.camY * view.ppm);
     // level area, ground + ceiling anchor (flat fills, no outline)
-    ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.h / view.ppm);
-    ctx.fillStyle = P.c19; ctx.fillRect(view.left, view.floorY, view.right - view.left, view.h / view.ppm - view.floorY + 1);
+    ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.levelH);
+    ctx.fillStyle = P.c19; ctx.fillRect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
     if (shapes) { // obstacles: flat fills
       ctx.fillStyle = P.g7;
       for (let k = 0; k < shapes.length; k++) {

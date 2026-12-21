@@ -4,54 +4,43 @@
   const BR = (root.BR = root.BR || {});
   const { SUB, I, N, G } = BR.PHYS;
 
-  // Levels: w = width, h = height in metres. The level height always maps to the screen height (zoom = screen height / h),
-  // so a taller level is shown smaller; wider than the screen -> the camera scrolls horizontally.
-  // start = where the ragdoll stands (feet on the platform top), boxes = platforms { x0, y0, x1, y1 } (x from the level centre, y from the top).
-  const levels = [
-    { w: 40, h: 16, start: { x: -17, y: 5 }, boxes: [{ x0: -20, y0: 5, x1: -11, y1: 5.6 }, { x0: -5, y0: 9, x1: 3, y1: 9.6 }, { x0: 9, y0: 6.5, x1: 18, y1: 7.1 }, { x0: -15, y0: 13.8, x1: -14.4, y1: 15.4 }],
-      polys: [{ x: [-9, -3, -3], y: [15.4, 15.4, 12.2] }, { x: [4, 9, 6.5], y: [15.4, 15.4, 11.4] }, { x: [11, 17, 17, 14], y: [15.4, 15.4, 12.6, 12.6] }] },
-    { w: 24, h: 13, start: { x: -9, y: 4 }, boxes: [{ x0: -12, y0: 4, x1: -5, y1: 4.6 }, { x0: 2, y0: 7, x1: 9, y1: 7.6 }], polys: [{ x: [-4, 2, 2], y: [12.4, 12.4, 8.6] }] },
-    { w: 70, h: 24, start: { x: -32, y: 6 }, boxes: [{ x0: -35, y0: 6, x1: -26, y1: 6.6 }, { x0: -18, y0: 10, x1: -8, y1: 10.6 }, { x0: 0, y0: 14, x1: 12, y1: 14.6 }, { x0: 18, y0: 9, x1: 28, y1: 9.6 }] },
-  ];
+  const levels = BR.levels; // levels.js
   const MASS = 70;          // kg
   const ROPE_K = { elastic: 4 * MASS * G, normal: 400 * MASS * G }; // rope constant (N) per rope type: elastic static stretch = L/4, normal practically none
   const ROPE_MIN = 0.5;     // m, shortest rope
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, camY: 0, zoom: 1, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
   let shapes = []; // all obstacles of the level as polygons: every platform box, then the level's polys [{ x: [], y: [] }]. The ragdoll and the rope collide with them.
-  function buildShapes(lv) { return lv.boxes.map(BR.polygon.box).concat((lv.polys || []).map((q) => BR.polygon.make(q.x, q.y))); }
-  const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true };
+  const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true, spot: null, speed: 1, paused: false };
 
   function resize() {
     view.dpr = Math.min(root.devicePixelRatio || 1, 2);
     view.w = root.innerWidth; view.h = root.innerHeight;
     cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
-    view.ppm = view.h / view.levelH;
+    view.ppm = (view.h / view.levelH) * view.zoom;
   }
 
   function setLevel(i) {
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
-    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - 0.6;
-    level = lv; shapes = buildShapes(lv); resize(); reset(); updateCamera(true);
+    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; S.spot = null;
+    level = lv; shapes = BR.shapesOf(lv); resize(); reset(); updateCamera(true);
   }
 
-  /** y of the surface under x for something at height y (the highest platform top below it, else the floor). */
-  function groundAt(x, y) {
-    let g = view.floorY;
-    for (let k = 0; k < shapes.length; k++) { const s = BR.polygon.surfaceY(shapes[k], x, y - 0.4); if (s < g) g = s; }
-    return g;
-  }
+  function groundAt(x, y) { return BR.groundUnder(shapes, view.floorY, x, y); }
+
+  /** Start again at a test spot of the level (levels.js), or at its start. */
+  function start(spot) { S.spot = (level.spots && level.spots[spot]) || null; reset(); }
 
   function reset() {
     view.aim.on = false;
     // one rope slot per hand; the ragdoll starts standing on its platform without ropes, they are attached on demand
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
     ropes[0].on = ropes[1].on = false;
-    const d = new BR.Ragdoll(MASS, level.start.x, level.start.y - BR.PHYS.SOLE);
+    const at = S.spot || level.start, d = new BR.Ragdoll(MASS, at.x, at.y - BR.PHYS.SOLE);
     S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
@@ -63,17 +52,20 @@
     updateCamera(true);
   }
 
-  // camera: scrolls only when the ragdoll would leave the screen (dead zone: 70 % of the width), clamped to the level; a level narrower than the screen stays centred
+  // camera: scrolls only when the ragdoll would leave the screen (dead zone: 70 % of the width), clamped to the level; a level narrower than the screen stays centred.
+  // Magnified (test tools, view.zoom > 1) it keeps the ragdoll in the middle, in both directions.
   function updateCamera(snap, dt) {
-    const half = view.w / view.ppm / 2, c = S.doll ? S.doll.com() : { x: 0 };
+    const half = view.w / view.ppm / 2, c = S.doll ? S.doll.com() : { x: 0, y: 0 };
+    if (view.zoom > 1) { view.camX = c.x; view.camY = c.y - view.h / view.ppm / 2; return; }
     const lim = view.levelW / 2 - half, dz = snap ? 0 : half * 0.7;
     let tgt = view.camX;
     if (c.x > tgt + dz) tgt = c.x - dz; else if (c.x < tgt - dz) tgt = c.x + dz;
     tgt = lim <= 0 ? 0 : Math.max(-lim, Math.min(lim, tgt));
     view.camX = snap ? tgt : view.camX + (tgt - view.camX) * Math.min(1, dt * 8);
+    view.camY = 0;
   }
 
-  function toWorld(e) { return { x: (e.clientX - view.w / 2) / view.ppm + view.camX, y: e.clientY / view.ppm }; }
+  function toWorld(e) { return { x: (e.clientX - view.w / 2) / view.ppm + view.camX, y: e.clientY / view.ppm + view.camY }; }
 
   /** The first hand without a rope (hand A, the one turned to the screen, first), or -1. */
   function freeHand() { for (let k = 0; k < S.ropes.length; k++) if (!S.ropes[k].on) return k; return -1; }
@@ -151,27 +143,45 @@
   });
   root.addEventListener('resize', resize);
 
+  /** One physics sub-step of the whole game. */
+  function tick() {
+    const d = S.doll;
+    if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
+      const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
+    }
+    for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, shapes);
+    BR.reelIn(S.ropes, d, MASS, SUB);
+    BR.control.update(d, S.env, SUB);
+    d.step(SUB, S.env);
+  }
+
+  function draw(context, of) { BR.drawScene(context, of, S.doll, S.ropes, shapes); }
+
+  /** A view of w x h pixels that shows `metres` of height (less where it is narrow) with the ragdoll in the middle (test tools). */
+  function viewFor(w, h, dpr, metres) {
+    const ppm = Math.min(h, w / 0.6) / metres, c = S.doll.com();
+    return Object.assign({}, view, { w, h, dpr, ppm, camX: c.x, camY: c.y - h / ppm / 2 });
+  }
+
   function frame(t) {
     root.requestAnimationFrame(frame);
     const dt = Math.min((t - S.last) / 1000 || 0, 0.05); S.last = t;
-    S.acc += dt;
-    const d = S.doll;
-    while (S.acc >= SUB) {
-      S.acc -= SUB;
-      if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
-        const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
-      }
-      for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, shapes);
-      BR.reelIn(S.ropes, d, MASS, SUB);
-      BR.control.update(d, S.env, SUB);
-      d.step(SUB, S.env);
-    }
+    if (S.paused) return;
+    S.acc += dt * S.speed;
+    while (S.acc >= SUB) { S.acc -= SUB; tick(); }
     updateCamera(false, dt);
-    BR.drawScene(ctx, view, d, S.ropes, shapes);
+    draw(ctx, view);
   }
 
-  let q = 0; try { q = parseInt(new URLSearchParams(root.location.search).get('level'), 10) || 0; } catch (_) { /* old browsers */ }
+  let q = 0, spot = null;
+  try { // ?level=<index>; test tools (dev.js): ?spot=<name>, ?zoom=<n>, ?slow=<n>
+    const url = new URLSearchParams(root.location.search);
+    q = parseInt(url.get('level'), 10) || 0; spot = url.get('spot');
+    view.zoom = Math.max(1, parseFloat(url.get('zoom')) || 1);
+    S.speed = 1 / Math.max(1, parseFloat(url.get('slow')) || 1);
+  } catch (_) { /* old browsers */ }
   setLevel(q);
+  if (spot) start(spot);
   root.requestAnimationFrame(frame);
-  BR.game = { reset, setLevel, S, view };
+  BR.game = { reset, start, setLevel, tick, draw, viewFor, S, view };
 })(typeof window !== 'undefined' ? window : globalThis);

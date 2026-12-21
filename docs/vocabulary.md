@@ -25,7 +25,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
 | cap | the hat on the head; its brim shows where the ragdoll faces | hat, nose tip |
 | level | one playable single-height scene with its own size | stage, map, screen |
-| level width / level height | extent of a level in metres (`levels` in `game.js`) | world size |
+| level width / level height | extent of a level in metres (`levels.js`) | world size |
+| test spot | a named place in a level where a test starts (`spots` in `levels.js`) | station, checkpoint |
+| filmstrip | moments of one scripted run shown side by side (`BR.dev.film`) | contact sheet, recording |
 | camera | horizontal scroll position of the view (`view.camX`) | viewport offset, scroll |
 | zoom | screen pixels per metre, derived from level height (`view.ppm`) | scale |
 | platform | static box the ragdoll can stand on (`boxes` per level) | ledge, block |

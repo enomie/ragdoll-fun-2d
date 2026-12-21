@@ -19,6 +19,10 @@ npm run backup # copy key files into .backups/
 - Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let the rope pull it and it goes limp (an attached, slack rope changes nothing); once it lies still it gets up and brushes itself off.
 - `R` or *Reset*: new ragdoll. `C` or *Attach rope*: the ragdoll starts on a platform without the rope. *Attach rope* starts a rope at the yellow dot of the first free hand (the one turned to the screen first) and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it cannot be attached through one (the aim line turns red). Each hand takes one rope, so a second *Attach rope* uses the other hand; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). `T` or the rope type button: normal rope or elastic rope for the next attach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
+## Test tools
+
+The first level is the test ground; its test spots are listed in `src/js/levels.js`. `?spot=<name>` starts there, `?zoom=<n>` magnifies and follows the ragdoll, `?slow=<n>` runs slower. In the console `BR.dev.film({ spot, right: true, ... })` shows moments of a scripted run side by side (options in `src/js/dev.js`, a click closes it).
+
 ## Layout
 
 - `index.html` — plain scripts, no ES modules (also works via file://).
@@ -30,7 +34,8 @@ npm run backup # copy key files into .backups/
 - `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
 - `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.
-- `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera, levels (the `levels` list lives there).
+- `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
+- `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.
 - `docs/active-ragdoll.md` — how the character works (states, animation, muscles); kept in sync with the code.
