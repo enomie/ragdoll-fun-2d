@@ -15,6 +15,7 @@ src/
 │  ├─ render.js
 │  ├─ rope.js
 │  ├─ sand.js
+│  ├─ scenery.js
 │  ├─ shards.js
 │  ├─ skeleton.js
 │  ├─ sound-bank.js

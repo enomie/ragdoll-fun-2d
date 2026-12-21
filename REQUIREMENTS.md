@@ -20,13 +20,16 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 ## Levels and camera
 
-- The first level doubles as the test ground, with named test spots; magnified view, slow motion and a filmstrip for developers — **done** (`levels.js`, `dev.js`).
-
-- A level is always **full height**: its height fills the screen height exactly, nothing scrolls vertically — **done**.
-- Levels may have **different heights**. The level height is always mapped to the screen height, so a taller level is shown at a smaller zoom and a shorter one at a larger zoom (zoom = screen height / level height) — **done** (`levels.js`, width and height per level; `N` cycles, `?level=<index>` picks).
-- Level width is free. If the level is wider than the screen at its zoom, the camera scrolls **horizontally** only, only when the ragdoll would leave the screen (no scrolling while it stays visible), clamped to the level; narrower levels stay centred — **done** (width per level).
-- Physics, ink and rope lengths are in metres and do not depend on the zoom; only drawing, pointer mapping and line widths scale with it — **open** (pointer mapping is already zoom-aware via `ppm`).
-- Level borders (walls, floor) are the level bounds, not the screen — **done**.
+- One level, the test ground, with named test spots; magnified view, slow motion and a filmstrip for developers — **done** (`levels.js`, `dev.js`).
+- Every level is equally high and much higher than the screen; it has walls left and right, a floor and a ceiling; width is free — **done** (`BR.LEVEL_H`).
+- One scale for all levels: the screen always shows the same height — **done** (`BR.VIEW_H`). The right value is still to be tested, above all on phones, so the ragdoll is not too small (`?storeys=<n>`) — **open**.
+- The camera scrolls horizontally and vertically, only when the ragdoll would leave the middle of the screen, clamped to the level — **done**. Seeing further down during a fast fall — **open**.
+- Sky by height: pale horizon, blue sky, clouds, dark space with stars; compressed, not realistic: a ten-storey high-rise, then clouds, soon space — **done** (`scenery.js`).
+- A plate at the top bounces the ragdoll off — **done**. A click on or beyond it anchors the rope on it (trying out whether that is fun) — **done**.
+- How one gets up there (rope, elastic rope, drawn shapes, more anchors) — **open**, to be found by playing.
+- Gravity is the same everywhere — **done**.
+- Physics, ink and rope lengths are in metres and do not depend on the screen; only drawing, pointer mapping and line widths scale — **done**.
+- Level borders (walls, floor, ceiling) are the level bounds, not the screen — **done**.
 
 Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, layers, roadmap).
 
@@ -35,7 +38,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 Built in this order, each step playable on its own: materials and test level, physics of the materials, audio, breaking glass, sand.
 
 - Every obstacle and the floor of a level have one material: concrete, metal, glass, earth, mud or ice (one per obstacle, not per face), each with its own look — **done** (`src/js/materials.js`, `mat` and `floor` in `levels.js`).
-- A huge construction site level as the testing place for the materials — **done** (first version, flat fills, no machines) (`levels.js`).
+- A construction site as the testing place for the materials, part of the one level — **done** (first version, flat fills, no machines) (`levels.js`).
 - Friction and bounce per material for the lying ragdoll — **done** (`materials.js`, `physics.js`).
 - Ice is slapstick: very slippery, the ragdoll can slip and fall as soon as it sets off — **done** (holding a direction too long from standstill, running or turning round throws the feet out; a short tap only glides; speed carried onto the ice is kept).
 - Mud: shallow puddles that slow walking and weaken the jump, and single deep holes that hold the ragdoll until the rope pulls it out — **done** (while stuck, attached ropes winch in).
@@ -49,7 +52,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
 - `R` / Reset, `C` / cut and re-attach the rope — **done**.
-- The ragdoll starts standing on a platform in the top left of the level, rope detached — **done**.
+- The ragdoll starts standing on the ground at the foot of the high-rise, rope detached — **done**.
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.

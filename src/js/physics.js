@@ -11,6 +11,8 @@
   const MUSCLE_V = 8; // m/s, fastest a muscle moves a particle
   const MUSCLE_DAMP = 0.5; // share of a muscle's strength that also brakes the limb (in the air)
   const DAMP = 0.99996;
+  const CEILING_BOUNCE = 0.8; // share of the upward speed the ceiling plate gives back
+  const CEILING_PUSH = 5;     // m/s, the least speed it throws one back with
   const BREAK_KEEP = 0.75; // share of its speed a particle keeps when it breaks through
   const SAND_DRAG = 0.07; // share of its speed a particle in sand loses per sub-step
   const PULL_RATE = 10; // 1/s, how fast Ragdoll.pull follows the rope force
@@ -364,6 +366,9 @@
         this.hitF[i] = 0; this.hitW[i] = 0; this.hitP[i] = 0;
       }
       const polys = env.polys, pc = this.pc;
+      const ceiling = env.ceiling || 0; // y of the underside of the plate at the top
+      let ceilingHit = false, rising = 0; // rising: vertical speed of the whole body per step, before any contact
+      for (let i = 0; i < N; i++) rising += (y[i] - oy[i]) * MASS_FRAC[i];
       for (let it = 0; it < ITER; it++) {
         for (let k = 0; k < C.length; k++) {
           const c = C[k];
@@ -394,7 +399,7 @@
             if (!this.hitF[i]) { this.hitF[i] = 1; this.vN[i + N] = Math.max(0, (y[i] - oy[i]) / h); this.surf[i] = fl[i]; }
             y[i] = fl[i];
           }
-          if (y[i] < RADIUS[i]) { y[i] = RADIUS[i]; oy[i] = y[i]; } // the ceiling of the level (y = 0)
+          if (y[i] < ceiling + RADIUS[i]) { y[i] = ceiling + RADIUS[i]; oy[i] = y[i]; ceilingHit = true; }
           if (polys) { // platforms, slopes, any polygon: push the particle out along the nearest edge or corner; velocity is handled after the iterations
             const r = RADIUS[i];
             for (let k = 0; k < polys.length; k++) {
@@ -466,6 +471,15 @@
           oy[i] = y[i] + 0.12 * s * h;
           ox[i] = x[i] - (x[i] - ox[i]) * (env.floorKeep || 0.25); // by the floor's material
         }
+      }
+      // the plate at the top throws the whole body back down (one change of speed for every particle: no rotation is added)
+      this.bounceSpeed = 0;
+      if (ceilingHit && rising < 0 && !env.posed) {
+        let now = 0;
+        for (let i = 0; i < N; i++) now += (y[i] - oy[i]) * MASS_FRAC[i];
+        const change = Math.max(CEILING_PUSH * h, -rising * CEILING_BOUNCE) - now;
+        for (let i = 0; i < N; i++) oy[i] -= change;
+        this.bounceSpeed = -rising / h;
       }
     }
   }

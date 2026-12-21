@@ -11,7 +11,7 @@
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, camY: 0, zoom: 1, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
   let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
   let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
@@ -26,13 +26,13 @@
     view.dpr = Math.min(root.devicePixelRatio || 1, 2);
     view.w = root.innerWidth; view.h = root.innerHeight;
     cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
-    view.ppm = (view.h / view.levelH) * view.zoom;
+    view.ppm = (view.h / view.viewH) * view.zoom;
   }
 
   function setLevel(i) {
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
-    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; S.spot = null;
+    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; S.spot = null;
     level = lv; resize(); reset(); updateCamera(true);
   }
 
@@ -74,7 +74,7 @@
     S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
-      ropes, events, shatter, sand, polys: solids, soft, surfaceAt, wadeAt, wet, floorKeep: BR.materials[view.floorMat].floorKeep, left: () => view.left, right: () => view.right, floor: () => view.floorY,
+      ropes, events, shatter, sand, polys: solids, soft, surfaceAt, wadeAt, wet, floorKeep: BR.materials[view.floorMat].floorKeep, left: () => view.left, right: () => view.right, floor: () => view.floorY, ceiling: view.ceiling,
       tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
     BR.control.reset(d, S.env);
@@ -82,17 +82,27 @@
     updateCamera(true);
   }
 
-  // camera: scrolls only when the ragdoll would leave the screen (dead zone: 70 % of the width), clamped to the level; a level narrower than the screen stays centred.
-  // Magnified (test tools, view.zoom > 1) it keeps the ragdoll in the middle, in both directions.
+  // camera: follows only when the ragdoll would leave the dead zone in the middle of the screen, clamped to the level and its walls.
+  // Falling is faster than the easing, so the ragdoll is also held inside the screen's margins. A level narrower than the screen stays centred.
+  // Magnified (test tools, view.zoom > 1) it keeps the ragdoll in the middle.
+  const DEAD_X = 0.7, DEAD_TOP = 0.35, DEAD_BOTTOM = 0.7, KEEP_TOP = 0.15, KEEP_BOTTOM = 0.82; // shares of half the width / of the screen height
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   function updateCamera(snap, dt) {
-    const half = view.w / view.ppm / 2, c = S.doll ? S.doll.com() : { x: 0, y: 0 };
-    if (view.zoom > 1) { view.camX = c.x; view.camY = c.y - view.h / view.ppm / 2; return; }
-    const lim = view.levelW / 2 - half, dz = snap ? 0 : half * 0.7;
-    let tgt = view.camX;
-    if (c.x > tgt + dz) tgt = c.x - dz; else if (c.x < tgt - dz) tgt = c.x + dz;
-    tgt = lim <= 0 ? 0 : Math.max(-lim, Math.min(lim, tgt));
-    view.camX = snap ? tgt : view.camX + (tgt - view.camX) * Math.min(1, dt * 8);
-    view.camY = 0;
+    const half = view.w / view.ppm / 2, tall = view.h / view.ppm, c = S.doll ? S.doll.com() : { x: 0, y: 0 };
+    if (view.zoom > 1) { view.camX = c.x; view.camY = c.y - tall / 2; return; }
+    const lim = view.levelW / 2 + BR.scenery.WALL - half, bottom = view.levelH - tall, dz = half * DEAD_X;
+    let tx = view.camX, ty = view.camY;
+    if (snap) { tx = c.x; ty = c.y - tall * DEAD_BOTTOM; } else {
+      if (c.x > tx + dz) tx = c.x - dz; else if (c.x < tx - dz) tx = c.x + dz;
+      if (c.y < ty + tall * DEAD_TOP) ty = c.y - tall * DEAD_TOP; else if (c.y > ty + tall * DEAD_BOTTOM) ty = c.y - tall * DEAD_BOTTOM;
+    }
+    tx = lim <= 0 ? 0 : clamp(tx, -lim, lim);
+    ty = bottom <= 0 ? bottom : clamp(ty, 0, bottom);
+    if (snap) { view.camX = tx; view.camY = ty; return; }
+    const ease = Math.min(1, dt * 8);
+    view.camX += (tx - view.camX) * ease;
+    view.camY += (ty - view.camY) * ease;
+    if (bottom > 0) view.camY = clamp(clamp(view.camY, c.y - tall * KEEP_BOTTOM, c.y - tall * KEEP_TOP), 0, bottom);
   }
 
   function toWorld(e) { return { x: (e.clientX - view.w / 2) / view.ppm + view.camX, y: e.clientY / view.ppm + view.camY }; }
@@ -113,6 +123,7 @@
 
   /** The player clicked the loose end: the rope hangs from the aimed hand to (x, y), as long as that distance. */
   function attachRope(x, y) {
+    x = clamp(x, view.left, view.right); y = clamp(y, view.ceiling, view.floorY); // a click beyond the walls or the plate anchors on them
     const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold;
     if (BR.rope.blocked(solids, d.x[hold], d.y[hold], x, y)) return; // not through an obstacle
     const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
@@ -169,7 +180,6 @@
   root.addEventListener('keydown', function (e) {
     if (e.key === 'm' || e.key === 'M') toggleSound();
     if (e.key === 'r' || e.key === 'R') reset();
-    if (e.key === 'n' || e.key === 'N') setLevel(S.level + 1);
     if (e.key === 'c' || e.key === 'C') toggleRope();
     if (e.key === 't' || e.key === 'T') document.getElementById('btn-rope-type').click();
     if (e.key === 'x' || e.key === 'X') cutRope(0);
@@ -201,6 +211,7 @@
     S.wet = wet;
     S.hitWait = Math.max(0, S.hitWait - SUB);
     if (S.hitWait > 0 || (mode !== 'limp' && mode !== 'air')) return;
+    if (d.bounceSpeed > HIT_SPEED[0]) { events.push('hit', 'metal', d.bounceSpeed / HIT_SPEED[1], d.x[I.HEAD]); S.hitWait = HIT_PAUSE; return; }
     const speed = Math.max(d.impactBody, d.impactWall, mode === 'limp' ? d.impactFoot : 0);
     if (speed < HIT_SPEED[0]) return;
     events.push('hit', d.hitMat || view.floorMat, speed / HIT_SPEED[1], d.hitX);
@@ -235,14 +246,15 @@
     draw(ctx, view);
   }
 
-  let q = 0, spot = null;
-  try { // ?level=<index>; test tools (dev.js): ?spot=<name>, ?zoom=<n>, ?slow=<n>
+  let spot = null;
+  try { // test tools (dev.js): ?spot=<name>, ?zoom=<n>, ?slow=<n>, ?storeys=<n> (how many storeys of height the screen shows)
     const url = new URLSearchParams(root.location.search);
-    q = parseInt(url.get('level'), 10) || 0; spot = url.get('spot');
+    spot = url.get('spot');
+    view.viewH = (parseFloat(url.get('storeys')) || 0) * BR.STOREY || BR.VIEW_H;
     view.zoom = Math.max(1, parseFloat(url.get('zoom')) || 1);
     S.speed = 1 / Math.max(1, parseFloat(url.get('slow')) || 1);
   } catch (_) { /* old browsers */ }
-  setLevel(q);
+  setLevel(0);
   if (spot) start(spot);
   root.requestAnimationFrame(frame);
   BR.game = { reset, start, setLevel, tick, draw, viewFor, S, view };

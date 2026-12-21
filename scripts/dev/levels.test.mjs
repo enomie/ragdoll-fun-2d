@@ -15,7 +15,7 @@ const level = BR.levels[0], shapes = BR.shapesOf(level), floorY = level.h - BR.F
 /** Start at a spot, hold the keys and watch: the states passed through, the highest and last hip position. */
 function play(spot, held, seconds) {
   const at = level.spots[spot], d = new BR.Ragdoll(70, at.x, at.y - SOLE), t = BR.skel.makeTargets();
-  const env = { polys: shapes, left: () => -level.w / 2, right: () => level.w / 2, floor: () => floorY, tx: t.tx, ty: t.ty, mus: new Float64Array(N), groundAt: (x, y) => BR.groundUnder(shapes, floorY, x, y) };
+  const env = { polys: shapes, ceiling: BR.CEILING, left: () => -level.w / 2, right: () => level.w / 2, floor: () => floorY, tx: t.tx, ty: t.ty, mus: new Float64Array(N), groundAt: (x, y) => BR.groundUnder(shapes, floorY, x, y) };
   keys.left = keys.right = keys.run = false;
   BR.control.reset(d, env);
   Object.assign(keys, held);
@@ -35,9 +35,9 @@ test('every spot is inside the level and free of obstacles', () => {
 });
 
 test('the stairs can be walked up and down', () => {
-  const r = play('stairs', { right: true }, 4);
+  const r = play('stairs', { right: true }, 4), x = level.spots.stairs.x;
   assert.deepEqual([...r.modes], ['stand']);
-  assert.ok(r.top < floorY - 1.5 && r.x > 3, 'hips got to ' + r.top.toFixed(2) + ', x ' + r.x.toFixed(2));
+  assert.ok(r.top < floorY - 1.5 && r.x > x + 5.6, 'hips got to ' + r.top.toFixed(2) + ', x ' + r.x.toFixed(2));
 });
 
 test('the slope leads up and off its end', () => {
@@ -47,10 +47,33 @@ test('the slope leads up and off its end', () => {
 
 test('the post stops the walk', () => {
   const r = play('post', { left: true }, 2);
-  assert.ok(r.x > -14.4, 'x ' + r.x.toFixed(2));
+  assert.ok(r.x > level.spots.post.x - 1.4, 'x ' + r.x.toFixed(2));
 });
 
 test('the ledge leads over the edge and the spike cannot be stood on', () => {
   assert.ok(play('ledge', { right: true }, 2).modes.has('air'));
   assert.ok(play('spike', {}, 3).modes.has('limp'));
+});
+
+test('there is one level, much higher than the screen shows', () => {
+  assert.equal(BR.levels.length, 1);
+  assert.ok(level.h > 4 * BR.VIEW_H && level.w > level.h);
+});
+
+test('the high places can be stood on', () => {
+  for (const name of ['roof', 'sky', 'space', 'ceiling']) {
+    const r = play(name, {}, 1.5);
+    assert.deepEqual([...r.modes], ['stand'], name);
+    assert.ok(Math.abs(r.y - (level.spots[name].y - 0.9)) < 0.4, name + ' ' + r.y.toFixed(2));
+  }
+});
+
+test('the ceiling plate throws the body back without turning it', () => {
+  const d = new BR.Ragdoll(70, 0, BR.CEILING + 3), env = { ceiling: BR.CEILING, left: () => -20, right: () => 20, floor: () => 60 };
+  d.kick(0, -12);
+  let top = Infinity, bounced = 0;
+  for (let s = 0; s < 0.6 / SUB; s++) { d.step(SUB, env); bounced = Math.max(bounced, d.bounceSpeed); for (let i = 0; i < N; i++) top = Math.min(top, d.y[i]); }
+  assert.ok(bounced > 5, 'hit at ' + bounced.toFixed(2));
+  assert.ok(top >= BR.CEILING, 'went into the plate: ' + top.toFixed(2));
+  assert.ok(d.y[I.HIPA] - d.oy[I.HIPA] > 0 && d.y[I.HIPA] > BR.CEILING + 2, 'flies down again');
 });

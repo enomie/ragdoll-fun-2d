@@ -15,10 +15,10 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 
 ## Layers
 
-- **Physics** — `src/js/physics.js`. Verlet particles with constraints, floor, walls, ceiling and static obstacles (polygons, `env.polys`). Provides the muscle step (`env.mus`, `env.tx`, `env.ty`), the impact readings the controller reacts to (`impactFoot`, `impactBody`, `impactWall`, `contactAge`, `groundAge`) and helpers (`kick`, `flip`, `comSpeed`). Muscles are momentum-neutral: the rest of the body takes the reaction, so they cannot push the figure through the air. A muscle moves a particle at a limited speed.
+- **Physics** — `src/js/physics.js`. Verlet particles with constraints, floor, walls, ceiling and static obstacles (polygons, `env.polys`). The ceiling plate (`env.ceiling`) throws the whole body back down with one change of speed for every particle, so no rotation is added; it is not an impact and triggers no state change by itself. Provides the muscle step (`env.mus`, `env.tx`, `env.ty`), the impact readings the controller reacts to (`impactFoot`, `impactBody`, `impactWall`, `contactAge`, `groundAge`) and helpers (`kick`, `flip`, `comSpeed`). Muscles are momentum-neutral: the rest of the body takes the reaction, so they cannot push the figure through the air. A muscle moves a particle at a limited speed.
 - **Skeleton** — `src/js/skeleton.js`. Forward kinematics for torso, head and arms from a lean angle and four arm angles; two-bone inverse kinematics for the legs (knee from hip and ankle, bending towards the facing); heel, ball and toe from ankle, sole pitch and toe bend (`foot`). Writes targets, no allocations.
 - **Control** — `src/js/control.js`. Key input, the state machine, gait, getup, and the per-sub-step `update`. Runs before every physics sub-step; it reads only key state and physics state, so the simulation stays deterministic.
-- **Levels** — `src/js/levels.js`. Obstacles, the surface height under a point (`BR.groundUnder`) and the test spots of the first level.
+- **Levels** — `src/js/levels.js`. Obstacles, the surface height under a point (`BR.groundUnder`) and the test spots of the level.
 - **Game** — `src/js/game.js`. Builds the env (platforms, `groundAt`, target arrays), tells the controller when the pointer holds a body part (`setHold`) and resets it.
 - **Render** — `src/js/render.js`. Draws the particles; knows nothing about states.
 
@@ -93,7 +93,7 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 
 - **New animation**: set the arm angles and lean, and the foot targets in `control.js`; build poses through `skeleton.js`. Do not set particle positions anywhere else.
 - **New state**: add it to the state machine in `control.js`, decide its control level (table above), document it here and in the vocabulary.
-- **Tuning**: change the constants at the top of `control.js` and the muscle limits in `physics.js`; run `npm test`, then look at it in the browser at the test spots of the first level (`?spot`, `BR.dev.film`): throw it, walk off edges, jump from heights.
+- **Tuning**: change the constants at the top of `control.js` and the muscle limits in `physics.js`; run `npm test`, then look at it in the browser at the test spots of the level (`?spot`, `BR.dev.film`): throw it, walk off edges, jump from heights.
 - **Pitfalls found so far**: muscles only move positions and so act as springs without friction: soft limbs need braking (`MUS_BRAKE`) or they wobble; position-based muscles inject momentum unless the reaction is removed (already handled); muscles fight the joint limits in `physics.js` if their target is outside them; foot impact speeds are noisy for swinging limbs, so landings are judged by the centre of mass; kinematic particles need their own velocity set, otherwise constraints fake large impacts; a joint rule must not keep a limb's own velocity while pushing it back, or a lying body jitters for ever and never gets up; muscle and animation targets must lie inside the joint limits.
 
 ## Roadmap

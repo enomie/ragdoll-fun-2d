@@ -45,12 +45,17 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | grain | one falling piece of sand, carrying a fixed area | particle (that is the ragdoll's) |
 | buried | sand stands above the hips: no getting up, only a rope helps | covered |
 | construction site | the large level for trying the materials | building site |
-| level | one playable single-height scene with its own size | stage, map, screen |
-| level width / level height | extent of a level in metres (`levels.js`) | world size |
+| level | one playable scene: as high as every other, with its own width | stage, map, screen |
+| level width / level height | extent of a level in metres; the height is the same for all (`BR.LEVEL_H`) | world size |
 | test spot | a named place in a level where a test starts (`spots` in `levels.js`) | station, checkpoint |
 | filmstrip | moments of one scripted run shown side by side (`BR.dev.film`) | contact sheet, recording |
-| camera | horizontal scroll position of the view (`view.camX`) | viewport offset, scroll |
-| zoom | screen pixels per metre, derived from level height (`view.ppm`) | scale |
+| camera | scroll position of the view (`view.camX`, `view.camY`) | viewport offset, scroll |
+| zoom | magnification by the test tools (`?zoom`) over the normal scale | - |
+| view height | metres of height the screen shows (`BR.VIEW_H`); it sets the scale (`view.ppm`) | scale |
+| storey | one floor of a house, `BR.STOREY` high | level, floor |
+| ceiling plate | the plate at the top of a level that bounces one off (`BR.CEILING` thick, `env.ceiling` its underside) | lid, roof |
+| facade | a house front drawn behind everything, nothing collides with it (`facades`) | backdrop |
+| scenery | what is only drawn behind and around the level: sky, clouds, stars, facades, walls (`BR.scenery`) | background |
 | platform | static box the ragdoll can stand on (`boxes` per level) | ledge, block |
 | stand / air / limp / getup | the character states in `control.js`; limp = no muscles, a plain ragdoll | mode, phase |
 | muscle | per-particle pull towards a target pose (`env.mus`) | spring, motor |

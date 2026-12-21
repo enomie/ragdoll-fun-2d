@@ -4,9 +4,9 @@ Ragdoll Fun — 2D ragdoll + rope physics game base (browser, desktop + mobile).
 
 ## Game design
 
-Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop: the ragdoll swings on a rope (normal or elastic, the player's choice) that hangs on its hand, the player draws shapes with limited ink, blood stays. Full-height levels: the level always fills the screen height, never scrolls vertically; if it is wider than the screen the camera scrolls horizontally (only when the ragdoll would leave the screen, clamped to the level). Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN. Requirements (with done/open status): [REQUIREMENTS.md](REQUIREMENTS.md) — read it before feature work and keep it current.
+Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop: the ragdoll swings on a rope (normal or elastic, the player's choice) that hangs on its hand, the player draws shapes with limited ink, blood stays. Tall world: every level has the same height, several screens of it, with walls left and right, a floor, and a ceiling plate that bounces one off; the sky behind goes from the horizon over clouds into space. Width is free. The camera scrolls both ways (only when the ragdoll would leave the middle of the screen, clamped to the level). Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN. Requirements (with done/open status): [REQUIREMENTS.md](REQUIREMENTS.md) — read it before feature work and keep it current.
 
-Level sizes: a level's height always maps to the screen height, so levels may differ in height (= zoom level); width is free and scrolls horizontally when wider than the screen.
+One scale for everything: the screen always shows the same height in metres (`BR.VIEW_H` in `levels.js`), so levels differ only in width and content, never in zoom. The world is compressed like a cartoon: a high-rise, then clouds, soon space.
 
 ## Run
 
@@ -14,7 +14,7 @@ Level sizes: a level's height always maps to the screen height, so levels may di
 
 ## Testing
 
-The first level (`levels.js`) is the test ground: every situation the character has to cope with, each with a named spot. Keep it that way: a new ability or obstacle kind gets its place and spot there, and a test in `scripts/dev/levels.test.mjs`. To look at it in the browser use `?spot`, `?zoom`, `?slow` or `BR.dev.film` (filmstrip of a deterministic run; options in `dev.js`). Coding agents: film a run instead of judging the tiny figure from a screenshot, and try pointer dragging before calling it untested.
+There is one level (`levels.js`), the test ground: every situation the character has to cope with, each with a named spot. Keep it that way: a new ability or obstacle kind gets its place and spot there, and a test in `scripts/dev/levels.test.mjs`. To look at it in the browser use `?spot`, `?storeys`, `?zoom`, `?slow` or `BR.dev.film` (filmstrip of a deterministic run; options in `dev.js`). Coding agents: film a run instead of judging the tiny figure from a screenshot, and try pointer dragging before calling it untested.
 
 ## Rules
 
@@ -25,6 +25,7 @@ The first level (`levels.js`) is the test ground: every situation the character 
 - Character docs: `docs/active-ragdoll.md` describes the whole character system. Update it in the same commit whenever `control.js`, `skeleton.js` or the muscle / impact code in `physics.js` changes (states, triggers, pitfalls, roadmap).
 - Triggers for limp: a rope carrying the body (by its force as a share of the body weight, `Ragdoll.pull` against `ROPE_CARRIES`; a weaker pull or a merely attached rope does not count), pointer holds a part, hard landing, body or wall hit, long fall. Getting up starts after lying still. Thresholds live in `control.js`.
 - All obstacles are static polygons (`env.polys`): per level in `levels.js` platforms (`boxes`, turned into polygons) and any other shape (`polys`); one collision path for all. `groundAt` (`BR.groundUnder` in `levels.js`) gives the surface height under an x for standing and walking. Touch controls for walking are still open.
+- Heights: y points down, so level data is written as heights above the ground (`box`, `poly`, `at` in `levels.js`). Sky, clouds, stars, house fronts, walls and the plate are drawn by `src/js/scenery.js` and never collide; the plate itself is `env.ceiling`, and `physics.js` changes the speed of the whole body when it hits (no rotation added).
 - Materials: `src/js/materials.js` is the only place that says what a material is like (look, friction, bounce, grip, soft volumes). Soft shapes (mud) are not in `env.polys`: nothing collides with them and ropes pass through (`env.soft`). Slipping on ice is the one deliberate exception to "nothing may add rotation". Every obstacle (`mat`) and floor (`floor`) in `levels.js` has one; `BR.shapesOf` carries it on the shape (`shape.mat`).
 - Breaking glass: `physics.js` detects the hard hit and calls `env.shatter`; `game.js` removes the shape from the obstacles (the same array the rope uses), lets ropes drop its corners (`BR.rope.drop`) and bursts shards. Levels are built anew on reset.
 - Sand: `sand.js` is no obstacle but a height profile per bed (no tunnels); `game.js` adds it to `groundAt`, `physics.js` slows and carries particles inside (`env.sand`), the rope passes through. Volume is conserved (grains carry it).

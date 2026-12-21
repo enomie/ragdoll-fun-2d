@@ -1,81 +1,103 @@
 /* Ragdoll Fun — level data. Metres; x from the level centre, y from the top (+y down).
- * w, h = level size. The height always maps to the screen height (zoom = screen height / h), a wider level scrolls horizontally.
- * start = where the ragdoll stands (feet), boxes = platforms { x0, y0, x1, y1 }, polys = any other polygon { x: [], y: [] }.
+ * Every level is equally high (BR.LEVEL_H) and as wide as it likes; the screen shows BR.VIEW_H of that height, the camera scrolls both ways.
+ * Upwards: ground, a high-rise, clouds, space, and the ceiling plate that bounces one off (BR.CEILING thick). Sky and facades: scenery.js.
+ * The data below is written in heights above the ground (box, poly, at).
+ * start = where the ragdoll stands (feet), boxes = platforms { x0, y0, x1, y1 }, polys = any other polygon { x: [], y: [] },
+ * facades = house fronts behind everything { x0, x1, storeys }, nothing collides with them.
  * Every box and poly may name its material (`mat`, materials.js; default concrete), a level the material of its floor (`floor`, default earth).
  * spots = test spots { name: { x, y } } besides start: `?spot=<name>` or BR.dev.film starts the ragdoll there (dev.js). */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
 
-  BR.FLOOR = 0.6; // m, thickness of the floor at the bottom of every level
+  BR.FLOOR = 0.6;   // m, thickness of the floor at the bottom of every level
+  BR.CEILING = 2;   // m, thickness of the plate at the top
+  BR.STOREY = 3;    // m, one storey of a house
+  BR.VIEW_H = 4.5 * BR.STOREY; // m of height the screen shows: the one place that sets how big everything looks
+  const SKY = 70;   // m from the ground up to the ceiling plate
+  BR.LEVEL_H = SKY + BR.CEILING + BR.FLOOR;
+  const GROUND = BR.LEVEL_H - BR.FLOOR; // y of the floor
 
+  const box = (x0, x1, h0, h1, mat) => ({ x0, y0: GROUND - h1, x1, y1: GROUND - h0, mat });
+  const poly = (x, heights, mat) => ({ x, y: heights.map((h) => GROUND - h), mat });
+  const at = (x, height) => ({ x, y: GROUND - height });
+  const slab = (x0, x1, top, mat) => box(x0, x1, top - 0.3, top, mat); // a floor or balcony, named by its upper side
+
+  /** A house front with a balcony per storey, left and right in turn, and a roof to stand on. */
+  function house(x0, x1, storeys) {
+    const boxes = [slab(x0 - 0.4, x1 + 0.4, storeys * BR.STOREY + 0.4)];
+    for (let k = 1; k < storeys; k++) {
+      const left = k % 2 === 1;
+      boxes.push(slab(left ? x0 - 2 : x1, left ? x0 : x1 + 2, k * BR.STOREY, k % 4 === 0 ? 'glass' : k % 3 === 0 ? 'metal' : undefined));
+    }
+    return boxes;
+  }
+
+  // The one level, the test ground: every situation the character has to cope with has a place and a spot next to it.
+  // From left to right: sand yard, materials yard (construction site), the town with the high-rise, the obstacle course. Above: sky and space.
   BR.levels = [
-    // The first level is also the test ground: it has every situation the character has to cope with, each with a spot next to it.
     {
-      w: 40, h: 16, start: { x: -17, y: 5 },
-      boxes: [
-        { x0: -20, y0: 5, x1: -11, y1: 5.6 }, { x0: -5, y0: 9, x1: 3, y1: 9.6 }, { x0: 9, y0: 6.5, x1: 18, y1: 7.1 },
-        { x0: -15, y0: 13.8, x1: -14.4, y1: 15.4 }, // post: a narrow obstacle to drape over
-        { x0: -2, y0: 15.15, x1: -1.2, y1: 15.4 }, { x0: -1.2, y0: 14.9, x1: -0.4, y1: 15.4 }, // stairs
-      ],
-      polys: [
-        { x: [-0.4, 0.4, 3.4, -0.4], y: [14.65, 14.65, 15.4, 15.4] }, // top stair and a gentle way down
-        { x: [-9, -3, -3], y: [15.4, 15.4, 12.2] }, // slope
-        { x: [4, 9, 6.5], y: [15.4, 15.4, 11.4] }, // spike: too steep to stand on
-        { x: [11, 17, 17, 14], y: [15.4, 15.4, 12.6, 12.6] }, // steep ramp with a plateau
-      ],
-      spots: {
-        stairs: { x: -2.6, y: 15.4 }, // right: up the stairs and down the gentle side
-        slope: { x: -10, y: 15.4 }, // right: up the slope and off its end
-        ramp: { x: 10.2, y: 15.4 }, // right: up the steep ramp onto the plateau
-        post: { x: -13, y: 15.4 },  // left: against the post
-        ledge: { x: 1.5, y: 9 },    // right: off the edge
-        spike: { x: 7.3, y: 9 },    // falls onto the flank of the spike
-      },
-    },
-    { w: 24, h: 13, start: { x: -9, y: 4 }, boxes: [{ x0: -12, y0: 4, x1: -5, y1: 4.6 }, { x0: 2, y0: 7, x1: 9, y1: 7.6 }], polys: [{ x: [-4, 2, 2], y: [12.4, 12.4, 8.6] }] },
-    { w: 70, h: 24, start: { x: -32, y: 6 }, boxes: [{ x0: -35, y0: 6, x1: -26, y1: 6.6 }, { x0: -18, y0: 10, x1: -8, y1: 10.6 }, { x0: 0, y0: 14, x1: 12, y1: 14.6 }, { x0: 18, y0: 9, x1: 28, y1: 9.6 }] },
-    // Construction site: every material to stand on, on the ground and up in the building. Thin slabs on the floor are patches to walk over.
-    {
-      w: 96, h: 18, start: { x: -37, y: 8 }, floor: 'earth',
+      w: 200, h: BR.LEVEL_H, floor: 'earth', start: at(0, 0),
+      facades: [{ x0: 8, x1: 18, storeys: 10 }, { x0: 26, x1: 33, storeys: 4 }],
       // left end: a heap of sand and a container with a hopper above it (click its flap)
-      sand: [{ x0: -48, x1: -42.1, y: 17.4, heap: [[-48, 0.3], [-45, 1.7], [-42.4, 0]] }, { x0: -41.8, x1: -38.2, y: 17.4, heap: [[-41.8, 0.7], [-38.2, 0.7]] }],
-      hoppers: [{ x: -40, y: 12.5, bed: 1, amount: 4 }],
+      sand: [{ x0: -100, x1: -94.1, y: GROUND, heap: [[-100, 0.3], [-97, 1.7], [-94.4, 0]] }, { x0: -93.8, x1: -90.2, y: GROUND, heap: [[-93.8, 0.7], [-90.2, 0.7]] }],
+      hoppers: [{ x: -92, y: GROUND - 4.9, bed: 1, amount: 4 }],
       boxes: [
-        { x0: -39, y0: 8, x1: -31, y1: 8.6 },
-        { x0: -42.1, y0: 16.2, x1: -41.8, y1: 17.4, mat: 'metal' }, { x0: -38.2, y0: 16.2, x1: -37.9, y1: 17.4, mat: 'metal' }, // walls of the sand container
-        { x0: -28, y0: 11, x1: -20, y1: 11.3, mat: 'metal' }, // scaffold
-        { x0: -18, y0: 7.5, x1: -12, y1: 7.8, mat: 'metal' },
-        { x0: -10, y0: 12, x1: 4, y1: 12.5 }, // floor slab of the building shell
-        { x0: 6, y0: 9, x1: 12, y1: 9.3, mat: 'glass' },
-        { x0: -31, y0: 13, x1: -28.3, y1: 13.45, mat: 'glass' }, // below the start: walking off the right end falls through it
-        { x0: 16, y0: 6, x1: 30, y1: 6.4, mat: 'metal' }, // crane beam
-        { x0: -24, y0: 15.8, x1: -23.4, y1: 17.4, mat: 'metal' }, // post
-        { x0: -34, y0: 17.25, x1: -28, y1: 17.4 }, // concrete
-        { x0: -20, y0: 17.25, x1: -14, y1: 17.4, mat: 'metal' }, // steel plate
-        { x0: -13, y0: 17.25, x1: -7, y1: 17.4, mat: 'glass' }, // pane lying on the ground
-        { x0: 8, y0: 17.25, x1: 15, y1: 17.4, mat: 'mud' },
-        { x0: 17, y0: 17.25, x1: 26, y1: 17.4, mat: 'ice' },
-        { x0: 31, y0: 15.4, x1: 36, y1: 17.4 }, // concrete block at the end of the ice ramp
-        { x0: 41, y0: 16.4, x1: 44, y1: 17.4, mat: 'mud' }, // deep mud hole: only the rope gets one out
-        { x0: 44, y0: 16.4, x1: 46, y1: 17.4, mat: 'earth' }, // its far bank
+        // materials yard
+        slab(-91, -83, 9.4),
+        box(-94.1, -93.8, 0, 1.2, 'metal'), box(-90.2, -89.9, 0, 1.2, 'metal'), // walls of the sand container
+        slab(-80, -72, 6.4, 'metal'), slab(-70, -64, 9.9, 'metal'), // scaffold
+        box(-62, -48, 4.9, 5.4), // floor slab of the building shell
+        slab(-46, -40, 8.4, 'glass'),
+        box(-83, -80.3, 3.95, 4.4, 'glass'),
+        box(-36, -22, 11, 11.4, 'metal'), // crane beam
+        box(-76, -75.4, 0, 1.6, 'metal'), // post
+        // patches to walk over
+        box(-86, -80, 0, 0.15), box(-72, -66, 0, 0.15, 'metal'), box(-65, -59, 0, 0.15, 'glass'),
+        box(-44, -37, 0, 0.15, 'mud'), box(-35, -26, 0, 0.15, 'ice'),
+        box(-21, -16, 0, 2), // concrete block at the end of the ice ramp
+        box(-11, -8, 0, 1, 'mud'), // deep mud hole: only the rope gets one out
+        box(-8, -6, 0, 1, 'earth'), // its far bank
+        // town
+        ...house(8, 18, 10), ...house(26, 33, 4),
+        // obstacle course
+        box(42, 51, 9.8, 10.4), box(57, 65, 5.8, 6.4), box(71, 80, 8.3, 8.9),
+        box(47, 47.6, 0, 1.6), // post: a narrow obstacle to drape over
+        box(60, 60.8, 0, 0.25), box(60.8, 61.6, 0, 0.5), // stairs
+        // up in the sky and in space
+        slab(20, 32, 37, 'metal'), slab(-14, -6, 45, 'metal'), slab(-42, -34, 52, 'metal'), slab(36, 44, 58, 'metal'), slab(-2, 8, 68, 'metal'),
       ],
       polys: [
-        { x: [-4, 0, 1.5, 6], y: [17.4, 15.6, 15.6, 17.4], mat: 'earth' }, // heap of excavated earth
-        { x: [26, 31, 31], y: [17.4, 15.4, 17.4], mat: 'ice' }, // ice ramp
-        { x: [38, 40, 41, 41], y: [17.4, 16.4, 16.4, 17.4], mat: 'earth' }, // the near bank of the hole
+        poly([-56, -52, -50.5, -46], [0, 1.8, 1.8, 0], 'earth'), // heap of excavated earth
+        poly([-26, -21, -21], [0, 2, 0], 'ice'), // ice ramp
+        poly([-14, -12, -11, -11], [0, 1, 1, 0], 'earth'), // the near bank of the hole
+        poly([61.6, 62.4, 65.4, 61.6], [0.75, 0.75, 0, 0]), // top stair and a gentle way down
+        poly([53, 59, 59], [0, 0, 3.2]), // slope
+        poly([66, 71, 68.5], [0, 0, 4]), // spike: too steep to stand on
+        poly([73, 79, 79, 76], [0, 0, 2.8, 2.8]), // steep ramp with a plateau
       ],
       spots: {
-        concrete: { x: -35.5, y: 17.4 }, // right: onto each patch from the earth next to it
-        metal: { x: -21.5, y: 17.4 },
-        glass: { x: -13.5, y: 17.4 },
-        earth: { x: -5, y: 17.4 },
-        mud: { x: 7, y: 17.4 },
-        ice: { x: 16.5, y: 17.4 },
-        sand: { x: -46.5, y: 16.6 }, // on the heap
-        container: { x: -40, y: 16.8 }, // in the sand under the hopper
-        drop: { x: 9, y: 4 }, // falls onto the glass platform and breaks it
-        hole: { x: 40.5, y: 16.4 }, // right: off the bank into the deep mud
+        sand: at(-98.5, 0.8), // on the heap
+        container: at(-92, 0.6), // in the sand under the hopper
+        concrete: at(-87.5, 0), // right: onto each patch from the earth next to it
+        metal: at(-73.5, 0),
+        glass: at(-65.5, 0),
+        earth: at(-57, 0),
+        mud: at(-45, 0),
+        drop: at(-43, 13.4), // falls onto the glass platform and breaks it
+        ice: at(-35.5, 0),
+        hole: at(-11.5, 1), // right: off the bank into the deep mud
+        tower: at(3, 0), // at the foot of the high-rise
+        roof: at(13, 30.4),
+        sky: at(26, 37),
+        space: at(-38, 52),
+        ceiling: at(3, 68), // jump: the plate throws one back
+        stairs: at(59.4, 0), // right: up the stairs and down the gentle side
+        slope: at(52, 0), // right: up the slope and off its end
+        ramp: at(72.2, 0), // right: up the steep ramp onto the plateau
+        post: at(49, 0), // left: against the post
+        ledge: at(63.5, 6.4), // right: off the edge
+        spike: at(69.3, 6.4), // falls onto the flank of the spike
       },
     },
   ];
