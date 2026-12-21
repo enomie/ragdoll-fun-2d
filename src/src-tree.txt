@@ -7,6 +7,7 @@ src/
 │  ├─ game.js
 │  ├─ i18n.js
 │  ├─ levels.js
+│  ├─ materials.js
 │  ├─ palette.js
 │  ├─ physics.js
 │  ├─ polygon.js

@@ -35,6 +35,7 @@ The first level is the test ground; its test spots are listed in `src/js/levels.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
 - `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
+- `src/js/materials.js` — the materials of obstacles and floors, one entry per material. The last level is a construction site for trying them.
 - `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.

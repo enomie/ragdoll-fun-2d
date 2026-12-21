@@ -60,21 +60,43 @@
     if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(rope.px[0], rope.py[0], 0.1, 0, 6.2832); ctx.fill(); }
   }
 
-  /** view = { w, h, ppm, left, right, floorY, aim }; world metres -> pixels via ppm. */
+  const SHINE_W = 0.06; // m, the light strip on top of shiny materials
+
+  /** Fill the current path with a material, then lay its tint over it. */
+  function fillMaterial(ctx, m) {
+    ctx.globalAlpha = m.alpha; ctx.fillStyle = m.color; ctx.fill();
+    if (m.tint) { ctx.globalAlpha = m.tintAlpha; ctx.fillStyle = m.tint; ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+
+  /** A shiny material: a light strip along every edge that faces up (vertices run either way round, so the edge's middle decides). */
+  function shine(ctx, s, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = SHINE_W; ctx.lineCap = 'butt';
+    ctx.beginPath();
+    for (let i = 0, j = s.n - 1; i < s.n; j = i++) {
+      const ax = s.x[j], ay = s.y[j], bx = s.x[i], by = s.y[i], mx = (ax + bx) / 2;
+      if (Math.abs(bx - ax) < 0.01 || BR.polygon.surfaceY(s, mx, -Infinity) < (ay + by) / 2 - 0.01) continue; // upright, or something of the shape above
+      ctx.moveTo(ax, ay + SHINE_W / 2); ctx.lineTo(bx, by + SHINE_W / 2);
+    }
+    ctx.stroke();
+  }
+
+  /** view = { w, h, ppm, left, right, floorY, floorMat, aim }; world metres -> pixels via ppm. */
   BR.drawScene = function (ctx, view, doll, ropes, shapes) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.fillStyle = P.g10; ctx.fillRect(0, 0, view.w, view.h); // outside the level
     ctx.setTransform(view.dpr * view.ppm, 0, 0, view.dpr * view.ppm, view.dpr * (view.w / 2 - view.camX * view.ppm), -view.dpr * view.camY * view.ppm);
     // level area, ground + ceiling anchor (flat fills, no outline)
     ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.levelH);
-    ctx.fillStyle = P.c19; ctx.fillRect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
-    if (shapes) { // obstacles: flat fills
-      ctx.fillStyle = P.g7;
+    ctx.beginPath(); ctx.rect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
+    fillMaterial(ctx, BR.materials[view.floorMat]);
+    if (shapes) { // obstacles: flat fills by material
       for (let k = 0; k < shapes.length; k++) {
-        const s = shapes[k];
+        const s = shapes[k], m = BR.materials[s.mat];
         ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
         for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
-        ctx.closePath(); ctx.fill();
+        ctx.closePath(); fillMaterial(ctx, m);
+        if (m.shine) shine(ctx, s, m.shine);
       }
     }
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)

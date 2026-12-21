@@ -11,7 +11,7 @@
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, camY: 0, zoom: 1, floorY: 15.4, aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, camY: 0, zoom: 1, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
   let shapes = []; // all obstacles of the level as polygons: every platform box, then the level's polys [{ x: [], y: [] }]. The ragdoll and the rope collide with them.
   const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true, spot: null, speed: 1, paused: false };
@@ -26,7 +26,7 @@
   function setLevel(i) {
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
-    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; S.spot = null;
+    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; S.spot = null;
     level = lv; shapes = BR.shapesOf(lv); resize(); reset(); updateCamera(true);
   }
 

@@ -25,6 +25,7 @@ The first level (`levels.js`) is the test ground: every situation the character 
 - Character docs: `docs/active-ragdoll.md` describes the whole character system. Update it in the same commit whenever `control.js`, `skeleton.js` or the muscle / impact code in `physics.js` changes (states, triggers, pitfalls, roadmap).
 - Triggers for limp: rope pulling (stretched beyond `ROPE_PULL`, merely attached does not count), pointer holds a part, hard landing, body or wall hit, long fall. Getting up starts after lying still. Thresholds live in `control.js`.
 - All obstacles are static polygons (`env.polys`): per level in `levels.js` platforms (`boxes`, turned into polygons) and any other shape (`polys`); one collision path for all. `groundAt` (`BR.groundUnder` in `levels.js`) gives the surface height under an x for standing and walking. Touch controls for walking are still open.
+- Materials: `src/js/materials.js` is the only place that says what a material is like (for now its look). Every obstacle (`mat`) and floor (`floor`) in `levels.js` has one; `BR.shapesOf` carries it on the shape (`shape.mat`). Planned properties (physics, sound, breaking glass, sand) are listed in REQUIREMENTS.md.
 - Mobile first: pointer events, `touch-action: none`, safe-area insets, no `shadowBlur`/`ctx.filter`, no per-frame allocations.
 - localStorage always in try/catch.
 - Docs describe only the current state and contain no concrete values (sizes, timings, colours, limits): point to the file that defines them. Update README.md and this file with every change.

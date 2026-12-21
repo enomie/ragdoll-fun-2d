@@ -30,6 +30,21 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, layers, roadmap).
 
+## Materials, sound and construction site
+
+Built in this order, each step playable on its own: materials and test level, physics of the materials, audio, breaking glass, sand.
+
+- Every obstacle and the floor of a level have one material: concrete, metal, glass, earth, mud or ice (one per obstacle, not per face), each with its own look — **done** (`src/js/materials.js`, `mat` and `floor` in `levels.js`).
+- A huge construction site level as the testing place for the materials — **done** (first version, flat fills, no machines) (`levels.js`).
+- Friction and bounce per material for the lying ragdoll — **open**.
+- Ice is slapstick: very slippery, the ragdoll can slip and fall as soon as it sets off — **open**.
+- Mud: shallow puddles that slow walking and weaken the jump, and single deep holes that hold the ragdoll until the rope pulls it out — **open**.
+- Glass breaks on a hard impact; collision, rope pivots and standing follow at once; shards are only drawn, they do not collide — **open**.
+- Footstep, landing and impact sounds per material, depending on speed; synthesized in code into buffers prepared before use, no audio files; extensible for further materials and sound types (Web Audio) — **open**.
+- Sand: hills that slide when too steep, containers with a flap, falling sand; a height profile with falling grains, no tunnels; the ragdoll sinks in, can be buried and pulls itself out with the rope; the rope passes through sand; own sounds — **open**.
+- Shapes drawn by the player carry a material too (choosing it comes later) — **open**.
+- Moving machines (crane, tipper, conveyor) come later; first only static containers and chutes — **open**.
+
 ## Controls
 
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
