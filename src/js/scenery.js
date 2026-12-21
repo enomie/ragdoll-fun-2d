@@ -57,17 +57,17 @@
     ctx.closePath(); ctx.fill();
   }
 
-  const WIN_W = 1.1, WIN_H = 1.4, WIN_EVERY = 1.9; // m
+  const WIN_W = 1, WIN_H = 1.5, WIN_EVERY = 2; // m, on the grid
 
   function facade(ctx, f, ground, front, pane) {
     const top = ground - f.storeys * BR.STOREY, width = f.x1 - f.x0;
     ctx.fillStyle = front; ctx.fillRect(f.x0, top, width, ground - top);
     const columns = Math.floor(width / WIN_EVERY), margin = (width - columns * WIN_EVERY + WIN_EVERY - WIN_W) / 2;
     ctx.fillStyle = pane;
-    for (let k = 0; k < f.storeys; k++) for (let c = 0; c < columns; c++) ctx.fillRect(f.x0 + margin + c * WIN_EVERY, ground - (k + 1) * BR.STOREY + 0.7, WIN_W, WIN_H);
+    for (let k = 0; k < f.storeys; k++) for (let c = 0; c < columns; c++) ctx.fillRect(f.x0 + margin + c * WIN_EVERY, ground - (k + 1) * BR.STOREY + 0.75, WIN_W, WIN_H);
   }
 
-  const FRONT = mix(P.g3, P.c19, 0.3), PANE = mix(P.c13, P.g4, 0.35), PAD_EVERY = 2, PAD_W = 1.4;
+  const FRONT = mix(P.g3, P.c19, 0.3), PANE = mix(P.c13, P.g4, 0.35), PAD_EVERY = 2, PAD_W = 1.5;
 
   /** view = { left, right, levelH, floorY, ceiling, camX, camY, w, h, ppm, facades }; the world transform is set. */
   function draw(ctx, view) {

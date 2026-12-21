@@ -131,7 +131,7 @@
             ctx.fillStyle = sandColor; ctx.beginPath(); ctx.moveTo(q.x - half(top), top); ctx.lineTo(q.x + half(top), top); ctx.lineTo(q.x + half(q.y - 0.2), q.y - 0.2); ctx.lineTo(q.x - half(q.y - 0.2), q.y - 0.2); ctx.closePath(); ctx.fill();
           }
           ctx.fillStyle = flapColor;
-          if (q.open) ctx.fillRect(q.x + 0.25, q.y, 0.12, 0.6); else ctx.fillRect(q.x - 0.35, q.y, 0.7, 0.16);
+          if (q.open) ctx.fillRect(q.x + 0.25, q.y, 0.25, 0.5); else ctx.fillRect(q.x - 0.5, q.y, 1, 0.25);
         }
       },
     };

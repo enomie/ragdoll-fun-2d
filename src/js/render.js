@@ -60,25 +60,11 @@
     if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(rope.px[0], rope.py[0], 0.1, 0, 6.2832); ctx.fill(); }
   }
 
-  const SHINE_W = 0.06; // m, the light strip on top of shiny materials
-
   /** Fill the current path with a material, then lay its tint over it. */
   function fillMaterial(ctx, m) {
     ctx.globalAlpha = m.alpha; ctx.fillStyle = m.color; ctx.fill();
     if (m.tint) { ctx.globalAlpha = m.tintAlpha; ctx.fillStyle = m.tint; ctx.fill(); }
     ctx.globalAlpha = 1;
-  }
-
-  /** A shiny material: a light strip along every edge that faces up (vertices run either way round, so the edge's middle decides). */
-  function shine(ctx, s, col) {
-    ctx.strokeStyle = col; ctx.lineWidth = SHINE_W; ctx.lineCap = 'butt';
-    ctx.beginPath();
-    for (let i = 0, j = s.n - 1; i < s.n; j = i++) {
-      const ax = s.x[j], ay = s.y[j], bx = s.x[i], by = s.y[i], mx = (ax + bx) / 2;
-      if (Math.abs(bx - ax) < 0.01 || BR.polygon.surfaceY(s, mx, -Infinity) < (ay + by) / 2 - 0.01) continue; // upright, or something of the shape above
-      ctx.moveTo(ax, ay + SHINE_W / 2); ctx.lineTo(bx, by + SHINE_W / 2);
-    }
-    ctx.stroke();
   }
 
   /** A steel beam from the side: the web lies back between the two flanges, so it is shaded. */
@@ -96,7 +82,6 @@
       for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
       ctx.closePath(); fillMaterial(ctx, m);
       if (s.beam) web(ctx, s);
-      if (m.shine) shine(ctx, s, m.shine);
     }
   }
 

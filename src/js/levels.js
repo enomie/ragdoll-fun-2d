@@ -58,7 +58,7 @@
       w: 200, h: BR.LEVEL_H, floor: 'earth', start: at(0, 0),
       facades: [{ x0: 8, x1: 18, storeys: 10 }, { x0: 26, x1: 33, storeys: 4 }],
       // left end: a heap of sand and a container with a hopper above it (click its flap)
-      sand: [{ x0: -100, x1: -94.25, y: GROUND, heap: [[-100, 0.3], [-97, 1.7], [-94.5, 0]] }, { x0: -94, x1: -90, y: GROUND, heap: [[-94, 0.7], [-90, 0.7]] }],
+      sand: [{ x0: -100, x1: -94.25, y: GROUND, heap: [[-100, 0.25], [-97, 1.75], [-94.5, 0]] }, { x0: -94, x1: -90, y: GROUND, heap: [[-94, 0.75], [-90, 0.75]] }],
       hoppers: [{ x: -92, y: GROUND - 5, bed: 1, amount: 4 }],
       boxes: [
         // materials yard
