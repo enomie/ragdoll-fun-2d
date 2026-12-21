@@ -76,3 +76,37 @@ test('a ragdoll thrown onto a slope lies still with its feet: no jitter', () => 
     for (const i of [heel, ball, toe]) assert.ok(Math.hypot(d.x[i] - d.ox[i], d.y[i] - d.oy[i]) / SUB < 1, 'particle ' + i + ' is quiet');
   }
 });
+
+/** Distance from the point to the segment between particles a and b. */
+function gap(d, a, b, x, y) {
+  const ex = d.x[b] - d.x[a], ey = d.y[b] - d.y[a];
+  const t = Math.max(0, Math.min(1, ((x - d.x[a]) * ex + (y - d.y[a]) * ey) / (ex * ex + ey * ey)));
+  return Math.hypot(x - d.x[a] - t * ex, y - d.y[a] - t * ey);
+}
+
+test('corners do not poke through legs or torso of a ragdoll falling over an edge', () => {
+  const { I } = BR.PHYS;
+  const parts = [[I.HIPA, I.KNA], [I.KNA, I.ANKA], [I.HIPB, I.KNB], [I.KNB, I.ANKB], [I.SHA, I.HIPA], [I.SHB, I.HIPB]];
+  for (const [dx, dy, spin] of [[0, 8.2, 3], [0.25, 8.2, -3], [-0.2, 7, 6], [0.1, 4, 0]]) {
+    const post = BR.polygon.make([dx, dx + 0.08, dx + 0.08, dx], [10, 10, 14, 14]);
+    const d = new BR.Ragdoll(70, 0, dy);
+    for (let i = 0; i < d.x.length; i++) { d.ox[i] = d.x[i] + spin * (d.y[i] - dy + 0.8) * SUB; d.oy[i] = d.y[i] - spin * d.x[i] * SUB; }
+    const env = { polys: [post], left: () => -10, right: () => 10, floor: () => 30 };
+    let closest = 1;
+    for (let s = 0; s < 3 / SUB; s++) {
+      d.step(SUB, env);
+      for (const [a, b] of parts) for (const x of [dx, dx + 0.08]) closest = Math.min(closest, gap(d, a, b, x, 10));
+    }
+    assert.ok(closest > 0.03, dx + ',' + dy + ': a corner came within ' + closest.toFixed(3) + ' of a limb centre');
+  }
+});
+
+test('a ragdoll draped over a narrow post stays quiet or slides off', () => {
+  const post = BR.polygon.make([-0.15, 0.15, 0.15, -0.15], [10, 10, 14, 14]);
+  const d = new BR.Ragdoll(70, 0, 9.5);
+  const N = d.x.length;
+  for (let i = 0; i < N; i++) { const x = d.x[i], y = d.y[i]; d.x[i] = d.ox[i] = y - 8.65; d.y[i] = d.oy[i] = 9.6 - x; } // lying flat above it
+  const env = { polys: [post], left: () => -10, right: () => 10, floor: () => 15 };
+  for (let s = 0; s < 8 / SUB; s++) d.step(SUB, env);
+  assert.ok(d.comSpeed(SUB) < 0.3, 'speed ' + d.comSpeed(SUB).toFixed(2));
+});

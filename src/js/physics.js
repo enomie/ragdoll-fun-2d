@@ -35,6 +35,14 @@
   const MASS_FRAC = [0.08, 0.13, 0.13, 0.14, 0.14, 0.03, 0.02, 0.03, 0.02, 0.06, 0.05, 0.06, 0.05, 0.012, 0.012, 0.006, 0.012, 0.012, 0.006];
   const RADIUS = [0.15, 0.11, 0.11, 0.12, 0.12, 0.06, 0.06, 0.06, 0.06, 0.07, 0.05, 0.07, 0.05, 0.035, 0.035, 0.03, 0.035, 0.035, 0.03];
 
+  // limbs as thick segments [a, b, radius] for the collision with obstacle corners (the particles at the ends collide by themselves)
+  const LIMBS = [
+    [I.HIPA, I.KNA, 0.085], [I.KNA, I.ANKA, 0.075], [I.HIPB, I.KNB, 0.085], [I.KNB, I.ANKB, 0.075],
+    [I.SHA, I.ELA, 0.055], [I.ELA, I.HNA, 0.055], [I.SHB, I.ELB, 0.055], [I.ELB, I.HNB, 0.055],
+    [I.SHA, I.HIPA, 0.1], [I.SHB, I.HIPB, 0.1],
+  ];
+  const LIMB_REACH = 0.12; // m, how far past a corner a limb is still put back
+
   const d0 = (a, b) => Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1]);
   const LEG = d0(I.HIPA, I.KNA) + d0(I.KNA, I.ANKA); // full leg length
   const C = [];
@@ -196,9 +204,28 @@
       for (let i = 0; i < N; i++) { this.ox[i] += turn * (this.y[i] - this.cy); this.oy[i] -= turn * (this.x[i] - this.cx); }
     }
 
-    /** A corner of an obstacle must not poke through a sole between two of its points: move the sole off it. */
-    soles(polys) {
-      const x = this.x, y = this.y, c = this.pc;
+    /** Move the segment a -> b by `depth` against (nx, ny) at the point t along it; the ends share the push and take the contact. */
+    shove(a, b, t, depth, nx, ny) {
+      const x = this.x, y = this.y, wa = 1 - t, wb = t, push = depth / (wa * wa + wb * wb);
+      for (let e = 0; e < 2; e++) {
+        const i = e ? b : a, w = e ? wb : wa;
+        if (w > 0.25) { // an end far from the contact keeps its own velocity
+          if (!this.hitP[i]) { this.hitP[i] = 1; this.pvx[i] = x[i] - this.ox[i]; this.pvy[i] = y[i] - this.oy[i]; }
+          this.pnx[i] = -nx; this.pny[i] = -ny;
+        }
+        x[i] -= nx * w * push; y[i] -= ny * w * push;
+      }
+    }
+
+    /** A corner of an obstacle must not poke through a limb or a sole between two particles. */
+    corners(polys) {
+      const x = this.x, y = this.y, ox = this.ox, oy = this.oy, c = this.pc;
+      for (let n = 0; n < LIMBS.length; n++) {
+        const a = LIMBS[n][0], b = LIMBS[n][1];
+        for (let k = 0; k < polys.length; k++) {
+          if (BR.polygon.limb(polys[k], x[a], y[a], x[b], y[b], ox[a], oy[a], ox[b], oy[b], LIMBS[n][2], LIMB_REACH, c)) this.shove(a, b, c.t, c.depth, c.nx, c.ny);
+        }
+      }
       for (let n = 0; n < 2; n++) {
         const foot = FEET[n], ankle = foot[0];
         for (let s = 1; s < 3; s++) {
@@ -208,13 +235,8 @@
           const nx = -uy * this.face, ny = ux * this.face; // out of the sole, away from the ankle
           for (let k = 0; k < polys.length; k++) {
             if (!BR.polygon.corner(polys[k], x[a], y[a], x[b], y[b], nx, ny, RADIUS[a], SOLE - RADIUS[a], c)) continue;
-            const wa = 1 - c.t, wb = c.t, push = c.depth / (wa * wa + wb * wb);
-            for (let e = 0; e < 2; e++) {
-              const i = e ? b : a, w = (e ? wb : wa) * push;
-              if (!this.hitP[i]) { this.hitP[i] = 1; this.pvx[i] = x[i] - this.ox[i]; this.pvy[i] = y[i] - this.oy[i]; }
-              this.pnx[i] = -nx; this.pny[i] = -ny; x[i] -= nx * w; y[i] -= ny * w;
-            }
-            x[ankle] -= nx * push * 0.5; y[ankle] -= ny * push * 0.5; // the ankle goes along, else the rigid foot pulls the sole back
+            this.shove(a, b, c.t, c.depth, nx, ny);
+            x[ankle] -= nx * c.depth * 0.5; y[ankle] -= ny * c.depth * 0.5; // the ankle goes along, else the rigid foot pulls the sole back
           }
         }
       }
@@ -342,7 +364,7 @@
             }
           }
         }
-        if (polys) this.soles(polys);
+        if (polys) this.corners(polys);
       }
       // --- speed limiter: contact jams (body wedged against a sloped wall) must never inject energy
       const VMAXH = 55 * h;

@@ -9,7 +9,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
 - Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns red) — **done**.
-- Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Soles also collide with corners between their points; the other limbs collide as points with a radius, not yet as segments — **open**.
+- Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Corners also collide with limbs, torso and soles between their points — **done** (`physics.js`).
 - Rope placement: *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` button, key `T`).
 - Look of the ragdoll: black outlines only, head with a cap (brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
@@ -35,7 +35,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 - The ragdoll starts standing on a platform in the top left of the level, rope detached — **done**.
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
-- Smoother getup from any lying pose, stumbling and balance, limb-vs-platform collision, damage and splat — **open**.
+- Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
 - Touch controls for walk, run and jump (mobile) — **open**.
 - Drawing shapes with the pointer (ink) — **open**.

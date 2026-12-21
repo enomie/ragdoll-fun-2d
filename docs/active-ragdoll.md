@@ -52,7 +52,7 @@ A foot is four particles: ankle, heel, ball and toe (`FOOT`, `FEET` in `physics.
 - **Foot IK** (`footOn` in `control.js`): the ground under heel and ball gives the pitch of the sole and the height of the ankle; then the leg IK runs to that ankle, and the hips sink until the lower foot is reached. A difference steeper than `PITCH_MAX` is a step: the foot stays flat on the higher side.
 - **Rolling**: a stepping foot comes down on its heel (`HEEL_STRIKE`), lies flat, lifts its heel around the ball as it falls behind while the toes stay on the ground (`HEEL_OFF`), and pushes off into the next step.
 - **Air and limp**: posture muscles point the feet a little down in the air; limp feet are plain physics inside their joint limits.
-- **Corners**: between its points a sole is checked against obstacle corners (`soles` in `physics.js`), so it rests on an edge instead of letting it through.
+- **Corners**: see Obstacles; a sole is one-sided (a corner is always pushed out under it).
 
 ## Joint limits
 
@@ -60,7 +60,7 @@ Hips, knees, ankles, toes, shoulders and elbows only move within an angle range 
 
 ## Obstacles
 
-Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under heel and ball from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Limits: apart from the soles, limbs collide as points with a radius, not as segments; a very thin polygon can be tunnelled by a fast particle.
+Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under heel and ball from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Between the particles, thigh, shin, arms, torso sides (`LIMBS`) and soles are checked against obstacle corners (`corners` in `physics.js`), so the figure drapes over an edge. A limb has no fixed outside: a corner stays on the side it was on a step before. Limits: limbs do not collide with each other; a very thin polygon can be tunnelled by a fast particle.
 
 ## Input
 
@@ -82,4 +82,4 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 1. Muscle strength and state machine — **done**.
 2. Skeleton, IK legs, clips for idle, walk, run, jump, landing — **done** (first version).
 3. Getup and brush-off — **done** (first version).
-4. Open: smoother getup from any lying pose, limbs colliding with platforms and slopes as segments, balance and stumbling, damage and splat with limbs tearing off, blood, hand IK (rope, ledges), touch controls.
+4. Open: smoother getup from any lying pose, balance and stumbling, damage and splat with limbs tearing off, blood, hand IK (rope, ledges), touch controls.
