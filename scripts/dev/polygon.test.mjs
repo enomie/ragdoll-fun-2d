@@ -30,7 +30,7 @@ function drop(angle, seconds) {
   const run = 8, rise = run * Math.tan((angle * Math.PI) / 180);
   const poly = BR.polygon.make([0, run, run], [15, 15, 15 - rise]); // hill: the slope rises to the right, a wall on its right side
   const d = new BR.Ragdoll(70, 3, 15 - rise * 0.4 - 3);
-  const env = { polys: [poly], left: () => -10, right: () => 30, floor: () => 15, events: [], aero: 0 };
+  const env = { polys: [poly], left: () => -10, right: () => 30, floor: () => 15, events: [] };
   let inside = 0;
   for (let t = 0; t < seconds; t += SUB) {
     env.events.length = 0; d.step(SUB, env);

@@ -12,7 +12,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Limbs collide as points with a radius, not yet as segments — **open**.
 - Rope placement: *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` button, key `T`).
-- Look of the ragdoll: black outlines only, blue head, nose tip line, yellow dot at the end of each arm — **done** (`render.js`).
+- Look of the ragdoll: black outlines only, head with a cap (brim shows the facing), face in the torso colour, yellow dot at the end of each arm — **done** (`render.js`).
 - The player draws shapes with limited ink — **open**.
 - Blood stays — **open**.
 - Level goal, death (splat, gibbing) and restart flow — **open**.

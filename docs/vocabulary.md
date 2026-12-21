@@ -14,10 +14,10 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
 | aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
-| obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Boxes (`boxes`, platforms) and any other polygon (`polys`, slopes, triangles) together are `env.shapes` for the rope | wall, block |
+| obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Platforms (`boxes` per level, `BR.polygon.box`) and any other polygon (`polys`) together are `env.polys` in the game, also used by the rope |
 | pivot | a corner of an obstacle the rope is currently bent around (`rope.px`, `rope.py`); the last pivot is the active one | bend, knot |
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
-| nose tip | the short line on the head that shows where the ragdoll faces | beak |
+| cap | the hat on the head; its brim shows where the ragdoll faces | hat, nose tip |
 | level | one playable single-height scene with its own size | stage, map, screen |
 | level width / level height | extent of a level in metres (`levels` in `game.js`) | world size |
 | camera | horizontal scroll position of the view (`view.camX`) | viewport offset, scroll |
@@ -32,6 +32,10 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | ink | limited drawing resource for player shapes (planned) | paint, pencil |
 | splat | death by hitting a surface too fast | crash |
 | gib | tear a limb off | dismember |
+| probe | test circle checked against obstacles before the body moves there | sensor, feeler |
+| joint limit | angle range of a limb against its parent segment | stop, clamp |
+| windup | going into the knees before a jump takes off | anticipation, pre-jump |
+| posture muscles | muscles that pose limbs in the air without changing flight path or spin | air control |
 | reset | start the level again with a new ragdoll | restart, respawn |
 | cut rope / attach rope | detach the rope of the right or left hand / add a rope on a free hand | release, drop |
 | grab | pointer drags a particle | pick, drag (as a noun) |

@@ -9,11 +9,10 @@
   const SUB = 1 / 480; // fixed physics step
   const ITER = 12;
   const MUSCLE_V = 8; // m/s, fastest a muscle moves a particle
-  const WALK_K = 30; // 1/s, how fast the body follows the walk speed
+  const MUSCLE_DAMP = 0.5; // share of a muscle's strength that also brakes the limb (in the air)
   const DAMP = 0.99996;
   const POLY_FRICTION = 0.6; // Coulomb friction on polygon obstacles: slopes up to about 35 degrees hold a resting body
   const FLOOR_NY = -0.5;     // a polygon face whose outward normal points up more than this counts as floor (else wall)
-  const SPLAT_SPEED = 7.0; // impact speed (m/s) above which the floor kills
 
   // particle indices
   const I = { HEAD: 0, SHA: 1, SHB: 2, HIPA: 3, HIPB: 4, ELA: 5, HNA: 6, ELB: 7, HNB: 8, KNA: 9, FTA: 10, KNB: 11, FTB: 12 };
@@ -47,18 +46,55 @@
   rigid(I.HIPA, I.KNA, 'thigh'); rigid(I.KNA, I.FTA, 'shin');
   rigid(I.HIPB, I.KNB, 'thigh'); rigid(I.KNB, I.FTB, 'shin');
 
-  function bend(x, y, ox, oy, a, m, b, fx, fy, sign) {
-    const dx = x[b] - x[a], dy = y[b] - y[a];
-    const dd = dx * dx + dy * dy;
-    if (dd < 0.0324) return; // limb folded flat: side undefined
-    const t = ((x[m] - x[a]) * dx + (y[m] - y[a]) * dy) / dd;
-    const cx = x[a] + dx * t, cy = y[a] + dy * t;
-    const qx = x[m] - cx, qy = y[m] - cy;
-    if ((qx * fx + qy * fy) * sign < -0.012) {
-      const vx = x[m] - ox[m], vy = y[m] - oy[m];
-      x[m] = cx - qx; y[m] = cy - qy; // mirror across the limb line (keeps both lengths)
-      ox[m] = x[m] - vx; oy[m] = y[m] - vy;
-    }
+  // Joint limits: the angle of a limb segment against its parent segment (rad, positive = forward; 0 = straight on).
+  // The parent of an upper arm and a thigh is the torso, pointing from the shoulders to the hips.
+  // A knee only folds backwards, an elbow only forwards; hip and shoulder are [back, forward / up].
+  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], shoulder: [-1.2, 3.5], elbow: [0, 2.6] };
+  const JOINT_STIFF = 0.2;   // fraction of the excess corrected per iteration
+  const JOINT_STEP = 0.003;  // rad, most a joint is turned back per iteration: a badly bent joint returns smoothly instead of snapping
+  const TURN = 2 * Math.PI;
+
+  /** Turn the limb end c around the joint j until the angle against the parent direction (px, py) is inside lim. The correction is shared by mass, so it adds no momentum. */
+  function joint(d, j, c, px, py, lim) {
+    const x = d.x, y = d.y, f = d.face;
+    const u = (x[c] - x[j]) * f, v = y[c] - y[j];
+    const mid = (lim[0] + lim[1]) / 2;
+    let rel = Math.atan2(u, v) - Math.atan2(px * f, py) - mid;
+    rel -= TURN * Math.floor(rel / TURN + 0.5); // to the turn around the middle of the range
+    const half = (lim[1] - lim[0]) / 2;
+    const excess = rel > half ? rel - half : rel < -half ? rel + half : 0;
+    if (excess === 0) return;
+    if (!d.turned) { d.turned = true; d.before = d.angular(); } // remember the angular momentum before the first correction
+    const turn = -Math.max(-JOINT_STEP, Math.min(JOINT_STEP, excess * JOINT_STIFF));
+    const cs = Math.cos(turn), sn = Math.sin(turn);
+    const dx = (u * cs + v * sn - u) * f, dy = v * cs - u * sn - v;
+    const share = d.m[j] / (d.m[j] + d.m[c]);
+    const cx = dx * share, cy = dy * share, jx = -dx * (1 - share), jy = -dy * (1 - share);
+    x[c] += cx; y[c] += cy; x[j] += jx; y[j] += jy;
+    // the previous position moves along: turning a joint back must not give it speed, or the body gets flung
+    d.ox[c] += cx; d.oy[c] += cy; d.ox[j] += jx; d.oy[j] += jy;
+    // a hard stop: whatever still turns the limb further out of its range is taken away, shared by mass as well
+    const vx = (x[c] - d.ox[c]) - (x[j] - d.ox[j]), vy = (y[c] - d.oy[c]) - (y[j] - d.oy[j]);
+    const nx = y[c] - y[j], ny = x[j] - x[c], r2 = nx * nx + ny * ny || 1e-9; // direction in which the angle grows (for f = 1)
+    const out = ((vx * nx + vy * ny) * f) / r2; // rad per step
+    if (out * excess <= 0) return;
+    const sx = out * f * nx, sy = out * f * ny;
+    d.ox[c] += sx * share; d.oy[c] += sy * share; d.ox[j] -= sx * (1 - share); d.oy[j] -= sy * (1 - share);
+  }
+
+  function limitJoints(d) {
+    d.turned = false;
+    const x = d.x, y = d.y;
+    const tx = (x[I.HIPA] + x[I.HIPB] - x[I.SHA] - x[I.SHB]) / 2, ty = (y[I.HIPA] + y[I.HIPB] - y[I.SHA] - y[I.SHB]) / 2;
+    joint(d, I.HIPA, I.KNA, tx, ty, LIMIT.hip);
+    joint(d, I.HIPB, I.KNB, tx, ty, LIMIT.hip);
+    joint(d, I.KNA, I.FTA, x[I.KNA] - x[I.HIPA], y[I.KNA] - y[I.HIPA], LIMIT.knee);
+    joint(d, I.KNB, I.FTB, x[I.KNB] - x[I.HIPB], y[I.KNB] - y[I.HIPB], LIMIT.knee);
+    joint(d, I.SHA, I.ELA, tx, ty, LIMIT.shoulder);
+    joint(d, I.SHB, I.ELB, tx, ty, LIMIT.shoulder);
+    joint(d, I.ELA, I.HNA, x[I.ELA] - x[I.SHA], y[I.ELA] - y[I.SHA], LIMIT.elbow);
+    joint(d, I.ELB, I.HNB, x[I.ELB] - x[I.SHB], y[I.ELB] - y[I.SHB], LIMIT.elbow);
+    if (d.turned) d.spinBack(d.before); // a joint has no motor against the world: the whole body keeps its spin
   }
 
   class Ragdoll {
@@ -75,13 +111,12 @@
       this.mx = new Float64Array(N); this.my = new Float64Array(N); // scratch: muscle displacement
       // contact with polygon obstacles (env.polys): flag, outward normal, velocity (displacement per step) at the first contact of the step
       this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
-      this.surf = new Float64Array(N); // y of the surface a particle rests on this step (floor or platform top)
+      this.surf = new Float64Array(N); // y of the floor a particle rests on this step
       this.face = 1; // 1 = looks right, -1 = looks left
-      this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0; // hardest hit of the last step (m/s): feet and knees / rest of the body (hands excluded) / walls
+      this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0; // hardest hit of the last step (m/s): feet and knees / rest of the body / walls; hands never count
       this.contactAge = 1; // seconds since any particle touched a surface
       this.groundAge = 0; // seconds since a foot last touched a surface
-      this.tension = 0; this.stretch = 0; this.ropeD = 0;
-      this.maxTension = 0; this.oneRope = [null]; // oneRope: lets a single env.rope run through the same loop without allocating
+      this.stretch = 0; // m, how far the most stretched rope is stretched
       const py = feetY - 0.85;
       for (let i = 0; i < N; i++) {
         this.x[i] = this.ox[i] = cx + REST[i][0];
@@ -91,10 +126,6 @@
       }
     }
 
-    /** Mirror the pose left-right around x = cx (front and back sides swap their facing). */
-    mirror(cx) {
-      for (let i = 0; i < N; i++) { this.x[i] = this.ox[i] = 2 * cx - this.x[i]; }
-    }
     /** Turn around: mirror x around cx and keep the velocities (mirrored). Knees and elbows follow the new facing. */
     flip(cx) {
       for (let i = 0; i < N; i++) { this.x[i] = 2 * cx - this.x[i]; this.ox[i] = 2 * cx - this.ox[i]; }
@@ -112,64 +143,10 @@
     }
     /** True while a foot touches the floor or a platform (a few ms of grace). */
     get onGround() { return this.groundAge < 0.06; }
-    /** Strike a jump pose (see jumps.js): arm and leg angles from straight down, the whole body tilted by rot around its centre, then moved back so the ankle midpoint (the rope) stays put.
-     *  side = 1 looks right, -1 left. Velocities are cleared; limb lengths are kept. */
-    pose(p, side) {
-      const x = this.x, y = this.y, a0 = { x: (this.x[I.FTA] + this.x[I.FTB]) / 2, y: (this.y[I.FTA] + this.y[I.FTB]) / 2 }; // the ankles (rope) stay where they were
-      const limb = (a, b, c, ang1, ang2) => {
-        const l1 = d0(a, b), l2 = d0(b, c);
-        x[b] = x[a] + Math.sin(ang1) * l1 * side; y[b] = y[a] + Math.cos(ang1) * l1;
-        x[c] = x[b] + Math.sin(ang2) * l2 * side; y[c] = y[b] + Math.cos(ang2) * l2;
-      };
-      limb(I.SHA, I.ELA, I.HNA, p.arms[0][0], p.arms[0][1]); limb(I.SHB, I.ELB, I.HNB, p.arms[1][0], p.arms[1][1]);
-      limb(I.HIPA, I.KNA, I.FTA, p.legs[0][0], p.legs[0][1]); limb(I.HIPB, I.KNB, I.FTB, p.legs[1][0], p.legs[1][1]);
-      if (p.rot) {
-        const c = this.com(), r = p.rot * side, cs = Math.cos(r), sn = Math.sin(r);
-        for (let i = 0; i < N; i++) {
-          const dx = x[i] - c.x, dy = y[i] - c.y;
-          x[i] = c.x + dx * cs - dy * sn; y[i] = c.y + dx * sn + dy * cs;
-        }
-      }
-      const a1x = (x[I.FTA] + x[I.FTB]) / 2, a1y = (y[I.FTA] + y[I.FTB]) / 2;
-      for (let i = 0; i < N; i++) { x[i] += a0.x - a1x; y[i] += a0.y - a1y; this.ox[i] = x[i]; this.oy[i] = y[i]; }
-    }
     com() {
       let cx = 0, cy = 0;
       for (let i = 0; i < N; i++) { cx += this.x[i] * MASS_FRAC[i]; cy += this.y[i] * MASS_FRAC[i]; }
       return { x: cx, y: cy };
-    }
-    comVel(h) {
-      let vx = 0, vy = 0;
-      for (let i = 0; i < N; i++) { vx += (this.x[i] - this.ox[i]) * MASS_FRAC[i]; vy += (this.y[i] - this.oy[i]) * MASS_FRAC[i]; }
-      return { x: vx / (h || SUB), y: vy / (h || SUB) };
-    }
-    /** Lowest point (largest y + radius) */
-    lowest() {
-      let best = -1e9, idx = 0;
-      for (let i = 0; i < N; i++) { const v = this.y[i] + RADIUS[i]; if (v > best) { best = v; idx = i; } }
-      return { y: best, i: idx };
-    }
-    front() {
-      let fx = this.x[I.SHA] - this.x[I.SHB] + this.x[I.HIPA] - this.x[I.HIPB];
-      let fy = this.y[I.SHA] - this.y[I.SHB] + this.y[I.HIPA] - this.y[I.HIPB];
-      const l = Math.hypot(fx, fy) || 1;
-      return { x: fx / l, y: fy / l };
-    }
-    launch(vx, vy, omega) {
-      const c = this.com();
-      for (let i = 0; i < N; i++) {
-        const rx = this.x[i] - c.x, ry = this.y[i] - c.y;
-        const u = vx - omega * ry, v = vy + omega * rx;
-        this.ox[i] = this.x[i] - u * SUB;
-        this.oy[i] = this.y[i] - v * SUB;
-      }
-    }
-    isBroken(a, b) {
-      for (let k = 0; k < C.length; k++) {
-        const c = C[k];
-        if ((c.a === a && c.b === b) || (c.a === b && c.b === a)) return !!this.broken[k];
-      }
-      return false;
     }
     /** Tear limbs off. Returns joint positions where it happened. */
     gib(rnd, power) {
@@ -193,6 +170,40 @@
       return out;
     }
 
+    /** Make the particle shifts (mx, my) internal: no net translation and, with spin, no net rotation. */
+    balance(spin) {
+      const mx = this.mx, my = this.my, x = this.x, y = this.y;
+      let sx = 0, sy = 0, cx = 0, cy = 0;
+      for (let i = 0; i < N; i++) { sx += mx[i] * MASS_FRAC[i]; sy += my[i] * MASS_FRAC[i]; cx += x[i] * MASS_FRAC[i]; cy += y[i] * MASS_FRAC[i]; }
+      let turn = 0, inertia = 1e-9;
+      for (let i = 0; spin && i < N; i++) {
+        const rx = x[i] - cx, ry = y[i] - cy;
+        turn += MASS_FRAC[i] * (rx * (my[i] - sy) - ry * (mx[i] - sx)); inertia += MASS_FRAC[i] * (rx * rx + ry * ry);
+      }
+      turn /= inertia;
+      for (let i = 0; i < N; i++) { mx[i] -= sx - turn * (y[i] - cy); my[i] -= sy + turn * (x[i] - cx); }
+    }
+
+    /** Angular momentum per unit mass about the centre of mass, per step; also leaves the centre (cx, cy) and the spread (moment of inertia) behind. */
+    angular() {
+      const x = this.x, y = this.y, ox = this.ox, oy = this.oy;
+      let cx = 0, cy = 0, vx = 0, vy = 0;
+      for (let i = 0; i < N; i++) { const m = MASS_FRAC[i]; cx += x[i] * m; cy += y[i] * m; vx += (x[i] - ox[i]) * m; vy += (y[i] - oy[i]) * m; }
+      let l = 0, spread = 1e-9;
+      for (let i = 0; i < N; i++) {
+        const rx = x[i] - cx, ry = y[i] - cy;
+        l += MASS_FRAC[i] * (rx * (y[i] - oy[i] - vy) - ry * (x[i] - ox[i] - vx)); spread += MASS_FRAC[i] * (rx * rx + ry * ry);
+      }
+      this.cx = cx; this.cy = cy; this.spread = spread;
+      return l;
+    }
+
+    /** Turn the whole body's speed so that the angular momentum is `before` again. */
+    spinBack(before) {
+      const turn = (before - this.angular()) / this.spread;
+      for (let i = 0; i < N; i++) { this.ox[i] += turn * (this.y[i] - this.cy); this.oy[i] -= turn * (this.x[i] - this.cx); }
+    }
+
     step(h, env) {
       const x = this.x, y = this.y, ox = this.ox, oy = this.oy, m = this.m, im = this.im;
       const ax = this.ax, ay = this.ay;
@@ -203,42 +214,10 @@
         const sp = Math.hypot(vx, vy);
         ax[i] = -DRAG * sp * vx;
         ay[i] = G - DRAG * sp * vy;
-        if (env.walkV && i !== I.FTA && i !== I.FTB) ax[i] += (env.walkV - vx) * WALK_K; // walking: the body (not the planted feet) is eased towards the walk speed
-      }
-      // --- aero stabiliser: a force couple (net force 0, so rope maths stays exact)
-      //     that swings the body head-first, like a dart. env.aero = 0..1 strength.
-      const up = env.upright > 0, aeroStr = up ? env.upright : env.aero;
-      if (aeroStr > 0) {
-        let ex = x[I.HEAD] - (x[I.FTA] + x[I.FTB]) * 0.5;
-        let ey = y[I.HEAD] - (y[I.FTA] + y[I.FTB]) * 0.5;
-        const len = Math.hypot(ex, ey) || 1;
-        ex /= len; ey /= len;
-        if (up) { ex = -ex; ey = -ey; } // upright: head over feet instead of dart
-        let cx = 0, cy = 0, vcx = 0, vcy = 0;
-        for (let i = 0; i < N; i++) {
-          cx += x[i] * MASS_FRAC[i]; cy += y[i] * MASS_FRAC[i];
-          vcx += (x[i] - ox[i]) * MASS_FRAC[i] / h; vcy += (y[i] - oy[i]) * MASS_FRAC[i] / h;
-        }
-        let num = 0, den = 1e-6;
-        for (let i = 0; i < N; i++) {
-          const rx = x[i] - cx, ry = y[i] - cy;
-          num += m[i] * (rx * ((y[i] - oy[i]) / h - vcy) - ry * ((x[i] - ox[i]) / h - vcx));
-          den += m[i] * (rx * rx + ry * ry);
-        }
-        const omega = num / den;
-        // desired axis = (0,1). sin(error) = ex; if head is above feet push through at full strength
-        const s = ey < 0 ? (ex >= 0 ? 1 : -1) : ex;
-        const W0 = up ? 8.0 : 3.0, ZETA = 0.8;
-        // angular acceleration applied as a rigid rotation field (no net force, no deformation)
-        const alpha = aeroStr * (W0 * W0 * s - 2 * ZETA * W0 * omega);
-        for (let i = 0; i < N; i++) {
-          ax[i] += -alpha * (y[i] - cy);
-          ay[i] += alpha * (x[i] - cx);
-        }
       }
       // --- ropes (Hooke springs, only pull), each on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
-      this.tension = 0; this.stretch = 0;
-      const ropes = env.ropes || (env.rope ? (this.oneRope[0] = env.rope, this.oneRope) : null);
+      this.stretch = 0;
+      const ropes = env.ropes;
       for (let r = 0; ropes && r < ropes.length; r++) {
         const rope = ropes[r];
         if (!rope.on) continue;
@@ -248,14 +227,12 @@
         const dx = hx - rope.ax, dy = hy - rope.ay;
         const d = Math.hypot(dx, dy) || 1e-6;
         const ux = dx / d, uy = dy / d;
-        this.ropeD = d;
         const st = d + rope.pre - rope.L; // rope.pre: fixed length before the last pivot (rope.js); ax, ay is the last pivot
         if (st > 0) {
           let F = rope.k * st + rope.c * (hvx * ux + hvy * uy);
           if (F < 0) F = 0;
           ax[A] -= (ux * F) / m[A]; ay[A] -= (uy * F) / m[A];
-          this.tension += F; if (st > this.stretch) this.stretch = st;
-          if (this.tension > this.maxTension) this.maxTension = this.tension;
+          if (st > this.stretch) this.stretch = st;
         }
       }
       // --- integrate
@@ -267,20 +244,38 @@
       // --- muscles: particle i is eased towards its target (env.tx, env.ty) by env.mus[i] per sub-step (0 = limp, ~0.05 = firm)
       const mus = env.mus;
       if (mus) {
-        const cap = MUSCLE_V * h, mx = this.mx, my = this.my;
-        let sx = 0, sy = 0, tot = 0;
+        const cap = MUSCLE_V * h, mx = this.mx, my = this.my, free = env.musFree;
         for (let i = 0; i < N; i++) {
           let dx = 0, dy = 0;
           const k = mus[i];
           if (k > 0) {
             dx = (env.tx[i] - x[i]) * k; dy = (env.ty[i] - y[i]) * k;
-            const m = Math.hypot(dx, dy);
-            if (m > cap) { dx *= cap / m; dy *= cap / m; } // a muscle never moves a particle faster than MUSCLE_V
+            const l = Math.hypot(dx, dy);
+            if (l > cap) { dx *= cap / l; dy *= cap / l; } // a muscle never moves a particle faster than MUSCLE_V
           }
-          mx[i] = dx; my[i] = dy; sx += dx * this.m[i]; sy += dy * this.m[i]; tot += this.m[i];
+          mx[i] = dx; my[i] = dy;
         }
-        sx /= tot; sy /= tot; // muscles are internal forces: the rest of the body takes the reaction, the centre of mass stays put
-        for (let i = 0; i < N; i++) { x[i] += mx[i] - sx; y[i] += my[i] - sy; }
+        // muscles are internal forces: the rest of the body takes the reaction, the centre of mass stays put
+        const before = free ? this.angular() : 0; // in the air the angular momentum must survive as well
+        this.balance(free);
+        for (let i = 0; i < N; i++) { x[i] += mx[i]; y[i] += my[i]; }
+        const brake = env.musBrake || 0;
+        if (brake > 0 && !free) { // muscles without friction are springs: brake the muscled limbs against the shoulder they hang on
+          const vx = x[I.SHA] - ox[I.SHA], vy = y[I.SHA] - oy[I.SHA];
+          for (let i = 0; i < N; i++) if (mus[i] > 0) { ox[i] += (x[i] - ox[i] - vx) * brake; oy[i] += (y[i] - oy[i] - vy) * brake; }
+        }
+        if (free) { // in the air: the posture changes without giving speed, and muscled limbs stop swinging against the body
+          for (let i = 0; i < N; i++) { ox[i] += mx[i]; oy[i] += my[i]; }
+          let vx = 0, vy = 0;
+          for (let i = 0; i < N; i++) { vx += (x[i] - ox[i]) * MASS_FRAC[i]; vy += (y[i] - oy[i]) * MASS_FRAC[i]; }
+          for (let i = 0; i < N; i++) { // take away speed of the muscled limbs against the body
+            const k = mus[i] * MUSCLE_DAMP;
+            mx[i] = k * (vx - (x[i] - ox[i])); my[i] = k * (vy - (y[i] - oy[i]));
+          }
+          this.balance(false);
+          for (let i = 0; i < N; i++) { ox[i] -= mx[i]; oy[i] -= my[i]; }
+          this.spinBack(before); // pulling the legs in makes the body turn faster, stretching out slower
+        }
       }
       // --- collision bounds (static during the step)
       const lb = this.lb, rb = this.rb, fl = this.fl;
@@ -290,8 +285,7 @@
         fl[i] = env.floor(x[i]) - RADIUS[i];
         this.hitF[i] = 0; this.hitW[i] = 0; this.hitP[i] = 0;
       }
-      const boxes = env.boxes, polys = env.polys, pc = this.pc;
-      const fr = this.front();
+      const polys = env.polys, pc = this.pc;
       const broken = this.broken;
       for (let it = 0; it < ITER; it++) {
         for (let k = 0; k < C.length; k++) {
@@ -310,22 +304,7 @@
           x[a] += dx * sa; y[a] += dy * sa;
           x[b] -= dx * sb; y[b] -= dy * sb;
         }
-        // anatomy: knees fold backwards, elbows forwards
-        bend(x, y, ox, oy, I.HIPA, I.KNA, I.FTA, fr.x, fr.y, 1);
-        bend(x, y, ox, oy, I.HIPB, I.KNB, I.FTB, fr.x, fr.y, 1);
-        bend(x, y, ox, oy, I.SHA, I.ELA, I.HNA, fr.x, fr.y, -1);
-        bend(x, y, ox, oy, I.SHB, I.ELB, I.HNB, fr.x, fr.y, -1);
-        // legs as struts while standing: hip-foot distance stays above a fraction of the full leg (env.legMin)
-        if (env.stand) {
-          for (let k = 0; k < 2; k++) {
-            const a = k ? I.HIPB : I.HIPA, b = k ? I.FTB : I.FTA;
-            const dx = x[b] - x[a], dy = y[b] - y[a], d = Math.sqrt(dx * dx + dy * dy) || 1e-9, min = env.legMin[k] * LEG;
-            if (d < min) {
-              const diff = (d - min) / d, w = im[a] + im[b], sa = (im[a] / w) * diff, sb = (im[b] / w) * diff;
-              x[a] += dx * sa; y[a] += dy * sa; x[b] -= dx * sb; y[b] -= dy * sb;
-            }
-          }
-        }
+        limitJoints(this);
         // collisions
         for (let i = 0; i < N; i++) {
           if (x[i] < lb[i]) {
@@ -340,22 +319,7 @@
             y[i] = fl[i];
           }
           if (y[i] < RADIUS[i]) { y[i] = RADIUS[i]; oy[i] = y[i]; } // the ceiling of the level (y = 0)
-          if (boxes) {
-            const r = RADIUS[i];
-            for (let k = 0; k < boxes.length; k++) {
-              const b = boxes[k], px = x[i], py = y[i];
-              if (px <= b.x0 - r || px >= b.x1 + r || py <= b.y0 - r || py >= b.y1 + r) continue;
-              const dl = px - (b.x0 - r), dr = b.x1 + r - px, dt = py - (b.y0 - r), db = b.y1 + r - py;
-              const mn = Math.min(dl, dr, dt, db);
-              if (mn === dt) {
-                if (!this.hitF[i]) { this.hitF[i] = 1; this.vN[i + N] = Math.max(0, (py - oy[i]) / h); }
-                this.surf[i] = b.y0 - r; y[i] = b.y0 - r;
-              } else if (mn === db) { y[i] = b.y1 + r; oy[i] = y[i]; }
-              else if (mn === dl) { x[i] = b.x0 - r; ox[i] = x[i]; }
-              else { x[i] = b.x1 + r; ox[i] = x[i]; }
-            }
-          }
-          if (polys) { // slopes, triangles, any polygon: push the particle out along the nearest edge or corner; velocity is handled after the iterations
+          if (polys) { // platforms, slopes, any polygon: push the particle out along the nearest edge or corner; velocity is handled after the iterations
             const r = RADIUS[i];
             for (let k = 0; k < polys.length; k++) {
               if (!BR.polygon.push(polys[k], x[i], y[i], r, pc)) continue;
@@ -375,19 +339,20 @@
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0;
       let touch = false;
       for (let i = 0; i < N; i++) {
+        const hand = i === I.HNA || i === I.HNB; // hands flail: they never count as a hit
         if (this.hitF[i]) {
           touch = true; const v = this.vN[i + N];
           if (i === I.FTA || i === I.FTB || i === I.KNA || i === I.KNB) { if (v > this.impactFoot) this.impactFoot = v; } // legs take a landing
-          else if (i !== I.HNA && i !== I.HNB && v > this.impactBody) this.impactBody = v;
+          else if (!hand && v > this.impactBody) this.impactBody = v;
         }
-        if (this.hitW[i]) { touch = true; if (this.vN[i] > this.impactWall) this.impactWall = this.vN[i]; }
+        if (this.hitW[i]) { touch = true; if (!hand && this.vN[i] > this.impactWall) this.impactWall = this.vN[i]; }
         if (this.hitP[i]) { // a polygon: a face that points mostly up is a floor, anything steeper a wall
           touch = true;
           const v = Math.max(0, -(this.pvx[i] * this.pnx[i] + this.pvy[i] * this.pny[i]) / h);
           if (this.pny[i] < FLOOR_NY) {
             if (i === I.FTA || i === I.FTB || i === I.KNA || i === I.KNB) { if (v > this.impactFoot) this.impactFoot = v; }
-            else if (i !== I.HNA && i !== I.HNB && v > this.impactBody) this.impactBody = v;
-          } else if (v > this.impactWall) this.impactWall = v;
+            else if (!hand && v > this.impactBody) this.impactBody = v;
+          } else if (!hand && v > this.impactWall) this.impactWall = v;
         }
       }
       if (touch) this.contactAge = 0; else this.contactAge += h;
@@ -424,13 +389,7 @@
   }
   BR.Ragdoll = Ragdoll;
 
-  BR.PHYS = { LEG, G, SUB, SPLAT_SPEED, I, N, RADIUS, MASS_FRAC, REST, DRAG };
-
-  /** Closed-form stretch ratio s: peak extension = s * L. K is the rope constant (N). */
-  BR.stretchRatio = function (K, massKg) {
-    const kappa = K / (massKg * G);
-    return (1 + Math.sqrt(1 + 2 * kappa)) / kappa;
-  };
+  BR.PHYS = { LIMIT, LEG, G, SUB, I, N, RADIUS, MASS_FRAC, REST };
 
   const REEL_SPEED = 3; // m/s, how fast a slack rope winds in
   const REEL_MIN = 0.5; // m, shortest rope length

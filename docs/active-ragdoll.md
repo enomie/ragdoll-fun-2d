@@ -9,12 +9,13 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 | Level | Used by | What drives the particles |
 |---|---|---|
 | Animation | stand (incl. walk, run), getup | hips, torso and legs are placed exactly every sub-step; head and arms stay soft |
-| Muscles | air | particles are eased towards a target pose |
+| Muscles | head and arms in stand and getup | particles are eased towards a target pose |
+| Posture muscles | air | head, arms and legs change their pose against the torso; flight path and spin stay physics (`env.musFree`) |
 | None | limp | physics only |
 
 ## Layers
 
-- **Physics** — `src/js/physics.js`. Verlet particles with constraints, floor, walls, ceiling and static platforms (`env.boxes`). Provides the muscle step (`env.mus`, `env.tx`, `env.ty`), the impact readings the controller reacts to (`impactFoot`, `impactBody`, `impactWall`, `contactAge`, `groundAge`) and helpers (`kick`, `flip`, `comSpeed`). Muscles are momentum-neutral: the rest of the body takes the reaction, so they cannot push the figure through the air. A muscle moves a particle at a limited speed.
+- **Physics** — `src/js/physics.js`. Verlet particles with constraints, floor, walls, ceiling and static obstacles (polygons, `env.polys`). Provides the muscle step (`env.mus`, `env.tx`, `env.ty`), the impact readings the controller reacts to (`impactFoot`, `impactBody`, `impactWall`, `contactAge`, `groundAge`) and helpers (`kick`, `flip`, `comSpeed`). Muscles are momentum-neutral: the rest of the body takes the reaction, so they cannot push the figure through the air. A muscle moves a particle at a limited speed.
 - **Skeleton** — `src/js/skeleton.js`. Forward kinematics for torso, head and arms from a lean angle and four arm angles; two-bone inverse kinematics for the legs (knee from hip and foot, bending towards the facing). Writes targets, no allocations.
 - **Control** — `src/js/control.js`. Key input, the state machine, gait, getup, and the per-sub-step `update`. Runs before every physics sub-step; it reads only key state and physics state, so the simulation stays deterministic.
 - **Game** — `src/js/game.js`. Builds the env (platforms, `groundAt`, target arrays), tells the controller when the pointer holds a body part (`setHold`) and resets it.
@@ -33,16 +34,24 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
    └──────────────────────────────────► (same triggers from stand)
 ```
 
-- **stand** — idle, walk, run. Root motion: the hip centre glides at the target speed. Gait: a foot that falls behind the hips swings to land ahead; the other foot stays planted; the swing time is shortened so the planted leg never over-stretches. Knees come from IK, arms swing against each other, the torso leans more when running. Turning mirrors the figure (`flip`). After a getup it brushes itself off while idle.
-- **air** — after a jump or walking off an edge. Arms up, torso and head by muscles, legs hang loose. Landing goes back to stand with a short crouch.
-- **limp** — no control. Entered by: the rope pulls (stretched beyond a small margin; a slack rope does nothing), pointer holds a body part, hard landing (judged by the centre-of-mass speed, not by a swinging foot), body or wall impact, too long in the air. Leaves it when the figure has lain still on a surface for a while and no pulling rope or pointer holds it.
+- **stand** — idle, walk, run. Root motion: the hip centre glides at the target speed. Gait: a foot that falls behind the hips swings to land ahead; the other foot stays planted; the swing time is shortened so the planted leg never over-stretches. Knees come from IK, arms swing against each other, the torso leans more when running. Lean and arm angles ease towards their target (`POSE_RATE`), because a jump of the hard-placed torso whips the soft head and arms like a rubber band. Obstacles that are too high to step on block the root motion (probes ahead of the body in `control.js`), and a swinging foot does not land inside them: the animation places the body exactly, so physics collision alone would not stop it. The posed hips, knees and shoulders are also kept out of walls and the level edges (a crouch pushes the knees forward), else the physics throws the body out; a jump against a wall goes straight up. Turning mirrors the figure (`flip`). After a getup it brushes itself off while idle.
+- **windup** — part of stand: a jump first goes into the knees with the arms swung back, then takes off.
+- **air** — after a jump or when the hips are past an edge. The posture tells which: a jump tucks the legs on the way up and reaches for the ground on the way down, a fall keeps the arms up and searching. No added rotation. A foot touching down under an upright torso, with ground under the hips, goes back to stand; a tilted touchdown goes limp.
+- **landing** — back in stand, graded by the downward speed: the faster, the deeper and longer the crouch (walking pauses in a deep one). Faster than `FALL_SPEED` is a fall: limp.
+- A face steeper than `STEEP` cannot be stood, landed or got up on: the body slides by physics. At every take-off the whole body is first lifted clear of the ground (`liftClear`): a crouch on a slope puts knees and feet into it, which would throw the body off.
+- A drop deeper than a step (`DROP`) is no ground: a foot never reaches down past an edge, neither in stand nor in getup.
+- **limp** — no control. Entered by: the rope pulls (stretched beyond a small margin; a slack rope does nothing), pointer holds a body part, hard landing (judged by the centre-of-mass speed, not by a swinging foot), body impact, wall impact in the air (hands never count; standing, the walls block the root motion instead), too long in the air. Leaves it when the figure has lain still on a surface for a while, with ground under the hips, and no pulling rope or pointer holds it.
 - **getup** — an animation from the lying pose: the torso turns up around the hips, the feet come under the hips, the hips rise. Ends in stand. Pointer or rope still interrupt it.
 
 Thresholds and times: constants in `control.js` (landing, hit and rest speeds, getup duration, step sizes per walk / run).
 
+## Joint limits
+
+Hips, knees, shoulders and elbows only move within an angle range against the parent segment (`LIMIT` in `physics.js`; the parent of thigh and upper arm is the torso). A limit turns the limb back a little per iteration, shared by mass between the two ends; the whole body keeps its angular momentum, so it adds no momentum and a hard hit can exceed it for a moment. The turn gives no speed (the previous position moves along) and whatever still moves the limb further out is removed: a limit that adds speed flings the whole body off the ground. The limits apply in every state and follow the facing (`face`). The neck is limited by distance constraints.
+
 ## Obstacles
 
-Platforms are boxes; slopes, triangles and any other polygon (`polys` per level, `src/js/polygon.js`) are collision shapes too. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under a foot from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Limits: limbs collide as points with a radius, not as segments; a very thin polygon can be tunnelled by a fast particle.
+Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under a foot from `groundAt` (`game.js`), which includes polygon surfaces, so the figure walks up and down slopes. Limits: limbs collide as points with a radius, not as segments; a very thin polygon can be tunnelled by a fast particle.
 
 ## Input
 
@@ -50,18 +59,18 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a blue head with a nose tip line that follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
+`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a cap whose brim follows the neck direction and the facing (`face`), and a yellow hand dot at the end of each arm. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
 
 ## Adding or changing things
 
 - **New animation**: set the arm angles and lean, and the foot targets in `control.js`; build poses through `skeleton.js`. Do not set particle positions anywhere else.
 - **New state**: add it to the state machine in `control.js`, decide its control level (table above), document it here and in the vocabulary.
 - **Tuning**: change the constants at the top of `control.js` and the muscle limits in `physics.js`; run `npm test`, then try it in the browser (throw it, walk off edges, jump from heights).
-- **Pitfalls found so far**: position-based muscles inject momentum unless the reaction is removed (already handled); muscles on the knees fight the knee-bend rule in `physics.js`; foot impact speeds are noisy for swinging limbs, so landings are judged by the centre of mass; kinematic particles need their own velocity set, otherwise constraints fake large impacts.
+- **Pitfalls found so far**: muscles only move positions and so act as springs without friction: soft limbs need braking (`MUS_BRAKE`) or they wobble; position-based muscles inject momentum unless the reaction is removed (already handled); muscles fight the joint limits in `physics.js` if their target is outside them; foot impact speeds are noisy for swinging limbs, so landings are judged by the centre of mass; kinematic particles need their own velocity set, otherwise constraints fake large impacts; a joint rule must not keep a limb's own velocity while pushing it back, or a lying body jitters for ever and never gets up; muscle and animation targets must lie inside the joint limits.
 
 ## Roadmap
 
 1. Muscle strength and state machine — **done**.
 2. Skeleton, IK legs, clips for idle, walk, run, jump, landing — **done** (first version).
 3. Getup and brush-off — **done** (first version).
-4. Open: smoother getup from any lying pose, limbs colliding with platforms and slopes as segments, balance and stumbling, damage and splat with limbs tearing off, blood, hand IK (rope, ledges), crouch before a jump, touch controls.
+4. Open: smoother getup from any lying pose, limbs colliding with platforms and slopes as segments, balance and stumbling, damage and splat with limbs tearing off, blood, hand IK (rope, ledges), touch controls.

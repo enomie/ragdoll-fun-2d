@@ -48,5 +48,8 @@
     return best;
   }
 
-  BR.polygon = { make, push, surfaceY };
+  /** A platform { x0, y0, x1, y1 } as a four-corner polygon. */
+  function box(b) { return make([b.x0, b.x1, b.x1, b.x0], [b.y0, b.y0, b.y1, b.y1]); }
+
+  BR.polygon = { make, box, push, surfaceY };
 })(typeof window !== 'undefined' ? window : globalThis);
