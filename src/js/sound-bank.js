@@ -1,0 +1,107 @@
+/* Ragdoll Fun — sound bank: every sound is synthesized here into a plain Float32Array, no audio files. Deterministic (seeded), no Web Audio needed,
+ * so it runs in the tests too. A material sounds by its recipe (RECIPES); a sound kind (sound-events.js) shapes that recipe (SHAPES).
+ * A new material = one recipe, a new kind = one shape. */
+(function (root) {
+  'use strict';
+  const BR = (root.BR = root.BR || {});
+
+  /* Layers, all optional. thump: [Hz, decay s, gain] a low body. noise: [filter, Hz, q, decay s, gain] the contact.
+   * modes: [Hz, decay s, gain] ringing partials. grains: [count, spread s, Hz, q, gain] small crumbs. squelch: [from Hz, to Hz, decay s, gain] wet sweep. */
+  const RECIPES = {
+    concrete: { thump: [110, 0.025, 0.7], noise: ['band', 1800, 0.9, 0.018, 0.8], grains: [10, 0.05, 3500, 2, 0.18] },
+    metal: { thump: [150, 0.02, 0.4], noise: ['high', 2500, 0.7, 0.006, 0.6], modes: [[311, 0.16, 0.35], [848, 0.12, 0.28], [1673, 0.09, 0.2], [2791, 0.06, 0.14], [4140, 0.035, 0.08]] },
+    glass: { thump: [140, 0.015, 0.3], noise: ['high', 4000, 0.7, 0.004, 0.55], modes: [[2130, 0.07, 0.3], [3370, 0.055, 0.22], [5210, 0.04, 0.14], [7460, 0.025, 0.07]] },
+    earth: { thump: [75, 0.045, 0.9], noise: ['low', 700, 0.7, 0.04, 0.8], grains: [24, 0.11, 1800, 1.2, 0.12] },
+    mud: { thump: [65, 0.05, 0.6], noise: ['low', 900, 0.8, 0.05, 0.5], squelch: [220, 1100, 0.09, 0.9], grains: [12, 0.14, 900, 6, 0.2] },
+    sand: { thump: [70, 0.035, 0.35], noise: ['band', 2600, 0.7, 0.05, 0.9], grains: [55, 0.13, 4200, 1.5, 0.11] },
+    ice: { thump: [120, 0.015, 0.35], noise: ['band', 5200, 1.4, 0.012, 0.8], grains: [18, 0.07, 6500, 8, 0.3], modes: [[3900, 0.02, 0.12]] },
+  };
+
+  /* length s; gain: peak; low: weight of the thump; ring: stretch of all decays; pitch: all frequencies; grains, noise: their weight; variants. */
+  const SHAPES = {
+    step: { length: 0.3, gain: 0.7, low: 1, ring: 1, pitch: 1, noise: 1, grains: 1, variants: 5 },
+    toe: { length: 0.18, gain: 0.45, low: 0.35, ring: 0.6, pitch: 1.18, noise: 0.8, grains: 1.2, variants: 5 },
+    lift: { length: 0.25, gain: 0.25, low: 0, ring: 0.3, pitch: 1.3, noise: 0.25, grains: 1, variants: 3 },
+    land: { length: 0.6, gain: 0.95, low: 1.8, ring: 1.8, pitch: 0.85, noise: 1.1, grains: 1.6, variants: 3 },
+    hit: { length: 0.45, gain: 0.85, low: 1.5, ring: 1.3, pitch: 0.7, noise: 0.7, grains: 0.8, variants: 3 },
+    slip: { length: 0.4, gain: 0.55, low: 0.2, ring: 0.8, pitch: 1.1, noise: 0.6, grains: 3, variants: 2 },
+    shatter: { length: 1, gain: 1, low: 0.8, ring: 3, pitch: 1.05, noise: 2, grains: 8, variants: 2 },
+  };
+
+  /** Seeded generator (mulberry32), values in [0, 1). */
+  function random(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** Add filtered noise with an exponential decay, from sample `from` on (state variable filter: 'low', 'band' or 'high'). */
+  function noise(out, rate, rnd, from, type, hz, q, decay, gain) {
+    const f = 2 * Math.sin(Math.PI * Math.min(hz, rate / 6) / rate), damp = Math.min(1 / q, 1.4), fall = Math.exp(-1 / (decay * rate));
+    let low = 0, band = 0, env = gain;
+    for (let i = from; i < out.length && env > 1e-4; i++, env *= fall) {
+      const high = (rnd() * 2 - 1) - low - damp * band;
+      band += f * high; low += f * band;
+      out[i] += env * (type === 'low' ? low : type === 'high' ? high * 0.6 : band);
+    }
+  }
+
+  /** Add a decaying sine that sweeps from hz to `to`. */
+  function sine(out, rate, hz, to, decay, gain) {
+    const fall = Math.exp(-1 / (decay * rate)), sweep = Math.pow(to / hz, 1 / (decay * 2 * rate));
+    let phase = 0, env = gain, now = hz;
+    for (let i = 0; i < out.length && env > 1e-4; i++, env *= fall) {
+      phase += (2 * Math.PI * now) / rate;
+      if ((to > hz && now < to) || (to < hz && now > to)) now *= sweep;
+      out[i] += env * Math.sin(phase);
+    }
+  }
+
+  /** One sound as samples at `rate`. The same arguments give the same samples. */
+  function render(material, kind, variant, rate) {
+    const r = RECIPES[material], s = SHAPES[kind];
+    const rnd = random((Object.keys(RECIPES).indexOf(material) + 1) * 1000 + Object.keys(SHAPES).indexOf(kind) * 100 + variant);
+    const vary = () => 0.9 + rnd() * 0.2; // every variant differs a little in pitch, length and weight
+    const out = new Float32Array(Math.round(s.length * rate));
+    if (r.thump && s.low > 0) { const hz = r.thump[0] * s.pitch * vary(); sine(out, rate, hz * 1.6, hz, r.thump[1] * s.ring * vary(), r.thump[2] * s.low); }
+    if (r.noise) noise(out, rate, rnd, 0, r.noise[0], r.noise[1] * s.pitch * vary(), r.noise[2], r.noise[3] * s.ring * vary(), r.noise[4] * s.noise);
+    for (let i = 0; r.modes && i < r.modes.length; i++) {
+      const hz = r.modes[i][0] * s.pitch * vary();
+      if (hz < rate / 2) sine(out, rate, hz, hz, r.modes[i][1] * s.ring * vary(), r.modes[i][2] * vary());
+    }
+    if (r.squelch) { // the suck of lifting a foot out goes down, everything else squelches up
+      const from = r.squelch[0] * s.pitch * vary(), to = r.squelch[1] * s.pitch * vary(), back = kind === 'lift';
+      sine(out, rate, back ? to : from, back ? from : to, r.squelch[2] * s.ring * vary(), r.squelch[3] * 0.6);
+    }
+    if (r.grains) {
+      const count = Math.round(r.grains[0] * s.grains);
+      for (let i = 0; i < count; i++) {
+        const at = Math.floor(rnd() * Math.min(r.grains[1] * s.ring, s.length * 0.8) * rate);
+        noise(out, rate, rnd, at, 'band', r.grains[2] * s.pitch * (0.6 + rnd() * 0.8), r.grains[3], 0.002 + rnd() * 0.004, r.grains[4] * (0.4 + rnd()) * 3);
+      }
+    }
+    // normalize to the kind's peak and fade both ends, so no buffer starts or stops with a click
+    let peak = 1e-9;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    const k = s.gain / peak, fadeIn = Math.round(rate * 0.001), fadeOut = Math.round(rate * 0.03);
+    for (let i = 0; i < out.length; i++) out[i] *= k * Math.min(1, i / fadeIn, (out.length - 1 - i) / fadeOut);
+    return out;
+  }
+
+  /** One second of pouring sand that loops without a seam. */
+  function pour(rate) {
+    const length = rate, fade = Math.round(rate * 0.1), raw = new Float32Array(length + fade), rnd = random(5), out = new Float32Array(length);
+    noise(raw, rate, rnd, 0, 'band', 3200, 0.8, 1e3, 1);
+    for (let i = 0; i < 400; i++) noise(raw, rate, rnd, Math.floor(rnd() * length), 'band', 2500 + rnd() * 3500, 3, 0.003, 1.5);
+    let peak = 1e-9;
+    for (let i = 0; i < length; i++) { const t = i < fade ? i / fade : 1; out[i] = raw[i] * t + (i < fade ? raw[length + i] * (1 - t) : 0); peak = Math.max(peak, Math.abs(out[i])); }
+    for (let i = 0; i < length; i++) out[i] *= 0.5 / peak;
+    return out;
+  }
+
+  BR.soundBank = { pour, materials: Object.keys(RECIPES), variants: (kind) => SHAPES[kind].variants, render, random };
+})(typeof window !== 'undefined' ? window : globalThis);

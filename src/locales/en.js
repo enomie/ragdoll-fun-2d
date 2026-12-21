@@ -11,6 +11,8 @@
     'hud.cancel': 'Cancel',
     'hud.elastic': 'Elastic rope',
     'hud.normal': 'Normal rope',
+    'hud.soundOn': 'Sound on',
+    'hud.soundOff': 'Sound off',
     'hud.aim': 'Click to set the rope end',
     'hud.hint': 'Drag the ragdoll',
   };

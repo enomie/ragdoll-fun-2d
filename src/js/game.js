@@ -13,8 +13,14 @@
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
   const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: 16, camX: 0, camY: 0, zoom: 1, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
-  let shapes = []; // all obstacles of the level as polygons: every platform box, then the level's polys [{ x: [], y: [] }]. The ragdoll and the rope collide with them.
-  const S = { doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true, spot: null, speed: 1, paused: false };
+  let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
+  let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
+  const events = BR.soundEvents.make();
+  let shards = null, sand = null;
+  let struck = 0; // grains that hit the ragdoll lately
+  const KNOCK = 12; // that many at once knock it over
+  const HIT_SPEED = [1.5, 8], HIT_PAUSE = 0.1; // m/s of a body hit: faintest heard and loudest; s until the next one
+  const S = { hitWait: 0, wet: false, doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true, spot: null, speed: 1, paused: false };
 
   function resize() {
     view.dpr = Math.min(root.devicePixelRatio || 1, 2);
@@ -27,16 +33,40 @@
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
     view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; S.spot = null;
-    level = lv; shapes = BR.shapesOf(lv); resize(); reset(); updateCamera(true);
+    level = lv; resize(); reset(); updateCamera(true);
   }
 
-  function groundAt(x, y) { return BR.groundUnder(shapes, view.floorY, x, y); }
+  /** The ground under x: obstacles and floor, or the sand lying higher, which feet sink into a little. */
+  function groundAt(x, y) { const g = BR.groundUnder(solids, view.floorY, x, y), s = sand.surface(x, y - 0.4) + sand.SINK; return s < g && s >= y - 0.4 ? s : g; }
+  const onSand = (x, y) => sand.surface(x, y - 0.4) + sand.SINK <= groundAt(x, y) + 0.01;
+  function surfaceAt(x, y) { return onSand(x, y) ? BR.materials.sand : BR.materials[BR.materialUnder(solids, view.floorY, view.floorMat, x, y)]; }
+  const loose = { depth: 0, speed: 1, jump: 1, mat: 'sand' };
+  function wadeAt(x, groundY) {
+    const wade = BR.wadeAt(soft, x, groundY), m = BR.materials.sand;
+    if (wade.depth > 0 || !(sand.surface(x, groundY - sand.SINK) + sand.SINK <= groundY + 0.01)) return wade;
+    loose.depth = sand.SINK; loose.speed = m.speed; loose.jump = m.jump; return loose;
+  }
+  function wet(doll) {
+    for (let i = 0; i < N; i++) if (doll.y[i] > sand.surface(doll.x[i], doll.y[i]) + sand.SINK) return true;
+    return BR.wet(soft, doll);
+  }
+
+  /** A pane breaks: gone for the ragdoll, the rope and the eye at once; shards and a crash remain. */
+  function shatter(pane, vx, vy) {
+    solids.splice(solids.indexOf(pane), 1); shapes.splice(shapes.indexOf(pane), 1);
+    for (let k = 0; k < S.ropes.length; k++) BR.rope.drop(S.ropes[k], pane);
+    shards.burst(pane, vx, vy);
+    events.push('shatter', pane.mat, 1, (pane.x0 + pane.x1) / 2);
+  }
 
   /** Start again at a test spot of the level (levels.js), or at its start. */
   function start(spot) { S.spot = (level.spots && level.spots[spot]) || null; reset(); }
 
   function reset() {
     view.aim.on = false;
+    shapes = BR.shapesOf(level).concat(BR.sand.hopperShapes(level)); solids = BR.solidsOf(shapes); soft = BR.softOf(shapes); // anew: broken glass is whole again
+    sand = BR.sand.make(level); struck = 0;
+    shards = BR.shards.make();
     // one rope slot per hand; the ragdoll starts standing on its platform without ropes, they are attached on demand
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
     ropes[0].on = ropes[1].on = false;
@@ -44,7 +74,7 @@
     S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
-      ropes, shapes, polys: shapes, left: () => view.left, right: () => view.right, floor: () => view.floorY,
+      ropes, events, shatter, sand, polys: solids, soft, surfaceAt, wadeAt, wet, floorKeep: BR.materials[view.floorMat].floorKeep, left: () => view.left, right: () => view.right, floor: () => view.floorY,
       tx: tg.tx, ty: tg.ty, mus: new Float64Array(N), groundAt,
     };
     BR.control.reset(d, S.env);
@@ -77,13 +107,14 @@
     document.getElementById('btn-cut-right').hidden = !S.ropes[0].on;
     document.getElementById('btn-cut-left').hidden = !S.ropes[1].on;
     document.getElementById('btn-rope-type').textContent = BR.t(S.elastic ? 'hud.elastic' : 'hud.normal');
+    document.getElementById('btn-sound').textContent = BR.t(BR.audio.muted() ? 'hud.soundOff' : 'hud.soundOn');
     document.getElementById('hint').textContent = BR.t(view.aim.on ? 'hud.aim' : 'hud.hint');
   }
 
   /** The player clicked the loose end: the rope hangs from the aimed hand to (x, y), as long as that distance. */
   function attachRope(x, y) {
     const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold;
-    if (BR.rope.blocked(shapes, d.x[hold], d.y[hold], x, y)) return; // not through an obstacle
+    if (BR.rope.blocked(solids, d.x[hold], d.y[hold], x, y)) return; // not through an obstacle
     const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
     const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
     rope.elastic = S.elastic; S.ropes[k] = rope; view.aim.on = false; updateHud();
@@ -96,7 +127,7 @@
       if (k < 0) return;
       const d = S.doll, h = S.ropes[k].hold;
       view.aim.on = true; view.aim.slot = k; view.aim.hold = h; // slot = hand index, hold = its particle
-      view.aim.x = d.x[h]; view.aim.y = d.y[h] - 3; view.aim.blocked = BR.rope.blocked(shapes, d.x[h], d.y[h], view.aim.x, view.aim.y);
+      view.aim.x = d.x[h]; view.aim.y = d.y[h] - 3; view.aim.blocked = BR.rope.blocked(solids, d.x[h], d.y[h], view.aim.x, view.aim.y);
     }
     updateHud();
   }
@@ -110,6 +141,7 @@
   cv.addEventListener('pointerdown', function (e) {
     const p = toWorld(e), d = S.doll;
     if (view.aim.on) { attachRope(p.x, p.y); e.preventDefault(); return; }
+    if (sand.toggle(p.x, p.y)) { e.preventDefault(); return; } // the flap of a hopper
     let best = -1, bd = GRAB_R;
     for (let i = 0; i < N; i++) { const r = Math.hypot(d.x[i] - p.x, d.y[i] - p.y); if (r < bd) { bd = r; best = i; } }
     S.grab = best; S.tx = p.x; S.ty = p.y; BR.control.setHold(best >= 0);
@@ -120,7 +152,7 @@
     const p = toWorld(e);
     if (view.aim.on) {
       const d = S.doll, h = view.aim.hold;
-      view.aim.x = p.x; view.aim.y = p.y; view.aim.blocked = BR.rope.blocked(shapes, d.x[h], d.y[h], p.x, p.y);
+      view.aim.x = p.x; view.aim.y = p.y; view.aim.blocked = BR.rope.blocked(solids, d.x[h], d.y[h], p.x, p.y);
     }
     if (S.grab >= 0) { S.tx = p.x; S.ty = p.y; }
   });
@@ -132,7 +164,10 @@
   document.getElementById('btn-cut-right').addEventListener('click', function () { cutRope(0); this.blur(); });
   document.getElementById('btn-cut-left').addEventListener('click', function () { cutRope(1); this.blur(); });
   document.getElementById('btn-rope-type').addEventListener('click', function () { S.elastic = view.aim.elastic = !S.elastic; updateHud(); this.blur(); });
+  document.getElementById('btn-sound').addEventListener('click', function () { toggleSound(); this.blur(); });
+  function toggleSound() { BR.audio.setMuted(!BR.audio.muted()); updateHud(); }
   root.addEventListener('keydown', function (e) {
+    if (e.key === 'm' || e.key === 'M') toggleSound();
     if (e.key === 'r' || e.key === 'R') reset();
     if (e.key === 'n' || e.key === 'N') setLevel(S.level + 1);
     if (e.key === 'c' || e.key === 'C') toggleRope();
@@ -149,13 +184,37 @@
     if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
       const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
     }
-    for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, shapes);
-    BR.reelIn(S.ropes, d, MASS, SUB);
+    for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, solids);
+    BR.reelIn(S.ropes, d, MASS, SUB, BR.control.stuck());
     BR.control.update(d, S.env, SUB);
     d.step(SUB, S.env);
+    shards.step(SUB, G, groundAt);
+    struck = struck * 0.99 + sand.step(SUB, G, d);
+    if (struck > KNOCK) BR.control.knock();
+    listen(d);
   }
 
-  function draw(context, of) { BR.drawScene(context, of, S.doll, S.ropes, shapes); }
+  /** Sound events of the body itself (footsteps and landings come from control.js): hits while limp or in the air, and dropping into something soft. */
+  function listen(d) {
+    const wet = BR.wet(soft, d), mode = BR.control.mode();
+    if (wet && !S.wet && soft.length) { const speed = d.comSpeed(SUB); if (speed > HIT_SPEED[0]) events.push('land', soft[0].mat, speed / HIT_SPEED[1], d.x[I.HIPA]); }
+    S.wet = wet;
+    S.hitWait = Math.max(0, S.hitWait - SUB);
+    if (S.hitWait > 0 || (mode !== 'limp' && mode !== 'air')) return;
+    const speed = Math.max(d.impactBody, d.impactWall, mode === 'limp' ? d.impactFoot : 0);
+    if (speed < HIT_SPEED[0]) return;
+    events.push('hit', d.hitMat || view.floorMat, speed / HIT_SPEED[1], d.hitX);
+    S.hitWait = HIT_PAUSE;
+  }
+
+  /** Play what happened, panned by where it is on the screen. */
+  function playEvent(kind, mat, strength, x) { BR.audio.play(mat, kind, strength, (x - view.camX) / (view.w / view.ppm / 2)); }
+
+  function draw(context, of) {
+    BR.drawScene(context, of, S.doll, S.ropes, shapes);
+    sand.draw(context, BR.materials.sand.color, BR.PAL.c20, BR.PAL.c4);
+    shards.draw(context, BR.materials.glass.color); // drawScene leaves the world transform set
+  }
 
   /** A view of w x h pixels that shows `metres` of height (less where it is narrow) with the ragdoll in the middle (test tools). */
   function viewFor(w, h, dpr, metres) {
@@ -169,6 +228,9 @@
     if (S.paused) return;
     S.acc += dt * S.speed;
     while (S.acc >= SUB) { S.acc -= SUB; tick(); }
+    events.drain(playEvent);
+    const hopper = sand.hoppers[0];
+    BR.audio.pour(sand.poured() / 4, hopper ? (hopper.x - view.camX) / (view.w / view.ppm / 2) : 0);
     updateCamera(false, dt);
     draw(ctx, view);
   }

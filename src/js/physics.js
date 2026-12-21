@@ -11,7 +11,9 @@
   const MUSCLE_V = 8; // m/s, fastest a muscle moves a particle
   const MUSCLE_DAMP = 0.5; // share of a muscle's strength that also brakes the limb (in the air)
   const DAMP = 0.99996;
-  const POLY_FRICTION = 0.6; // Coulomb friction on polygon obstacles: slopes up to about 35 degrees hold a resting body
+  const BREAK_KEEP = 0.75; // share of its speed a particle keeps when it breaks through
+  const SAND_DRAG = 0.07; // share of its speed a particle in sand loses per sub-step
+  const PULL_RATE = 10; // 1/s, how fast Ragdoll.pull follows the rope force
   const FLOOR_NY = -0.5;     // a polygon face whose outward normal points up more than this counts as floor (else wall)
 
   // particle indices
@@ -132,13 +134,14 @@
       this.vN = new Float64Array(N * 2); // [0..N) wall speed, [N..2N) floor speed
       this.mx = new Float64Array(N); this.my = new Float64Array(N); // scratch: muscle displacement
       // contact with polygon obstacles (env.polys): flag, outward normal, velocity (displacement per step) at the first contact of the step
-      this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
+      this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pfr = new Float64Array(N); this.pbn = new Float64Array(N); this.pmat = new Array(N).fill(''); this.pshape = new Array(N).fill(null); this.hitMat = ''; this.hitX = 0; this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
       this.surf = new Float64Array(N); // y of the floor a particle rests on this step
       this.face = 1; // 1 = looks right, -1 = looks left
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0; // hardest hit of the last step (m/s): feet and knees / rest of the body / walls; hands never count
       this.contactAge = 1; // seconds since any particle touched a surface
       this.groundAge = 0; // seconds since a foot last touched a surface
       this.stretch = 0; // m, how far the most stretched rope is stretched
+      this.pull = 0; // hardest pull of a rope, as a share of the body weight
       const py = feetY - REST[I.ANKA][1];
       for (let i = 0; i < N; i++) {
         this.x[i] = this.ox[i] = cx + REST[i][0];
@@ -205,13 +208,13 @@
     }
 
     /** Move the segment a -> b by `depth` against (nx, ny) at the point t along it; the ends share the push and take the contact. */
-    shove(a, b, t, depth, nx, ny) {
+    shove(a, b, t, depth, nx, ny, poly) {
       const x = this.x, y = this.y, wa = 1 - t, wb = t, push = depth / (wa * wa + wb * wb);
       for (let e = 0; e < 2; e++) {
         const i = e ? b : a, w = e ? wb : wa;
         if (w > 0.25) { // an end far from the contact keeps its own velocity
           if (!this.hitP[i]) { this.hitP[i] = 1; this.pvx[i] = x[i] - this.ox[i]; this.pvy[i] = y[i] - this.oy[i]; }
-          this.pnx[i] = -nx; this.pny[i] = -ny;
+          this.pnx[i] = -nx; this.pny[i] = -ny; this.pfr[i] = poly.friction; this.pbn[i] = poly.bounce; this.pmat[i] = poly.mat; this.pshape[i] = poly;
         }
         x[i] -= nx * w * push; y[i] -= ny * w * push;
       }
@@ -223,7 +226,7 @@
       for (let n = 0; n < LIMBS.length; n++) {
         const a = LIMBS[n][0], b = LIMBS[n][1];
         for (let k = 0; k < polys.length; k++) {
-          if (BR.polygon.limb(polys[k], x[a], y[a], x[b], y[b], ox[a], oy[a], ox[b], oy[b], LIMBS[n][2], LIMB_REACH, c)) this.shove(a, b, c.t, c.depth, c.nx, c.ny);
+          if (BR.polygon.limb(polys[k], x[a], y[a], x[b], y[b], ox[a], oy[a], ox[b], oy[b], LIMBS[n][2], LIMB_REACH, c)) this.shove(a, b, c.t, c.depth, c.nx, c.ny, polys[k]);
         }
       }
       for (let n = 0; n < 2; n++) {
@@ -235,11 +238,28 @@
           const nx = -uy * this.face, ny = ux * this.face; // out of the sole, away from the ankle
           for (let k = 0; k < polys.length; k++) {
             if (!BR.polygon.corner(polys[k], x[a], y[a], x[b], y[b], nx, ny, RADIUS[a], SOLE - RADIUS[a], c)) continue;
-            this.shove(a, b, c.t, c.depth, nx, ny);
+            this.shove(a, b, c.t, c.depth, nx, ny, polys[k]);
             x[ankle] -= nx * c.depth * 0.5; y[ankle] -= ny * c.depth * 0.5; // the ankle goes along, else the rigid foot pulls the sole back
           }
         }
       }
+    }
+
+    /** A hard hit breaks a breakable shape (breakSpeed > 0): env.shatter(shape, vx, vy) takes it out of the obstacles, and what hit it keeps
+     *  most of its speed and flies on. Not while the animation places the body (env.posed): its moves are not real speeds. */
+    shatter(h, env) {
+      if (!env.shatter || env.posed) return;
+      let pane = null, hvx = 0, hvy = 0;
+      for (let i = 0; !pane && i < N; i++) {
+        if (!this.hitP[i] || i === I.HNA || i === I.HNB || !this.pshape[i].breakSpeed) continue;
+        if (-(this.pvx[i] * this.pnx[i] + this.pvy[i] * this.pny[i]) / h > this.pshape[i].breakSpeed) { pane = this.pshape[i]; hvx = this.pvx[i] / h; hvy = this.pvy[i] / h; }
+      }
+      if (!pane) return;
+      for (let i = 0; i < N; i++) {
+        if (!this.hitP[i] || this.pshape[i] !== pane) continue;
+        this.hitP[i] = 0; this.ox[i] = this.x[i] - this.pvx[i] * BREAK_KEEP; this.oy[i] = this.y[i] - this.pvy[i] * BREAK_KEEP;
+      }
+      env.shatter(pane, hvx, hvy);
     }
 
     step(h, env) {
@@ -253,8 +273,18 @@
         ax[i] = -DRAG * sp * vx;
         ay[i] = G - DRAG * sp * vy;
       }
+      // --- sand (env.sand, sand.js): what is in it loses speed, and deeper than feet sink it is carried, so it stays where it stopped
+      this.sandFeet = false; this.sandTouch = false;
+      for (let i = 0; env.sand && i < N; i++) {
+        const deep = y[i] + RADIUS[i] - env.sand.surface(x[i], y[i]);
+        if (!(deep > 0)) continue;
+        this.sandTouch = true; if (LEGS[i]) this.sandFeet = true;
+        ox[i] += (x[i] - ox[i]) * SAND_DRAG; oy[i] += (y[i] - oy[i]) * SAND_DRAG;
+        if (deep > env.sand.SINK) ay[i] -= G;
+      }
       // --- ropes (Hooke springs, only pull), each on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
       this.stretch = 0;
+      let pull = 0; // hardest pull of this step
       const ropes = env.ropes;
       for (let r = 0; ropes && r < ropes.length; r++) {
         const rope = ropes[r];
@@ -271,8 +301,18 @@
           if (F < 0) F = 0;
           ax[A] -= (ux * F) / m[A]; ay[A] -= (uy * F) / m[A];
           if (st > this.stretch) this.stretch = st;
+          if (F > pull * this.mass * G) pull = F / (this.mass * G);
         }
       }
+      // --- soft volumes (env.soft, mud): a particle inside loses speed, so the body sinks slowly and is hard to move
+      const soft = env.soft;
+      for (let k = 0; soft && k < soft.length; k++) {
+        for (let i = 0; i < N; i++) {
+          if (!BR.polygon.push(soft[k], x[i], y[i], 0, this.pc)) continue;
+          ox[i] += (x[i] - ox[i]) * soft[k].drag; oy[i] += (y[i] - oy[i]) * soft[k].drag;
+        }
+      }
+      this.pull += (pull - this.pull) * Math.min(1, h * PULL_RATE); // a jolt on the light hand is not the body being carried
       // --- integrate
       for (let i = 0; i < N; i++) {
         const nx = x[i] + (x[i] - ox[i]) * DAMP + ax[i] * h2;
@@ -360,7 +400,7 @@
             for (let k = 0; k < polys.length; k++) {
               if (!BR.polygon.push(polys[k], x[i], y[i], r, pc)) continue;
               if (!this.hitP[i]) { this.hitP[i] = 1; this.pvx[i] = x[i] - ox[i]; this.pvy[i] = y[i] - oy[i]; }
-              this.pnx[i] = pc.nx; this.pny[i] = pc.ny; x[i] = pc.x; y[i] = pc.y;
+              this.pnx[i] = pc.nx; this.pny[i] = pc.ny; this.pfr[i] = polys[k].friction; this.pbn[i] = polys[k].bounce; this.pmat[i] = polys[k].mat; this.pshape[i] = polys[k]; x[i] = pc.x; y[i] = pc.y;
             }
           }
         }
@@ -372,11 +412,12 @@
         const dx = x[i] - ox[i], dy = y[i] - oy[i], d2 = dx * dx + dy * dy;
         if (d2 > VMAXH * VMAXH) { const k = VMAXH / Math.sqrt(d2); ox[i] = x[i] - dx * k; oy[i] = y[i] - dy * k; }
       }
+      this.shatter(h, env);
       let grounded = false;
       for (let n = 0; n < 2; n++) for (let e = 0; e < 4; e++) { const i = FEET[n][e]; if (this.hitF[i] || (this.hitP[i] && this.pny[i] < FLOOR_NY)) grounded = true; }
-      this.groundAge = grounded ? 0 : this.groundAge + h;
+      this.groundAge = grounded || this.sandFeet ? 0 : this.groundAge + h;
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0;
-      let touch = false;
+      let touch = false, hardest = 0; // hitMat, hitX: what the hardest hit of this step landed on ('' = floor or wall of the level), and where
       for (let i = 0; i < N; i++) {
         const hand = i === I.HNA || i === I.HNB; // hands flail: they never count as a hit
         if (this.hitF[i]) {
@@ -394,7 +435,12 @@
           } else if (!hand && v > this.impactWall) this.impactWall = v;
         }
       }
-      if (touch) this.contactAge = 0; else this.contactAge += h;
+      for (let i = 0; i < N; i++) {
+        if (!this.hitP[i] && !this.hitF[i] && !this.hitW[i]) continue;
+        const v = this.hitP[i] ? -(this.pvx[i] * this.pnx[i] + this.pvy[i] * this.pny[i]) / h : this.hitF[i] ? this.vN[i + N] : this.vN[i];
+        if (v > hardest && i !== I.HNA && i !== I.HNB) { hardest = v; this.hitMat = this.hitP[i] ? this.pmat[i] : ''; this.hitX = x[i]; }
+      }
+      if (touch || this.sandTouch) this.contactAge = 0; else this.contactAge += h;
       // --- contact response
       for (let i = 0; i < N; i++) {
         if (this.hitW[i]) {
@@ -407,8 +453,8 @@
         if (this.hitP[i]) { // bounce a little off the face, friction along it (Coulomb: the tangential speed drops by mu times the normal impulse, so slopes below the friction angle hold)
           const nx = this.pnx[i], ny = this.pny[i], vx = this.pvx[i], vy = this.pvy[i], vn = vx * nx + vy * ny;
           if (vn < 0) {
-            const s = -vn / h, e = s > 1 ? 0.12 : 0;
-            const tx = vx - vn * nx, ty = vy - vn * ny, tl = Math.sqrt(tx * tx + ty * ty), cut = POLY_FRICTION * (1 + e) * -vn;
+            const s = -vn / h, e = s > 1 ? this.pbn[i] : 0;
+            const tx = vx - vn * nx, ty = vy - vn * ny, tl = Math.sqrt(tx * tx + ty * ty), cut = this.pfr[i] * (1 + e) * -vn;
             const k = tl > cut ? (tl - cut) / tl : 0, vo = -e * vn;
             ox[i] = x[i] - (tx * k + vo * nx); oy[i] = y[i] - (ty * k + vo * ny);
            
@@ -418,7 +464,7 @@
           const s = this.vN[i + N];
           y[i] = this.surf[i];
           oy[i] = y[i] + 0.12 * s * h;
-          ox[i] = x[i] - (x[i] - ox[i]) * 0.25;
+          ox[i] = x[i] - (x[i] - ox[i]) * (env.floorKeep || 0.25); // by the floor's material
         }
       }
     }
@@ -429,21 +475,23 @@
 
   const REEL_SPEED = 3; // m/s, how fast a slack rope winds in
   const REEL_MIN = 0.5; // m, shortest rope length
+  const WINCH_SPEED = 1.2; // m/s, how fast a taut rope winds in to pull the body out of a hole
 
-  /** Reel in: while one rope pulls, every other slack rope winds in towards the distance its hand has to its anchor, so it becomes taut instead of dangling. Call once per sub-step h. */
-  BR.reelIn = function (ropes, doll, massKg, h) {
+  /** Reel in: while one rope pulls, every other slack rope winds in towards the distance its hand has to its anchor, so it becomes taut instead of dangling. With `winch` (stuck in deep mud) every rope winds in,
+   *  taut or not, as far as a stretch limit. Call once per sub-step h. */
+  BR.reelIn = function (ropes, doll, massKg, h, winch) {
     let pulling = false;
     for (let r = 0; r < ropes.length; r++) {
       const rope = ropes[r];
       if (rope.on && rope.pre + Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay) > rope.L) pulling = true;
     }
-    if (!pulling) return;
+    if (!pulling && !winch) return;
     for (let r = 0; r < ropes.length; r++) {
       const rope = ropes[r];
       if (!rope.on) continue;
       const slack = rope.L - rope.pre - Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay);
-      if (slack <= 0) continue;
-      const L = Math.max(REEL_MIN, rope.L - Math.min(slack, REEL_SPEED * h));
+      if (slack <= 0 && !(winch && -slack < 0.3 + 0.3 * rope.L)) continue;
+      const L = Math.max(REEL_MIN, rope.L - (slack > 0 ? Math.min(slack, REEL_SPEED * h) : WINCH_SPEED * h));
       rope.L = L; rope.k = rope.K / L; rope.c = 2 * 0.05 * Math.sqrt(rope.k * massKg);
     }
   };

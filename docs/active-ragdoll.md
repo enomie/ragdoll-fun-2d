@@ -41,10 +41,28 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 - **landing** — back in stand, graded by the downward speed: the faster, the deeper and longer the crouch (walking pauses in a deep one). Faster than `FALL_SPEED` is a fall: limp.
 - A face steeper than `STEEP` cannot be stood, landed or got up on: the body slides by physics. At every take-off the whole body is first lifted clear of the ground (`liftClear`): a crouch on a slope puts knees and feet into it, which would throw the body off.
 - A drop deeper than a step (`DROP`) is no ground: a foot never reaches down past an edge, neither in stand nor in getup.
-- **limp** — no control. Entered by: the rope pulls (stretched beyond a small margin; a slack rope does nothing), pointer holds a body part, hard landing (judged by the centre-of-mass speed, not by a swinging foot), body impact, wall impact in the air (hands never count; standing, the walls block the root motion instead), too long in the air. Leaves it when the figure has lain still on a surface for a while, with ground under the hips, and no pulling rope or pointer holds it.
+- **limp** — no control. Entered by: a rope carries the body (`Ragdoll.pull`, the rope force as a share of the body weight, reaches `ROPE_CARRIES`; a slack or weakly pulling rope does nothing), slipping on slippery ground, pointer holds a body part, hard landing (judged by the centre-of-mass speed, not by a swinging foot), body impact, wall impact in the air (hands never count; standing, the walls block the root motion instead), too long in the air. Leaves it when the figure has lain still on a surface for a while, with ground under the hips, no pointer holds it and the rope pull has eased below `ROPE_EASED`. The force counts, not the stretch: an elastic rope is stretched far by little weight. In stand and getup an arm on a taut rope gets no muscles (`yieldToRopes`): posing it would stretch the rope and throw the figure down again.
 - **getup** — an animation from the lying pose: the torso turns up around the hips, the feet come under the hips, the hips rise. Ends in stand. Pointer or rope still interrupt it.
 
 Thresholds and times: constants in `control.js` (landing, hit and rest speeds, getup duration, step sizes per walk / run).
+
+## Ground
+
+What the figure stands on changes how it moves (`materials.js`; the controller asks `env.surfaceAt` and `env.wadeAt`).
+
+- **Grip** scales speed-up and braking. With less than full grip, even slopes pull the walking figure downhill.
+- **Slippery** (grip under `SLIPPY`): pushing against the difference between wanted and actual speed wears the balance down (`SLIP_FALL`, `SLIP_CALM`), so setting off too long, running or turning round **slips**: the feet fly off and the figure goes limp. A short tap only glides; speed carried onto the ice costs nothing. Without a key both feet glide along under the hips, and the arms paddle for balance.
+- **Slip is the one place that adds rotation**: ground friction is an outside force, the feet get a push forward and the upper body back.
+- **Soft** materials (mud) are no obstacles: feet stand on the solid ground below, and every particle inside loses speed (`env.soft`, `physics.js`). Wading slows the walk, lifts the feet higher and weakens the jump.
+- **Stuck** (deeper than `STUCK_DEPTH`): no walking, no jumping. Attached ropes **winch** in (`BR.reelIn` in `physics.js`), the pull makes the figure limp and drags it out; stuck ends when no particle is inside any more.
+
+- **Breakable** materials (glass): a particle hitting the face faster than `breakSpeed` shatters the shape (`shatter` in `physics.js`); the body keeps most of its speed and goes through. Never while the animation places the body (`env.posed`), so walking cannot break anything.
+
+- **Sand** (`sand.js`, `env.sand`): feet go in a little (walking is slower, the jump weaker), a particle inside loses speed and, deeper down, is carried, so it stays where it stopped. A fall into it is soft. Falling grains knock the standing figure over (`knock`). **Buried** (sand above the hips) means limp, no getting up, and winching ropes like in a mud hole.
+
+## Sounds
+
+The controller reports what the feet do to `env.events` (`sound-events.js`): heel when a swinging foot comes down, toe when the sole rolls down, lift out of mud, landing by fall speed, pushing off for a jump, slip. The material is what is under that foot; in mud it is mud. Hits of a limp or flying body and dropping into mud are reported by `game.js` from the physics readings (`hitMat`, `hitX`). Events change nothing in the simulation.
 
 ## Feet
 
@@ -61,7 +79,7 @@ Hips, knees, ankles, toes, shoulders and elbows only move within an angle range 
 
 ## Obstacles
 
-Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse, so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under heel and ball from `groundAt` (`BR.groundUnder` in `levels.js`), which includes polygon surfaces, so the figure walks up and down slopes. Between the particles, thigh, shin, arms, torso sides (`LIMBS`) and soles are checked against obstacle corners (`corners` in `physics.js`), so the figure drapes over an edge. A limb has no fixed outside: a corner stays on the side it was on a step before. Limits: limbs do not collide with each other; a very thin polygon can be tunnelled by a fast particle.
+Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per level, turned into four-corner polygons) as well as slopes, triangles and any other shape (`polys` per level). All collide the same way. In `physics.js` each particle (a circle) is pushed out of a polygon along the nearest face or corner; afterwards the velocity bounces a little off the face and loses tangential speed by friction times the normal impulse (friction and bounce come from the shape's material), so a resting body holds on slopes up to the friction angle and slides on steeper ones. A face that points mostly up counts as floor (landing impact, ground contact for the feet), a steeper one as wall. Standing and walking read the surface height under heel and ball from `groundAt` (`BR.groundUnder` in `levels.js`), which includes polygon surfaces, so the figure walks up and down slopes. Between the particles, thigh, shin, arms, torso sides (`LIMBS`) and soles are checked against obstacle corners (`corners` in `physics.js`), so the figure drapes over an edge. A limb has no fixed outside: a corner stays on the side it was on a step before. Limits: limbs do not collide with each other; a very thin polygon can be tunnelled by a fast particle.
 
 ## Input
 
@@ -69,7 +87,7 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a cap whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a pulling rope does (the stretch of the most stretched rope counts).
+`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a cap whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front and gets the first rope, hand B the second). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a rope that carries the body does (the hardest pull of any rope counts).
 
 ## Adding or changing things
 

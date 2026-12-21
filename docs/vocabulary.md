@@ -22,9 +22,28 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
 | obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Platforms (`boxes` per level, `BR.polygon.box`) and any other polygon (`polys`) together are `env.polys` in the game, also used by the rope |
 | pivot | a corner of an obstacle the rope is currently bent around (`rope.px`, `rope.py`); the last pivot is the active one | bend, knot |
+| rope pull | the force of a rope as a share of the body weight (`Ragdoll.pull`, smoothed) | tension, load |
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
 | cap | the hat on the head; its brim shows where the ragdoll faces | hat, nose tip |
 | material | what an obstacle or the floor is made of: `concrete`, `metal`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
+| soft | a material that is no obstacle but a volume to wade in (mud): slows and holds | liquid, fluid |
+| wade | to be in something soft with the feet on the solid ground below (`BR.wadeAt`: depth) | sink level |
+| grip | how much of the normal speed-up and braking a surface gives (walking) | traction |
+| slip | feet flying off on slippery ground after pushing too hard; the ragdoll goes limp | skid |
+| stuck | deeper in something soft than one can walk out of; only a rope helps | trapped |
+| winch | while stuck, every attached rope winds in, taut or not | hoist |
+| sound event | something audible that happened in the simulation: kind, material, strength, x (`BR.soundEvents`) | trigger, message |
+| sound kind | `step` (heel), `toe`, `lift`, `land`, `hit` (body), `slip`, `shatter` | sound type |
+| sound bank | the synthesized buffers per material and kind, several variants each (`BR.soundBank`) | sample set, library |
+| voice | one of the fixed playback chains in the audio engine | channel, track |
+| shatter | a breakable shape hit hard is taken out of the level at once | destroy, crack |
+| pane | a breakable glass shape | window |
+| shard | a drawn piece of a broken pane, collides with nothing but the ground (`BR.shards`) | splinter, debris |
+| sand bed | a height profile of sand over a flat base (`sand.js`) | pile grid, terrain |
+| hopper | a container above a bed with a flap; open, it pours | silo, funnel |
+| flap | the clickable lid under a hopper | valve, gate |
+| grain | one falling piece of sand, carrying a fixed area | particle (that is the ragdoll's) |
+| buried | sand stands above the hips: no getting up, only a rope helps | covered |
 | construction site | the large level for trying the materials | building site |
 | level | one playable single-height scene with its own size | stage, map, screen |
 | level width / level height | extent of a level in metres (`levels.js`) | world size |

@@ -78,6 +78,18 @@
     /** Does the segment cross any shape edge properly? (blocked() also counts end points inside a shape.) */
     crossesAny: function (shapes, ax, ay, bx, by) { return firstHit(shapes, ax, ay, bx, by) >= 0; },
 
+    /** A shape is gone: the rope lets go of its first corner on it and of everything after (wrap() finds what is still in the way). */
+    drop: function (rope, shape) {
+      for (let j = 1; rope.px && j < rope.n; j++) {
+        let corner = false;
+        for (let i = 0; i < shape.n; i++) if (shape.x[i] === rope.px[j] && shape.y[i] === rope.py[j]) corner = true;
+        if (!corner) continue;
+        rope.n = j; rope.ax = rope.px[j - 1]; rope.ay = rope.py[j - 1]; rope.pre = 0;
+        for (let k = 1; k < j; k++) rope.pre += Math.hypot(rope.px[k] - rope.px[k - 1], rope.py[k] - rope.py[k - 1]);
+        return;
+      }
+    },
+
     /** Update the pivots of one rope for the hand's move this sub-step: unwrap pivots the rope no longer touches, wrap around new corners. */
     wrap: function (rope, doll, shapes) {
       if (!rope.on || !shapes || !rope.px) return;

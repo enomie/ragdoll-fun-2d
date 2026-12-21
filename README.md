@@ -16,7 +16,11 @@ npm run backup # copy key files into .backups/
 ## Controls
 
 - Mouse / touch: drag any body part and throw it.
-- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let the rope pull it and it goes limp (an attached, slack rope changes nothing); once it lies still it gets up and brushes itself off.
+- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let a rope carry its weight and it goes limp (an attached rope that only tugs changes nothing); once it lies still it gets up and brushes itself off.
+- Ground: on ice, holding a direction from standstill, running or turning round throws you on your back; tap to glide. Mud slows; in a deep mud hole attach a rope and it winches you out.
+- Glass breaks when something falls or is thrown onto it hard enough; `R` makes it whole again. `?level=3&spot=drop` shows it.
+- Sand (left end of the construction site): click the flap under the hopper to pour. Feet sink in; under enough sand you are buried until a rope pulls you out. `?level=3&spot=container` starts under the hopper.
+- Sound: starts with the first click or key press (browsers require it); *Sound on / off* or `M`.
 - `R` or *Reset*: new ragdoll. `C` or *Attach rope*: the ragdoll starts on a platform without the rope. *Attach rope* starts a rope at the yellow dot of the first free hand (the one turned to the screen first) and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it cannot be attached through one (the aim line turns red). Each hand takes one rope, so a second *Attach rope* uses the other hand; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). `T` or the rope type button: normal rope or elastic rope for the next attach. `N` or `?level=<index>`: switch level. `?lang=de|en`: language (default: browser language).
 
 ## Test tools
@@ -36,6 +40,9 @@ The first level is the test ground; its test spots are listed in `src/js/levels.
 - `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
 - `src/js/materials.js` — the materials of obstacles and floors, one entry per material. The last level is a construction site for trying them.
+- `src/js/sound-events.js` — what the simulation reports as audible. `src/js/sound-bank.js` — synthesizes every sound per material and kind. `src/js/audio.js` — Web Audio engine.
+- `src/js/shards.js` — the pieces of broken glass, drawn only.
+- `src/js/sand.js` — sand beds (height profiles that slide), hoppers and falling grains.
 - `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.

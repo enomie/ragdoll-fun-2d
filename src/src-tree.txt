@@ -2,6 +2,7 @@ src/
 ├─ css/
 │  └─ style.css
 ├─ js/
+│  ├─ audio.js
 │  ├─ control.js
 │  ├─ dev.js
 │  ├─ game.js
@@ -13,7 +14,11 @@ src/
 │  ├─ polygon.js
 │  ├─ render.js
 │  ├─ rope.js
-│  └─ skeleton.js
+│  ├─ sand.js
+│  ├─ shards.js
+│  ├─ skeleton.js
+│  ├─ sound-bank.js
+│  └─ sound-events.js
 ├─ locales/
 │  ├─ de.js
 │  └─ en.js

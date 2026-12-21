@@ -81,6 +81,34 @@
     ctx.stroke();
   }
 
+  const GLINT_EVERY = 1.1, GLINT_W = 0.07; // m between the reflections, and their width
+
+  /** Slanted reflections and a frame, clipped to the shape: what makes glass read as glass. */
+  function glint(ctx, s, col) {
+    const tall = s.y1 - s.y0;
+    ctx.save(); ctx.clip(); // the current path is still the shape
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.75; ctx.lineWidth = GLINT_W; ctx.stroke();
+    ctx.beginPath();
+    for (let x = s.x0 + 0.3; x < s.x1; x += GLINT_EVERY) {
+      ctx.moveTo(x, s.y1); ctx.lineTo(x + tall, s.y0);
+      ctx.moveTo(x + 0.18, s.y1); ctx.lineTo(x + 0.18 + tall, s.y0);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+
+  /** The obstacles, or (soft) the volumes to wade in. */
+  function drawShapes(ctx, shapes, soft) {
+    for (let k = 0; shapes && k < shapes.length; k++) {
+      const s = shapes[k], m = BR.materials[s.mat];
+      if (!!m.soft !== soft) continue;
+      ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
+      for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
+      ctx.closePath(); fillMaterial(ctx, m);
+      if (m.glint) glint(ctx, s, m.glint);
+      if (m.shine) shine(ctx, s, m.shine);
+    }
+  }
+
   /** view = { w, h, ppm, left, right, floorY, floorMat, aim }; world metres -> pixels via ppm. */
   BR.drawScene = function (ctx, view, doll, ropes, shapes) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -90,15 +118,7 @@
     ctx.fillStyle = P.g9; ctx.fillRect(view.left, 0, view.right - view.left, view.levelH);
     ctx.beginPath(); ctx.rect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
     fillMaterial(ctx, BR.materials[view.floorMat]);
-    if (shapes) { // obstacles: flat fills by material
-      for (let k = 0; k < shapes.length; k++) {
-        const s = shapes[k], m = BR.materials[s.mat];
-        ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
-        for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
-        ctx.closePath(); fillMaterial(ctx, m);
-        if (m.shine) shine(ctx, s, m.shine);
-      }
-    }
+    drawShapes(ctx, shapes, false); // obstacles: flat fills by material
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];
@@ -132,5 +152,6 @@
     ctx.lineJoin = 'round'; ctx.strokeStyle = out; ctx.lineWidth = 2 * OUT / r; ctx.stroke();
     ctx.fillStyle = cap; ctx.fill();
     ctx.restore();
+    drawShapes(ctx, shapes, true); // mud lies over whatever is in it
   };
 })(typeof window !== 'undefined' ? window : globalThis);

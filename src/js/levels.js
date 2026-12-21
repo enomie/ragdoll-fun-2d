@@ -37,13 +37,18 @@
     { w: 70, h: 24, start: { x: -32, y: 6 }, boxes: [{ x0: -35, y0: 6, x1: -26, y1: 6.6 }, { x0: -18, y0: 10, x1: -8, y1: 10.6 }, { x0: 0, y0: 14, x1: 12, y1: 14.6 }, { x0: 18, y0: 9, x1: 28, y1: 9.6 }] },
     // Construction site: every material to stand on, on the ground and up in the building. Thin slabs on the floor are patches to walk over.
     {
-      w: 80, h: 18, start: { x: -37, y: 8 }, floor: 'earth',
+      w: 96, h: 18, start: { x: -37, y: 8 }, floor: 'earth',
+      // left end: a heap of sand and a container with a hopper above it (click its flap)
+      sand: [{ x0: -48, x1: -42.1, y: 17.4, heap: [[-48, 0.3], [-45, 1.7], [-42.4, 0]] }, { x0: -41.8, x1: -38.2, y: 17.4, heap: [[-41.8, 0.7], [-38.2, 0.7]] }],
+      hoppers: [{ x: -40, y: 12.5, bed: 1, amount: 4 }],
       boxes: [
         { x0: -39, y0: 8, x1: -31, y1: 8.6 },
+        { x0: -42.1, y0: 16.2, x1: -41.8, y1: 17.4, mat: 'metal' }, { x0: -38.2, y0: 16.2, x1: -37.9, y1: 17.4, mat: 'metal' }, // walls of the sand container
         { x0: -28, y0: 11, x1: -20, y1: 11.3, mat: 'metal' }, // scaffold
         { x0: -18, y0: 7.5, x1: -12, y1: 7.8, mat: 'metal' },
         { x0: -10, y0: 12, x1: 4, y1: 12.5 }, // floor slab of the building shell
         { x0: 6, y0: 9, x1: 12, y1: 9.3, mat: 'glass' },
+        { x0: -31, y0: 13, x1: -28.3, y1: 13.45, mat: 'glass' }, // below the start: walking off the right end falls through it
         { x0: 16, y0: 6, x1: 30, y1: 6.4, mat: 'metal' }, // crane beam
         { x0: -24, y0: 15.8, x1: -23.4, y1: 17.4, mat: 'metal' }, // post
         { x0: -34, y0: 17.25, x1: -28, y1: 17.4 }, // concrete
@@ -52,10 +57,13 @@
         { x0: 8, y0: 17.25, x1: 15, y1: 17.4, mat: 'mud' },
         { x0: 17, y0: 17.25, x1: 26, y1: 17.4, mat: 'ice' },
         { x0: 31, y0: 15.4, x1: 36, y1: 17.4 }, // concrete block at the end of the ice ramp
+        { x0: 41, y0: 16.4, x1: 44, y1: 17.4, mat: 'mud' }, // deep mud hole: only the rope gets one out
+        { x0: 44, y0: 16.4, x1: 46, y1: 17.4, mat: 'earth' }, // its far bank
       ],
       polys: [
         { x: [-4, 0, 1.5, 6], y: [17.4, 15.6, 15.6, 17.4], mat: 'earth' }, // heap of excavated earth
         { x: [26, 31, 31], y: [17.4, 15.4, 17.4], mat: 'ice' }, // ice ramp
+        { x: [38, 40, 41, 41], y: [17.4, 16.4, 16.4, 17.4], mat: 'earth' }, // the near bank of the hole
       ],
       spots: {
         concrete: { x: -35.5, y: 17.4 }, // right: onto each patch from the earth next to it
@@ -64,14 +72,49 @@
         earth: { x: -5, y: 17.4 },
         mud: { x: 7, y: 17.4 },
         ice: { x: 16.5, y: 17.4 },
+        sand: { x: -46.5, y: 16.6 }, // on the heap
+        container: { x: -40, y: 16.8 }, // in the sand under the hopper
+        drop: { x: 9, y: 4 }, // falls onto the glass platform and breaks it
+        hole: { x: 40.5, y: 16.4 }, // right: off the bank into the deep mud
       },
     },
   ];
 
-  /** All obstacles of a level as polygons with their material: every platform box, then the level's polys. */
+  /** All shapes of a level as polygons with their material: every platform box, then the level's polys. Needs materials.js. */
   BR.shapesOf = function (level) {
-    const shape = (polygon, source) => { polygon.mat = source.mat || 'concrete'; return polygon; };
+    const shape = (polygon, source) => {
+      const m = BR.materials[(polygon.mat = source.mat || 'concrete')];
+      if (m.soft) polygon.drag = m.drag; else { polygon.friction = m.friction; polygon.bounce = m.bounce; polygon.breakSpeed = m.breakSpeed || 0; }
+      return polygon;
+    };
     return level.boxes.map((b) => shape(BR.polygon.box(b), b)).concat((level.polys || []).map((q) => shape(BR.polygon.make(q.x, q.y), q)));
+  };
+  /** The obstacles (solid) or the volumes to wade in (soft) among the shapes. */
+  BR.solidsOf = function (shapes) { return shapes.filter((s) => !BR.materials[s.mat].soft); };
+  BR.softOf = function (shapes) { return shapes.filter((s) => BR.materials[s.mat].soft); };
+
+  /** The material id of the surface BR.groundUnder finds there. */
+  BR.materialUnder = function (solids, floorY, floorMat, x, y) {
+    let g = floorY, mat = floorMat;
+    for (let k = 0; k < solids.length; k++) { const s = BR.polygon.surfaceY(solids[k], x, y - 0.4); if (s < g) { g = s; mat = solids[k].mat; } }
+    return mat;
+  };
+
+  const wade = { depth: 0, speed: 1, jump: 1, mat: '' };
+  /** How deep one stands in something soft at x, with the feet on the ground at groundY. The result is reused. */
+  BR.wadeAt = function (soft, x, groundY) {
+    wade.depth = 0; wade.speed = wade.jump = 1;
+    for (let k = 0; k < soft.length; k++) {
+      const depth = groundY - BR.polygon.surfaceY(soft[k], x, -Infinity);
+      if (depth > wade.depth + 0.01 && groundY <= soft[k].y1 + 0.05) { const m = BR.materials[soft[k].mat]; wade.depth = depth; wade.speed = m.speed; wade.jump = m.jump; wade.mat = soft[k].mat; }
+    }
+    return wade;
+  };
+  const out = {};
+  /** Is any particle of the ragdoll inside something soft? */
+  BR.wet = function (soft, doll) {
+    for (let k = 0; k < soft.length; k++) for (let i = 0; i < doll.x.length; i++) if (BR.polygon.push(soft[k], doll.x[i], doll.y[i], 0, out)) return true;
+    return false;
   };
 
   /** y of the surface under x for something at height y: the highest obstacle top below it, else floorY. */

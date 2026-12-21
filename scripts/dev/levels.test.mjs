@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import './stub-listeners.mjs';
 import '../../src/js/palette.js';
 import '../../src/js/polygon.js';
+import '../../src/js/materials.js';
 import '../../src/js/physics.js';
 import '../../src/js/levels.js';
 import '../../src/js/skeleton.js';

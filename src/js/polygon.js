@@ -5,7 +5,7 @@
   const BR = (root.BR = root.BR || {});
 
   function make(xs, ys) {
-    const p = { n: xs.length, x: xs.slice(), y: ys.slice(), x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const p = { n: xs.length, friction: 0.6, bounce: 0.12, drag: 0, breakSpeed: 0, mat: 'concrete', x: xs.slice(), y: ys.slice(), x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     for (let i = 0; i < p.n; i++) { p.x0 = Math.min(p.x0, p.x[i]); p.x1 = Math.max(p.x1, p.x[i]); p.y0 = Math.min(p.y0, p.y[i]); p.y1 = Math.max(p.y1, p.y[i]); }
     return p;
   }

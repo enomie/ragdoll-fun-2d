@@ -29,6 +29,7 @@
   // feet: the ankle position and pitch come from the ground under heel and ball (foot IK); roll turns the foot on its ball (heel up) or heel (toes up)
   const PITCH_MAX = 0.8;   // rad, a steeper difference between heel and ball is a step, not a slope
   const HEEL_OFF = 0.7;    // rad, how far the heel lifts before the foot leaves the ground
+  const TOE_DOWN = 0.08;     // rad of toes still up at which the ball of a landing foot is heard
   const HEEL_STRIKE = 0.3; // rad, toes up when a stepping foot comes down
   const ROLL_RATE = 14, PITCH_RATE = 30; // 1/s
   const TOE_AHEAD = 0.15;  // m, how far the toes reach before the ankle (a step must not end in a wall)
@@ -37,9 +38,16 @@
   const STEEP = 1;                      // rise per run of a surface too steep to stand on (45 degrees): the body slides instead
   const DROP = 0.35;                    // m, the biggest step down; further below there is no ground for a foot
   const LAND_TILT = 0.7;                // rad, most the torso may lean for a landing on the feet
-  const ROPE_PULL = 0.15;               // m, rope stretch beyond which the rope really pulls the body (a slack or just taut rope does not)
+  const ROPE_CARRIES = 0.95, ROPE_EASED = 0.85; // rope pull as a share of the body weight: from the first on the rope carries the body (limp), below the second one can get up
   const ACCEL = 14;                     // m/s^2, how fast the walk speed changes
-  const SUB_H = BR.PHYS.SUB;
+  const SUB_H = BR.PHYS.SUB, G_ACC = BR.PHYS.G;
+  // slippery and soft ground (env.surfaceAt, env.wadeAt; materials.js)
+  const SLIPPY = 0.2;       // grip under which one can slip and fall
+  const SLIP_FALL = 1;      // m of speed difference (integrated) the legs take while pushing on slippery ground, then they fly off
+  const SLIP_CALM = 0.6;    // m/s, how fast that wears off while not pushing
+  const STUCK_DEPTH = 0.5;  // m, deeper than this in something soft: no walking, no jumping, only the rope helps
+  const PLAIN = { grip: 1 }, DRY = { depth: 0, speed: 1, jump: 1 };
+  const UPPER_BODY = [I.HEAD, I.SHA, I.SHB], LEG_PARTS = [I.KNA, I.KNB].concat(FEET[0], FEET[1]);
   const POSE_RATE = 12; // 1/s, how fast torso lean and arm angles follow their target while standing: a jump of the hard-placed torso would whip the soft head and arms
   // walls while standing: the animation places the body exactly, so it must not walk into an obstacle
   const WALL_PROBE = [0.55, 0.95, 1.35, 1.55]; // m above the feet (from above a step the feet can take up to the head)
@@ -52,7 +60,7 @@
   const newSwing = () => ({ on: false, u: 0, sx: 0, by: 0, tx: 0, T: 0.3, lift: 0.1 });
   const newFoot = () => ({ pitch: 0, roll: 0, roll0: 0, bend: 0 });
   const sole = { pitch: 0, ground: false }; // result of footOn
-  const S = { fresh: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0] };
+  const S = { fresh: false, slip: 0, stuck: false, buried: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0] };
 
   function setKey(e, down) {
     const k = e.key;
@@ -160,6 +168,35 @@
   }
   /** Leaving the ground: the body keeps only its travel speed. The step animation moves single limbs fast, which would start a spin. */
   function takeOff(d) { for (let i = 0; i < N; i++) { d.ox[i] = d.x[i] - S.vx * SUB_H; d.oy[i] = d.y[i]; } }
+  /** A sound event of the feet at x: on what is under them (in mud it sounds like mud). */
+  function sound(env, kind, strength, x, y) {
+    if (!env.events) return;
+    const wade = env.wadeAt ? env.wadeAt(x, env.groundAt(x, y)) : DRY;
+    const mat = wade.depth > 0.05 ? wade.mat : env.surfaceAt ? env.surfaceAt(x, y).id : 'concrete';
+    env.events.push(kind, mat, strength, x);
+    if (mat === 'sand' && env.sand) env.sand.imprint(x, y);
+  }
+  /** The feet fly off forwards (dir), the upper body drops back. Ground friction is an outside force: the one place where rotation is added. */
+  function slipOver(d, env, dir) {
+    sound(env, 'slip', 0.8, S.rx, S.ry + 0.4);
+    liftClear(d, env); takeOff(d);
+    for (let n = 0; n < LEG_PARTS.length; n++) { const i = LEG_PARTS[n]; d.ox[i] -= dir * 2.5 * SUB_H; d.oy[i] += 1.5 * SUB_H; }
+    for (let n = 0; n < UPPER_BODY.length; n++) d.ox[UPPER_BODY[n]] += dir * 1.5 * SUB_H;
+    S.mode = 'limp'; S.restT = S.slip = S.windup = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false;
+  }
+  /** How much the ground falls away to the right at x: rise per run of an even slope, 0 on flat ground, steps and edges. */
+  function slopeAt(env, x, y) {
+    const e = 0.15, g = env.groundAt(x, y), a = g - env.groundAt(x - e, y), b = env.groundAt(x + e, y) - g;
+    return a * b > 0 && Math.abs(a - b) < 0.03 && Math.abs(a + b) < 2 * e * STEEP ? (a + b) / (2 * e) : 0;
+  }
+  /** An arm on a taut rope follows the rope, not the pose: muscles pulling it away would stretch the rope and throw the body down again. */
+  function yieldToRopes(d, env) {
+    const ropes = env.ropes;
+    for (let r = 0; ropes && r < ropes.length; r++) {
+      const rope = ropes[r], hand = rope.hold;
+      if (rope.on && rope.pre + Math.hypot(d.x[hand] - rope.ax, d.y[hand] - rope.ay) > rope.L) env.mus[hand] = env.mus[hand - 1] = 0;
+    }
+  }
   /** Jump (wanted): legs tucked and arms forward on the way up, legs reaching for the ground on the way down. Fall: arms up and searching. */
   function airPose(d, env) {
     const x = d.x, y = d.y, hx = (x[I.HIPA] + x[I.HIPB]) * 0.5, hy = (y[I.HIPA] + y[I.HIPB]) * 0.5, lean = tilt(d, hx, hy) * d.face;
@@ -208,7 +245,7 @@
   }
   /** Take over from physics: the hips become the root, the feet stand where they are, snapped to the ground. */
   function enterStand(d, env, hx, hy) {
-    S.mode = 'stand'; S.fresh = true; // the first snap onto the ground gives no speed
+    S.mode = 'stand'; S.slip = 0; S.fresh = true; // the first snap onto the ground gives no speed
     S.windup = 0; S.jumped = false; S.rx = hx; S.ry = hy; S.vx = 0; S.swing[0].on = S.swing[1].on = false;
     for (let k = 0; k < 2; k++) {
       const a = FEET[k][0], foot = S.foot[k];
@@ -224,13 +261,17 @@
   BR.control = {
     keys,
     mode: function () { return S.mode; },
+    /** Something knocks the standing figure over (falling sand). */
+    knock: function () { if (S.mode === 'stand' || S.mode === 'getup') { S.mode = 'limp'; S.restT = S.windup = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false; } },
+    /** True from sinking deep into something soft until the body is out of it again. */
+    stuck: function () { return S.stuck; },
     /** Request a jump; it happens as soon as a foot is on the ground (within a short buffer). */
     jump: function () { S.jumpBuffer = JUMP_BUFFER; },
     /** The pointer holds a body part: the muscles let go while it does. */
     setHold: function (on) { S.hold = on; },
     /** Start over: standing on whatever the feet touch. */
     reset: function (d, env) {
-      S.restT = S.getT = S.brushT = S.airT = S.landT = S.windup = S.phase = S.jumpBuffer = 0; S.hold = false;
+      S.restT = S.getT = S.brushT = S.airT = S.landT = S.windup = S.phase = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = false;
       enterStand(d, env, (d.x[I.HIPA] + d.x[I.HIPB]) * 0.5, (d.y[I.HIPA] + d.y[I.HIPB]) * 0.5);
     },
 
@@ -239,19 +280,27 @@
       const x = d.x, y = d.y, mus = env.mus;
       S.jumpBuffer = Math.max(0, S.jumpBuffer - h);
       S.landT = Math.max(0, S.landT - h);
+      env.posed = S.mode === 'stand' || S.mode === 'getup'; // the animation places the body: its moves break no glass
       mus.fill(0); env.musFree = false; env.musBrake = S.mode === 'stand' || S.mode === 'getup' ? MUS_BRAKE : 0;
 
       let vy = 0; for (let i = 0; i < N; i++) vy += (y[i] - d.oy[i]) * BR.PHYS.MASS_FRAC[i];
       S.vy = vy / h; // downward speed of the centre of mass: a landing is judged by it, not by a swinging foot
       const hx = (x[I.HIPA] + x[I.HIPB]) * 0.5, hy = (y[I.HIPA] + y[I.HIPB]) * 0.5;
+      if (env.wadeAt) {
+        const ground = env.groundAt(hx, hy), depth = env.wadeAt(hx, ground).depth;
+        // buried: the sand stands above the hips. Only a rope helps, as in a deep mud hole
+        S.buried = !!env.sand && env.sand.surface(hx, hy) < hy - 0.15;
+        if (S.buried || (depth > STUCK_DEPTH && hy > ground - depth - 0.1)) S.stuck = true; else if (S.stuck && !env.wet(d)) S.stuck = false;
+        if (S.buried) this.knock();
+      }
       // --- the muscles let go
-      if (S.mode !== 'limp' && (d.stretch > ROPE_PULL || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode === 'air' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
+      if (S.mode !== 'limp' && (d.pull > ROPE_CARRIES || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode === 'air' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
         S.mode = 'limp'; S.restT = 0; S.airT = 0; S.windup = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false;
       }
       if (S.mode === 'limp') {
         // lying still on a surface for a while -> get up
         if (d.contactAge < 0.4 && d.comSpeed(h) < REST_SPEED) S.restT += h; else S.restT = 0;
-        if (S.restT > REST_TIME && !(d.stretch > ROPE_PULL) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy)) startGetup(d, env, hx, hy);
+        if (S.restT > REST_TIME && !S.buried && !(d.pull > ROPE_EASED) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy)) startGetup(d, env, hx, hy);
         return;
       }
 
@@ -272,6 +321,7 @@
         setArms(0.9 * (1 - u) + 0.08 * u, 1.4 * (1 - u) + 0.5 * u, 0.6 * (1 - u) - 0.05 * u, 1.1 * (1 - u) + 0.4 * u);
         poseHard(d, env, lean, smooth(u / GETUP_BLEND)); // no jump from the lying pose: that would fling the body
         mus[I.HEAD] = MUS.head * u; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = MUS.arm;
+        yieldToRopes(d, env);
         if (S.getT >= 1) { enterStand(d, env, S.rx, S.ry); S.brushT = BRUSH_TIME; }
         return;
       } else if (S.mode === 'air') {
@@ -283,6 +333,7 @@
           if (Math.abs(tilt(d, hx, hy)) > LAND_TILT) { S.mode = 'limp'; S.restT = 0; return; }
           const hard = Math.max(0, Math.min(1, (S.fallV - LAND_SOFT) / (FALL_SPEED - LAND_SOFT)));
           enterStand(d, env, hx, hy);
+          sound(env, 'land', 0.45 + 0.55 * hard, hx, hy + 0.4);
           S.landT = S.landDur = LAND_TIME[0] + (LAND_TIME[1] - LAND_TIME[0]) * hard; S.landDip = LAND_DIP[0] + (LAND_DIP[1] - LAND_DIP[0]) * hard;
         }
       }
@@ -294,14 +345,24 @@
         // how far into the knees: a landing holds deep first and then rises, a jump dips before the take-off
         const landing = S.landT > 0 ? S.landDip * smooth((S.landDur - S.landT) / 0.09) * smooth(S.landT / (0.75 * S.landDur)) : 0; // down quickly, up gently
         const windup = S.windup > 0 ? WINDUP_DIP * Math.sin(Math.PI * 0.6 * (1 - S.windup / WINDUP)) : 0;
-        const want = dir * vel * (1 - Math.min(1, landing * 2)); // a hard landing stops the walk for a moment
-        S.vx += Math.max(-ACCEL * h, Math.min(ACCEL * h, want - S.vx)); 
+        const groundY = env.groundAt(S.rx, S.ry + 0.4), wade = env.wadeAt ? env.wadeAt(S.rx, groundY) : DRY;
+        const depth = wade.depth, speed = wade.speed, jumpShare = wade.jump, stuck = depth > STUCK_DEPTH;
+        const grip = depth > 0 || !env.surfaceAt ? PLAIN.grip : env.surfaceAt(S.rx, S.ry + 0.4).grip, slippy = grip < SLIPPY;
+        const want = stuck ? 0 : dir * vel * speed * (1 - Math.min(1, landing * 2)); // a hard landing stops the walk for a moment
+        S.vx += Math.max(-ACCEL * grip * h, Math.min(ACCEL * grip * h, want - S.vx));
+        if (grip < 1) { const k = slopeAt(env, S.rx, S.ry + 0.4); S.vx += G_ACC * (k / Math.sqrt(1 + k * k)) * (1 - grip) * h; }
+        // pushing on slippery ground wears the balance down until the feet fly off
+        if (slippy && want !== 0) S.slip += Math.abs(want - S.vx) * h; else S.slip = Math.max(0, S.slip - SLIP_CALM * h);
+        if (S.slip > SLIP_FALL) { slipOver(d, env, dir); return; }
         const nextX = Math.max(env.left() + 0.3, Math.min(env.right() - 0.3, S.rx + S.vx * h)), way = Math.sign(nextX - S.rx);
         const footY = Math.min(S.ry + LEG_STAND * BR.PHYS.LEG, env.groundAt(S.rx, S.ry + 0.4));
         if (way !== 0 && wallAt(env, nextX + way * WALL_AHEAD, footY)) S.vx = 0; else S.rx = nextX;
         // gait: a foot behind the hips by more than half a step swings to land half a step ahead
         const sw = S.swing, P = S.P, moving = Math.abs(S.vx) > 0.3;
-        if (!sw[0].on && !sw[1].on) {
+        const sliding = slippy && dir === 0 && moving;
+        if (sliding) { // both feet glide along under the hips, no steps
+          sw[0].on = sw[1].on = false; P[0].x += S.vx * h; P[1].x += S.vx * h;
+        } else if (!sw[0].on && !sw[1].on) {
           if (moving) {
             const sgn = S.vx > 0 ? 1 : -1, b0 = (S.rx - P[0].x) * sgn, b1 = (S.rx - P[1].x) * sgn, k = b0 > b1 ? 0 : 1, behind = k ? b1 : b0, stance = k ? b0 : b1;
             if (behind > g.half || (Math.abs(b0) < 0.12 && Math.abs(b1) < 0.12)) {
@@ -309,7 +370,8 @@
               const T = Math.max(0.12, Math.min(g.T, (g.reach - stance) / Math.max(0.5, Math.abs(S.vx))));
               let tx = S.rx + sgn * (Math.abs(S.vx) * T + g.half);
               while ((tx - S.rx) * sgn > 0.1 && solid(env, tx + sgn * TOE_AHEAD, footY - FOOT_PROBE, 0.1)) tx -= sgn * 0.1; // do not step into a wall
-              startSwing(sw[k], S.foot[k], P[k].x, P[k].y, tx, T, g.lift);
+              startSwing(sw[k], S.foot[k], P[k].x, P[k].y, tx, T, g.lift + Math.min(depth, 0.2)); // feet come high out of the mud
+              if (depth > 0.05) sound(env, 'lift', 0.5, P[k].x, P[k].y);
             }
           } else {
             // standing: bring a stray foot back under the hips
@@ -330,12 +392,13 @@
             // from the pushed-off toes to the heel first
             foot.roll = foot.roll0 + ((f.lift >= GAIT[0].lift ? HEEL_STRIKE : 0) - foot.roll0) * smooth(t / 0.65);
             foot.bend *= Math.max(0, 1 - h * ROLL_RATE);
-            if (t >= 1) { f.on = false; P[k].y = f.by; }
+            if (t >= 1) { f.on = false; P[k].y = f.by; sound(env, 'step', moving ? (run ? 0.8 : 0.5) : 0.2, P[k].x, f.by); }
           } else {
             P[k].y = footOn(env, P[k].x, P[k].y, d.face); pitch = sole.pitch;
             carries = sole.ground;
             const behind = moving ? (S.rx - P[k].x) * Math.sign(S.vx) : 0; // the heel lifts as the foot falls behind; the toes stay down
             roll = -HEEL_OFF * smooth((behind - 0.04) / g.half);
+            if (foot.roll > TOE_DOWN && foot.roll + (roll - foot.roll) * Math.min(1, h * ROLL_RATE) <= TOE_DOWN) sound(env, 'toe', run ? 0.6 : 0.35, P[k].x, P[k].y); // the sole rolls down onto the toes
             foot.roll += (roll - foot.roll) * Math.min(1, h * ROLL_RATE);
             bend = Math.max(0, -foot.roll); foot.bend = bend;
           }
@@ -352,7 +415,11 @@
         S.ry += (tyHip - S.ry) * Math.min(1, h * 25);
         // pose: steps, arms, lean
         const ease = Math.min(1, h * POSE_RATE);
-        if (moving) {
+        if (slippy && (moving || S.slip > 0.1)) { // arms paddling for balance
+          S.phase += h * 14; lean = -0.15;
+          const a = 1.4 + 0.8 * Math.sin(S.phase), b = 1.4 - 0.8 * Math.sin(S.phase);
+          setArms(a, a + 0.5, b, b + 0.5, ease); S.brushT = 0;
+        } else if (moving) {
           S.phase += Math.abs(S.vx) * h * g.cycle; lean = g.lean;
           const a = g.arm * Math.sin(S.phase);
           setArms(a, a + g.bend, -a, -a + g.bend, ease); S.brushT = 0;
@@ -364,13 +431,16 @@
         S.lean += (lean - S.lean) * ease;
         poseHard(d, env, S.lean, 1); // hips, torso and legs follow the animation exactly; head and arms stay soft
         mus[I.HEAD] = MUS.head; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = MUS.arm;
+        yieldToRopes(d, env);
         // jump
+        if (stuck) S.jumpBuffer = 0;
         if (S.jumpBuffer > 0 && S.windup <= 0 && S.landT <= 0) { S.windup = WINDUP; S.jumpBuffer = 0; S.brushT = 0; }
         if (S.windup > 0 && (S.windup -= h) <= 0) {
+          sound(env, 'step', 0.9, S.rx, S.ry + 0.4); // pushing off
           S.windup = 0; S.jumped = true; // against a wall there is no way forward: straight up
           const go = dir !== 0 && !wallAt(env, S.rx + dir * (WALL_AHEAD + 0.15), env.groundAt(S.rx, S.ry + 0.4)) ? dir : 0;
           if (go === 0) S.vx = 0;
-          liftClear(d, env); takeOff(d); d.kick(go * (run ? RUN * 1.1 : WALK * 1.9), -JUMP_UP); d.groundAge = 1; S.jumpBuffer = 0; S.mode = 'air'; S.airT = S.fallV = 0;
+          liftClear(d, env); takeOff(d); d.kick(go * (run ? RUN * 1.1 : WALK * 1.9) * jumpShare, -JUMP_UP * jumpShare); d.groundAge = 1; S.jumpBuffer = 0; S.mode = 'air'; S.airT = S.fallV = 0;
           sw[0].on = sw[1].on = false;
         }
         return;

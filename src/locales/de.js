@@ -11,6 +11,8 @@
     'hud.cancel': 'Abbrechen',
     'hud.elastic': 'Gummiseil',
     'hud.normal': 'Normales Seil',
+    'hud.soundOn': 'Ton an',
+    'hud.soundOff': 'Ton aus',
     'hud.aim': 'Klicken, um das Seilende zu setzen',
     'hud.hint': 'Zieh an der Figur',
   };
