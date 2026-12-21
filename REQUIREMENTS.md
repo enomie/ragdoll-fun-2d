@@ -23,7 +23,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - One level, the test ground, with named test spots; magnified view, slow motion and a filmstrip for developers — **done** (`levels.js`, `dev.js`).
 - Every level is equally high and much higher than the screen; it has walls left and right, a floor and a ceiling; width is free — **done** (`BR.LEVEL_H`).
 - One scale for all levels: the screen always shows the same height — **done** (`BR.VIEW_H`). The right value is still to be tested, above all on phones, so the ragdoll is not too small (`?storeys=<n>`) — **open**.
-- The camera scrolls horizontally and vertically, only when the ragdoll would leave the middle of the screen, clamped to the level — **done**. Seeing further down during a fast fall — **open**.
+- The camera scrolls horizontally and vertically, only when the ragdoll would leave the middle of the screen, clamped to the level — **done**. In a fast fall it looks ahead, so one sees where one is falling — **done** (`updateCamera` in `game.js`).
 - Sky by height: pale horizon, blue sky, clouds, dark space with stars; compressed, not realistic: a ten-storey high-rise, then clouds, soon space — **done** (`scenery.js`).
 - A plate at the top bounces the ragdoll off — **done**. A click on or beyond it anchors the rope on it (trying out whether that is fun) — **done**.
 - How one gets up there (rope, elastic rope, drawn shapes, more anchors) — **open**, to be found by playing.

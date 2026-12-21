@@ -25,7 +25,7 @@ npm run backup # copy key files into .backups/
 
 ## World
 
-One level, far higher than the screen: the ground with a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The camera scrolls in both directions.
+One level, far higher than the screen: the ground with a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The camera scrolls in both directions and looks ahead when you fall fast.
 
 ## Test tools
 
