@@ -6,10 +6,12 @@
   const BR = (root.BR = root.BR || {});
 
   /* Layers, all optional. thump: [Hz, decay s, gain] a low body. noise: [filter, Hz, q, decay s, gain] the contact.
-   * modes: [Hz, decay s, gain] ringing partials. grains: [count, spread s, Hz, q, gain] small crumbs. squelch: [from Hz, to Hz, decay s, gain] wet sweep. */
+   * modes: [Hz, decay s, gain] ringing partials,
+   * stepRing, stepPitch: stretch of their decays and of the
+   * frequencies of modes and noise under a foot (a floor that is walked on rings shorter and duller than one that is struck). grains: [count, spread s, Hz, q, gain] small crumbs. squelch: [from Hz, to Hz, decay s, gain] wet sweep. */
   const RECIPES = {
     concrete: { thump: [110, 0.025, 0.7], noise: ['band', 1800, 0.9, 0.018, 0.8], grains: [10, 0.05, 3500, 2, 0.18] },
-    metal: { thump: [150, 0.02, 0.4], noise: ['high', 2500, 0.7, 0.006, 0.6], modes: [[311, 0.16, 0.35], [848, 0.12, 0.28], [1673, 0.09, 0.2], [2791, 0.06, 0.14], [4140, 0.035, 0.08]] },
+    metal: { thump: [150, 0.02, 0.4], noise: ['high', 2500, 0.7, 0.006, 0.6], modes: [[311, 0.16, 0.35], [848, 0.12, 0.28], [1673, 0.09, 0.2], [2791, 0.06, 0.14], [4140, 0.035, 0.08]], stepRing: 0.3, stepPitch: 0.7 },
     glass: { thump: [140, 0.015, 0.3], noise: ['high', 4000, 0.7, 0.004, 0.55], modes: [[2130, 0.07, 0.3], [3370, 0.055, 0.22], [5210, 0.04, 0.14], [7460, 0.025, 0.07]] },
     earth: { thump: [75, 0.045, 0.9], noise: ['low', 700, 0.7, 0.04, 0.8], grains: [24, 0.11, 1800, 1.2, 0.12] },
     mud: { thump: [65, 0.05, 0.6], noise: ['low', 900, 0.8, 0.05, 0.5], squelch: [220, 1100, 0.09, 0.9], grains: [12, 0.14, 900, 6, 0.2] },
@@ -27,6 +29,8 @@
     slip: { length: 0.4, gain: 0.55, low: 0.2, ring: 0.8, pitch: 1.1, noise: 0.6, grains: 3, variants: 2 },
     shatter: { length: 1, gain: 1, low: 0.8, ring: 3, pitch: 1.05, noise: 2, grains: 8, variants: 2 },
   };
+
+  const FOOT_KINDS = ['step', 'toe', 'lift'];
 
   /** Seeded generator (mulberry32), values in [0, 1). */
   function random(seed) {
@@ -66,12 +70,14 @@
     const r = RECIPES[material], s = SHAPES[kind];
     const rnd = random((Object.keys(RECIPES).indexOf(material) + 1) * 1000 + Object.keys(SHAPES).indexOf(kind) * 100 + variant);
     const vary = () => 0.9 + rnd() * 0.2; // every variant differs a little in pitch, length and weight
+    const foot = FOOT_KINDS.indexOf(kind) >= 0;
+    const modeRing = s.ring * (foot && r.stepRing || 1), bright = s.pitch * (foot && r.stepPitch || 1);
     const out = new Float32Array(Math.round(s.length * rate));
     if (r.thump && s.low > 0) { const hz = r.thump[0] * s.pitch * vary(); sine(out, rate, hz * 1.6, hz, r.thump[1] * s.ring * vary(), r.thump[2] * s.low); }
-    if (r.noise) noise(out, rate, rnd, 0, r.noise[0], r.noise[1] * s.pitch * vary(), r.noise[2], r.noise[3] * s.ring * vary(), r.noise[4] * s.noise);
+    if (r.noise) noise(out, rate, rnd, 0, r.noise[0], r.noise[1] * bright * vary(), r.noise[2], r.noise[3] * s.ring * vary(), r.noise[4] * s.noise);
     for (let i = 0; r.modes && i < r.modes.length; i++) {
-      const hz = r.modes[i][0] * s.pitch * vary();
-      if (hz < rate / 2) sine(out, rate, hz, hz, r.modes[i][1] * s.ring * vary(), r.modes[i][2] * vary());
+      const hz = r.modes[i][0] * bright * vary();
+      if (hz < rate / 2) sine(out, rate, hz, hz, r.modes[i][1] * modeRing * vary(), r.modes[i][2] * vary());
     }
     if (r.squelch) { // the suck of lifting a foot out goes down, everything else squelches up
       const from = r.squelch[0] * s.pitch * vary(), to = r.squelch[1] * s.pitch * vary(), back = kind === 'lift';
