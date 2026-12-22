@@ -362,7 +362,7 @@ test('after getting up the fist is shaken at the sky, then comes down', () => {
   BR.control.setHold(true); run(0.1); BR.control.setHold(false);
   for (let s = 0; s < 9 / SUB && BR.control.mode() !== 'stand'; s++) { BR.control.update(d, env, SUB); d.step(SUB, env); }
   assert.equal(BR.control.mode(), 'stand');
-  run(1); assert.ok(d.y[I.HNA] < d.y[I.HEAD], 'fist above the head');
-  run(2.5); assert.ok(d.y[I.HNA] > d.y[I.SHA], 'arm down again');
+  run(0.3); assert.ok(d.y[I.HNA] < d.y[I.HEAD], 'fist above the head');
+  run(1.5); assert.ok(d.y[I.HNA] > d.y[I.SHA], 'arm down again');
   assert.equal(BR.control.mode(), 'stand');
 });
