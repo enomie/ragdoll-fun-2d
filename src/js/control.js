@@ -448,7 +448,7 @@
         SK.foot(env, k, tx, ty, pitch, TOE_DIG, f);
       }
       const was = ((before + off) % 1 + 1) % 1;
-      if (step > 0 && was >= PLANTED && p < PLANTED) sound(env, 'step', hand ? 0.3 : 0.45, cx, cy);
+      if (step !== 0 && was >= PLANTED && p < PLANTED) sound(env, 'step', hand ? 0.3 : 0.45, cx, cy); // a limb takes hold, up or down
     }
     if (S.crawlT < S.blend) LG.blend(env, S.g0.x, S.g0.y, smooth(S.crawlT / S.blend));
     snap(d, env);

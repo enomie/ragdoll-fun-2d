@@ -334,6 +334,16 @@ test('a steep face is climbed on all fours, up and backwards down, and held with
   }
 });
 
+test('hands and feet are heard on a steep face, climbing up and down', () => {
+  const a = onSlope(1.25); let steps = 0;
+  a.env.events = { push: (kind) => { if (kind === 'step') steps++; } };
+  a.run(0.05); keys.right = true; a.run(1.5); keys.right = false; a.run(0.3);
+  assert.equal(BR.control.mode(), 'scramble');
+  steps = 0; a.run(0.5); assert.equal(steps, 0, 'silent while holding on');
+  keys.left = true; a.run(0.8); keys.left = false;
+  assert.ok(steps >= 2, 'down: ' + steps);
+});
+
 test('on loose ground one slides back down without a key', () => {
   const a = onSlope(0.6); a.env.surfaceAt = () => ({ grip: 1, id: 'sand', crawl: { from: 0.4, to: 0.9, slip: 0.3 } });
   a.run(0.05); keys.right = true; a.run(0.8); keys.right = false;

@@ -76,7 +76,7 @@ What the figure stands on changes how it moves (`materials.js`; the controller a
 
 ## Sounds
 
-The controller reports what the feet do to `env.events` (`sound-events.js`): heel when a swinging foot comes down, toe when the sole rolls down, lift out of mud, landing by fall speed, pushing off for a jump, slip. The material is what is under that foot; in mud it is mud. Hits of a limp or flying body and dropping into mud are reported by `game.js` from the physics readings (`hitMat`, `hitX`). Events change nothing in the simulation.
+The controller reports what the feet do to `env.events` (`sound-events.js`): heel when a swinging foot comes down, toe when the sole rolls down, lift out of mud, landing by fall speed, pushing off for a jump, slip, and on all fours every hand and foot that takes hold, up, down or sliding. The material is what is under that foot; in mud it is mud. Hits of a limp or flying body and dropping into mud are reported by `game.js` from the physics readings (`hitMat`, `hitX`). Events change nothing in the simulation.
 
 ## Feet
 
