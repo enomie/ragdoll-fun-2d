@@ -152,5 +152,8 @@
     }
   }
 
-  BR.ledge = { is, find, standX, arm, hang, pull, from, blend, HANG_HEIGHT };
+  /** Where to join the pull-up with the hips `below` (m) the ledge: pressed up, or chin to the edge. */
+  function over(below) { return below < 0.3 ? PULL[2][0] : PULL[1][0]; }
+
+  BR.ledge = { is, find, standX, arm, hang, pull, from, over, blend, HANG_HEIGHT };
 })(typeof window !== 'undefined' ? window : globalThis);

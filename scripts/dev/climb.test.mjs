@@ -120,3 +120,36 @@ test('the same climb twice gives the same result', () => {
   const play = () => { const a = setup(level.spots.wall); a.run(0.1); keys.right = true; a.run(1.2); jump(); a.run(4); keys.right = keys.up = false; return Array.from(a.d.x).concat(Array.from(a.d.y)); };
   assert.deepEqual(play(), play());
 });
+
+// jumping at an edge from any distance, not only from right at the face
+const block = (h) => [BR.polygon.box({ x0: 0, y0: floorY - h, x1: 8, y1: floorY })];
+/** Walk towards a block of height h from `dist` before its face, jump with the direction held. Returns whether one ends up on top, and the worst bone. */
+function jumpAt(h, dist, run) {
+  const a = setup({ x: -dist, y: floorY }); a.env.polys = block(h); a.env.groundAt = (x, y) => BR.groundUnder(a.env.polys, floorY, x, y);
+  a.run(0.1); keys.right = true; keys.run = !!run; a.run(0.15); BR.control.jump();
+  let top = false, torn = 0;
+  a.run(4, () => {
+    const m = BR.control.mode();
+    if (m === 'hang') keys.right = false;
+    if (m === 'hang' || m === 'pullup') torn = Math.max(torn, stretched(a.d));
+    if (m === 'stand' && a.d.y[I.HIPA] < floorY - h - 0.5) { top = true; keys.right = false; }
+  });
+  if (!top && BR.control.mode() === 'hang') { keys.right = false; BR.control.jump(); a.run(3); top = BR.control.mode() === 'stand' && a.d.y[I.HIPA] < floorY - h - 0.5; }
+  keys.right = keys.run = false;
+  return { top, torn };
+}
+for (const [run, heights, dists] of [[false, [0.75, 1.5, 2, 2.5], [0.3, 0.5, 0.8, 1.1]], [true, [0.75, 1.5], [0.3, 0.5, 0.8]]]) {
+  test(`${run ? 'running' : 'walking'} up and jumping at an edge ends on top of it, from any distance`, () => {
+    for (const h of heights) {
+      for (const dist of dists) {
+        const r = jumpAt(h, dist, run);
+        assert.ok(r.top, `height ${h} from ${dist}`);
+        assert.ok(r.torn < 0.06, `height ${h} from ${dist}: a bone is off by ${r.torn.toFixed(2)}`);
+      }
+    }
+  });
+}
+
+test('an edge out of reach stays out of reach', () => {
+  for (const dist of [0.3, 0.8, 1.5]) assert.equal(jumpAt(4.5, dist).top, false, 'from ' + dist);
+});

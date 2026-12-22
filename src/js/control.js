@@ -36,6 +36,7 @@
   const ROLL_RATE = 14, PITCH_RATE = 30; // 1/s
   const TOE_AHEAD = 0.15;  // m, how far the toes reach before the ankle (a step must not end in a wall)
   const LEG_STAND = 0.985;
+  const SINK_RATE = 3;                  // m/s, how fast a foot without ground under it sinks to the length of the leg
   const GETUP_BLEND = 0.35;             // share of the getup during which the lying pose turns into the animation
   const STEEP = 1;                      // rise per run of a surface too steep to stand on (45 degrees): the body slides instead
   const DROP = 0.35;                    // m, the biggest step down; further below there is no ground for a foot
@@ -68,6 +69,7 @@
   const CLIMB_STRETCH = 0.25; // share of its length a rope may be stretched before climbing stops taking it in (two ropes against each other)
   // ledges (ledge.js): m from the shoulder within which a hand gets hold, from which the arms reach out; m/s of falling up to which one can hold on
   const GRIP_REACH = 0.72, SEE_REACH = 1.4, GRIP_FALL = 9, GRIP_RISE = 2.5; // GRIP_RISE: m/s upwards from which on one flies past
+  const OVER_REACH = 0.6, OVER_SEARCH = 1, OVER_SPEED = 0.5; // m before the edge where the hips may be, m around them the edge is looked for, m/s that count as coming closer
   const REGRAB = 0.45, HANG_WAIT = 0.15, PULL_TIME = 1.1, PULL_BLEND = 0.15, SWING_LEN = 0.9, SWING_DAMP = 2.5, SWING_MOST = 0.7; // s, s, s, m, 1/s, rad
 
   const keys = { left: false, right: false, run: false, up: false, down: false };
@@ -135,6 +137,12 @@
     const mid = env.groundAt(x, low); // a crest between heel and ball
     if (mid - low <= DROP) ankle = Math.min(ankle, mid - SOLE / c);
     return ankle;
+  }
+  /** Foot IK for a foot of the standing figure. Over a drop, or left higher than a step above the ground (a tucked leg at a landing), there is
+   *  no ground to put it on: it sinks to the length of the leg below the hips and finds the ground there, instead of staying in the air. */
+  function footDown(env, x, y, f, h) {
+    const ankle = footOn(env, x, y, f);
+    return sole.ground ? ankle : Math.max(y, Math.min(S.ry + LEG_STAND * BR.PHYS.LEG, y + SINK_RATE * h));
   }
   /** Pitch (rad, toes up) of the sole of foot k as the particles lie, at most `most`. */
   function pitchOf(d, k, most) {
@@ -346,13 +354,14 @@
     }
     d.pull = d.pullX = d.pullUp = 0;
   }
-  /** Over the edge from the pose the body has now, towards standing at sx. */
-  function startPull(d, env, sx) {
-    S.mode = 'pullup'; S.pullU = LG.from(env.groundAt(S.lx - S.ls * 0.3, S.ly + 0.5) - S.ly); S.pullT = 0; S.lsx = sx; S.jumpBuffer = 0;
+  /** Over the edge from the pose the body has now, towards standing at sx. u: where in the pull-up that pose fits; else it starts from the hang,
+   *  or as far in as the ground below leaves room for. */
+  function startPull(d, env, sx, u) {
+    S.mode = 'pullup'; S.pullU = u !== undefined ? u : LG.from(env.groundAt(S.lx - S.ls * 0.3, S.ly + 0.5) - S.ly); S.pullT = 0; S.lsx = sx; S.jumpBuffer = 0;
     for (let i = 0; i < N; i++) { S.g0.x[i] = d.x[i]; S.g0.y[i] = d.y[i]; }
   }
   /** Get hold of a ledge: hang on it, or swing a leg over right away (sx: where to) where the ground is too near to hang. */
-  function grab(d, env, ledge, sx) {
+  function grab(d, env, ledge, sx, u) {
     const s = ledge.s;
     S.lx = ledge.x; S.ly = ledge.y; S.ls = s; d.face = s;
     let vx = 0; for (let i = 0; i < N; i++) vx += (d.x[i] - d.ox[i]) * BR.PHYS.MASS_FRAC[i];
@@ -360,19 +369,44 @@
     S.theta = 0; S.holdT = 0; S.restT = S.airT = S.windup = S.landT = S.jumpBuffer = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false;
     for (let i = 0; i < N; i++) { S.px[i] = S.g0.x[i] = d.x[i]; S.py[i] = S.g0.y[i] = d.y[i]; }
     S.mode = 'hang';
-    if (sx !== undefined) startPull(d, env, sx);
+    if (sx !== undefined) startPull(d, env, sx, u);
     sound(env, 'step', 0.7, ledge.x + s * 0.1, ledge.y);
   }
-  /** A ledge within reach of the shoulders while flying or climbing: get hold of it. Over the ground one only does so wanting to get up (Arrow Up). */
+  /** A ledge within reach of the shoulders while flying or climbing: get hold of it. Over the ground one only does so wanting to get up (Arrow Up
+   *  or steering towards it). */
   function tryGrab(d, env, s) {
     const shx = (d.x[I.SHA] + d.x[I.SHB]) * 0.5, shy = (d.y[I.SHA] + d.y[I.SHB]) * 0.5;
     const ledge = LG.find(env, shx, shy, s, GRIP_REACH);
     if (!ledge || ledge.y > shy + 0.3 || (ledge.x - shx) * s < -0.15) return false; // too low, or one is already over it
+    if (S.mode === 'air' && S.vy < -GRIP_RISE && ledge.y > shy - 0.1) return false; // flying up past it; an edge overhead is caught at any speed
     const low = env.groundAt(ledge.x - s * 0.3, ledge.y + 0.5) - ledge.y < LG.HANG_HEIGHT;
-    const sx = low && keys.up ? LG.standX(env, ledge.x, ledge.y, s) : NaN;
+    const sx = low && (keys.up || keys[s > 0 ? 'right' : 'left']) ? LG.standX(env, ledge.x, ledge.y, s) : NaN;
     if (low && Number.isNaN(sx)) return false;
     grab(d, env, ledge, low ? sx : undefined);
     return true;
+  }
+  /** In the air before an edge that is too low to hang from and that the feet will not clear: hands on it and over, instead of running into it. */
+  function tryOver(d, env, s) {
+    const hipX = (d.x[I.HIPA] + d.x[I.HIPB]) * 0.5, hipY = (d.y[I.HIPA] + d.y[I.HIPB]) * 0.5, shy = (d.y[I.SHA] + d.y[I.SHB]) * 0.5;
+    const ledge = LG.find(env, hipX, hipY, s, OVER_SEARCH);
+    if (!ledge) return false;
+    const gap = (ledge.x - hipX) * s, feet = Math.max(d.y[I.ANKA], d.y[I.ANKB]);
+    if (gap < -0.1 || gap > OVER_REACH || ledge.y <= shy + 0.3 || feet <= ledge.y) return false; // not before it, higher up, or already above it
+    const vx = ((d.x[I.HIPA] - d.ox[I.HIPA] + d.x[I.HIPB] - d.ox[I.HIPB]) * 0.5 * s) / SUB_H, toward = keys[s > 0 ? 'right' : 'left'];
+    if (vx > OVER_SPEED) { // will the feet be above the top when they get there?
+      const t = Math.max(0, gap) / vx;
+      if (feet + S.vy * t + 0.5 * G_ACC * t * t < ledge.y) return false;
+    } else if (!(toward || keys.up) || (S.vy < -GRIP_RISE && hipY > ledge.y)) return false; // straight up: wait until the hips are up there
+    const sx = LG.standX(env, ledge.x, ledge.y, s);
+    if (Number.isNaN(sx)) return false;
+    grab(d, env, ledge, sx, LG.over(hipY - ledge.y));
+    return true;
+  }
+  /** Flying or falling: get hold of an edge one looks at or steers towards. */
+  function catchLedge(d, env, dir) {
+    if (keys.down || S.regrab > 0 || S.vy >= GRIP_FALL) return false;
+    if (tryGrab(d, env, d.face) || tryOver(d, env, d.face)) return true;
+    return dir !== 0 && dir !== d.face && (tryGrab(d, env, dir) || tryOver(d, env, dir));
   }
   function letGo(d) {
     for (let i = 0; i < N; i++) { d.ox[i] = d.x[i] + S.ls * 0.5 * SUB_H; d.oy[i] = d.y[i]; } // a little away from the edge
@@ -472,6 +506,8 @@
         }
         S.mode = 'limp'; S.restT = 0;
       }
+      // --- hands on an edge: before a bump against it throws the body
+      if (S.mode === 'air' && !S.hold && catchLedge(d, env, dir)) return;
       // --- the muscles let go
       // a rope throws one over when the feet cannot hold against it; without footing (air, stuck) when it carries the body
       const torn = (S.mode === 'stand' || S.mode === 'getup') && !S.stuck ? !holds(d, env, hx, hy, 1) : d.pull > ROPE_CARRIES;
@@ -510,8 +546,6 @@
         // pure physics, no muscles; a foot touching down under an upright torso -> stand, else it tumbles
         S.airT += h;
         S.fallV = Math.max(S.fallV, S.vy); // the speed before the touchdown: the legs have already slowed the body when it is noticed
-        // hands on a ledge one looks at (or steers towards)
-        if (!keys.down && S.regrab <= 0 && S.vy > -GRIP_RISE && S.vy < GRIP_FALL && (tryGrab(d, env, d.face) || (dir !== 0 && dir !== d.face && tryGrab(d, env, dir)))) return;
         // (only with ground under the hips: a foot left behind on a ledge does not carry a body that is past the edge)
         if (d.onGround && d.groundAge === 0 && S.airT > 0.1 && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy + 0.5)) {
           if (Math.abs(tilt(d, hx, hy)) > LAND_TILT) { S.mode = 'limp'; S.restT = 0; return; }
@@ -578,14 +612,14 @@
             f.u += h / f.T;
             const t = Math.min(1, f.u), e = t * t * (3 - 2 * t);
             P[k].x = f.sx + (f.tx - f.sx) * e;
-            f.by = footOn(env, P[k].x, f.by, d.face); pitch = sole.pitch;
+            f.by = footDown(env, P[k].x, f.by, d.face, h); pitch = sole.pitch;
             P[k].y = f.by - f.lift * Math.sin(Math.PI * t);
             // from the pushed-off toes to the heel first
             foot.roll = foot.roll0 + ((f.lift >= GAIT[0].lift ? HEEL_STRIKE : 0) - foot.roll0) * smooth(t / 0.65);
             foot.bend *= Math.max(0, 1 - h * ROLL_RATE);
             if (t >= 1) { f.on = false; P[k].y = f.by; sound(env, 'step', moving ? (run ? 0.8 : 0.5) : 0.2, P[k].x, f.by); }
           } else {
-            P[k].y = footOn(env, P[k].x, P[k].y, d.face); pitch = sole.pitch;
+            P[k].y = footDown(env, P[k].x, P[k].y, d.face, h); pitch = sole.pitch;
             carries = sole.ground;
             const behind = moving ? (S.rx - P[k].x) * Math.sign(S.vx) : 0; // the heel lifts as the foot falls behind; the toes stay down
             roll = -HEEL_OFF * smooth((behind - 0.04) / g.half);

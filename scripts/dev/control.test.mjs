@@ -267,3 +267,13 @@ test('walking rolls the feet: toes up at the heel strike, heel up with the toes 
   }
   assert.ok(strike > 0.15 && lift < -0.3 && bent > 0.3, [strike, lift, bent].map((v) => v.toFixed(2)).join(' '));
 });
+
+test('a foot left high in the air comes down to the ground again', () => {
+  for (const lift of [0.45, 0.6]) { // m, more than a step: no ground is found under such a foot
+    const { d, env, run } = setup(-12);
+    for (const i of BR.PHYS.FEET[1]) { d.y[i] -= lift; d.oy[i] -= lift; }
+    BR.control.reset(d, env);
+    run(1.5);
+    assert.ok(5 - BR.PHYS.SOLE - d.y[I.ANKB] < 0.05, `lifted ${lift}: the ankle is still ${(5 - BR.PHYS.SOLE - d.y[I.ANKB]).toFixed(2)} m up`);
+  }
+});
