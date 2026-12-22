@@ -356,3 +356,13 @@ test('getting up, the soles come to the ground early and stay on it', () => {
     assert.ok(t > 1 && worst < 0.05, 'a foot ' + worst + ' m in the air');
   }
 });
+
+test('after getting up the fist is shaken at the sky, then comes down', () => {
+  const { d, env, run } = setup(); run(0.5);
+  BR.control.setHold(true); run(0.1); BR.control.setHold(false);
+  for (let s = 0; s < 9 / SUB && BR.control.mode() !== 'stand'; s++) { BR.control.update(d, env, SUB); d.step(SUB, env); }
+  assert.equal(BR.control.mode(), 'stand');
+  run(1); assert.ok(d.y[I.HNA] < d.y[I.HEAD], 'fist above the head');
+  run(2.5); assert.ok(d.y[I.HNA] > d.y[I.SHA], 'arm down again');
+  assert.equal(BR.control.mode(), 'stand');
+});

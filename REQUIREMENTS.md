@@ -73,7 +73,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
 - Walking fits the ground: on slopes slower, smaller steps, leaning into the climb and back on the way down, the hips moving evenly — **done** (`control.js`).
 - Steep concrete, earth and sand: climbing them on all fours, giving way to sliding when steeper; how much it holds depends on the material — **done** (first version, `crawl` in `materials.js`, scramble in `control.js`).
-- Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
+- Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then curses at the sky with a shaken fist, silently (no voice) — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
 - Touch controls for walk, run and jump (mobile) — **open**.

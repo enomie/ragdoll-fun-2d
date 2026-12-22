@@ -31,7 +31,10 @@
   const AIR = [0, 0, 0, 0]; // leg angles in the air: [hip A, knee A, hip B, knee B] against the torso
   // when the muscles let go
   const FALL_SPEED = 8, BODY_HIT = 3, WALL_HIT = 7, AIR_LIMP = 2; // m/s foot landing, m/s other body part, m/s wall, s in the air
-  const REST_SPEED = 0.6, REST_TIME = 0.8, GETUP_TIME = 1.8, BRUSH_TIME = 1.6; // s unless noted
+  const REST_SPEED = 0.6, REST_TIME = 0.8, GETUP_TIME = 1.8, CURSE_TIME = 2.6; // s unless noted
+  // cursing at the sky after getting up (silent): s at which the fist starts shaking, the stomp, the second burst, the giving up
+  const CURSE = { shake: 0.35, stomp: 1.15, again: 1.45, done: 2.1 };
+  const CURSE_SHAKE = 24, CURSE_HEAD = 0.55, CURSE_LEAN = 0.18, CURSE_WIDE = 0.24, CURSE_MUS = 0.12; // rad/s, rad of the head thrown back, rad of the torso, m each foot goes out, arm muscles
   // landing on the feet, by the downward speed at touchdown: from LAND_SOFT (m/s) on the crouch gets deeper and longer, at FALL_SPEED it is a fall
   const LAND_SOFT = 5, LAND_TIME = [0.25, 0.7], LAND_DIP = [0.06, 0.3]; // [soft, hardest]: s, share of the leg length
   // feet: the ankle position and pitch come from the ground under heel and ball (foot IK); roll turns the foot on its ball (heel up) or heel (toes up)
@@ -99,7 +102,7 @@
   const newSwing = () => ({ on: false, u: 0, sx: 0, sy: 0, ey: 0, by: 0, tx: 0, T: 0.3, lift: 0.1 });
   const newFoot = () => ({ pitch: 0, roll: 0, roll0: 0, bend: 0 });
   const sole = { pitch: 0, ground: false }; // result of footOn
-  const S = { grade: 0, stride: 0, crawlT: 0, blend: 0, riseT: 0, fresh: false, slip: 0, stuck: false, buried: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0], brace: 0,
+  const S = { grade: 0, stride: 0, crawlT: 0, blend: 0, riseT: 0, fresh: false, slip: 0, stuck: false, buried: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, curseT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0], brace: 0,
     lx: 0, ly: 0, ls: 1, lsx: 0, theta: 0, omega: 0, holdT: 0, pullU: 0, pullT: 0, regrab: 0, upUsed: false, stroke: 0, handX: 0, handY: 0 };
 
   function setKey(e, down) {
@@ -330,6 +333,22 @@
     const a = S.arms, t = k === undefined ? 1 : k;
     a[0] += (a1 - a[0]) * t; a[1] += (a2 - a[1]) * t; a[2] += (b1 - a[2]) * t; a[3] += (b2 - a[3]) * t;
   }
+  /** The arms and the torso of the silent curse, t s into it: the front fist is shaken at the sky in two uneven bursts, the other arm is
+   *  stiff behind the back. Returns the extra lean (negative: back). */
+  function curse(t, ease) {
+    if (t >= CURSE.done) { setArms(0.08, 0.25, -0.05, 0.15, ease * 0.5); return 0.12; } // gives up
+    const on = (t >= CURSE.shake && t < CURSE.stomp) || t >= CURSE.again;
+    const shake = on ? Math.sin((t - CURSE.shake) * CURSE_SHAKE) * (0.75 + 0.25 * Math.sin(t * 9)) : 0;
+    setArms(2.2 + 0.25 * shake, 2.8 + 0.7 * shake, -0.7, -0.75, Math.min(1, ease * 1.8));
+    return on || t < CURSE.shake ? -CURSE_LEAN : CURSE_LEAN; // in the pause it jabs forward
+  }
+  /** The face to the sky (and sagging at the end): the head target turns around the point between the shoulders. */
+  function throwHeadBack(env, f, t) {
+    const sx = (env.tx[I.SHA] + env.tx[I.SHB]) / 2, sy = (env.ty[I.SHA] + env.ty[I.SHB]) / 2;
+    const a = (t < CURSE.done ? -CURSE_HEAD : CURSE_HEAD * 0.6) * f, c = Math.cos(a), s = Math.sin(a);
+    const x = env.tx[I.HEAD] - sx, y = env.ty[I.HEAD] - sy;
+    env.tx[I.HEAD] = sx + x * c - y * s; env.ty[I.HEAD] = sy + x * s + y * c;
+  }
   const HARD = [I.HIPA, I.HIPB, I.SHA, I.SHB, I.KNA, I.KNB].concat(FEET[0], FEET[1]); // particles the animation places exactly (stand, getup)
   /** Put the animated particles on their targets; their velocity is the animation's own step, not what the constraints did to them. */
   function snap(d, env) {
@@ -361,7 +380,7 @@
   function enterScramble(d, env, f, x, ref, over) {
     if (over) d.face = f; else if (d.face !== f) d.flip((d.x[I.HIPA] + d.x[I.HIPB]) * 0.5);
     S.mode = 'scramble'; S.rx = x; S.ry = faceY(env, x, ref); S.grade = Math.max(0, crawlGrade(env, x, S.ry, f));
-    S.crawlT = 0; S.blend = over ? CREST_BLEND : CRAWL_BLEND; S.phase = 0.3; S.stride = 0; S.slip = 0; S.jumpBuffer = S.windup = S.airT = S.brushT = 0; S.jumped = S.fresh = false; S.swing[0].on = S.swing[1].on = false;
+    S.crawlT = 0; S.blend = over ? CREST_BLEND : CRAWL_BLEND; S.phase = 0.3; S.stride = 0; S.slip = 0; S.jumpBuffer = S.windup = S.airT = S.curseT = 0; S.jumped = S.fresh = false; S.swing[0].on = S.swing[1].on = false;
     for (let i = 0; i < N; i++) { S.g0.x[i] = S.px[i] = d.x[i]; S.g0.y[i] = S.py[i] = d.y[i]; }
   }
   /** Onto all fours on whatever face lies under x, to either side. */
@@ -439,7 +458,7 @@
   /** Take over from physics: the hips become the root, the feet stand where they are, snapped to the ground. */
   function enterStand(d, env, hx, hy) {
     S.mode = 'stand'; S.slip = 0; S.fresh = true; // the first snap onto the ground gives no speed
-    S.windup = 0; S.jumped = false; S.rx = hx; S.ry = hy; S.vx = 0; S.grade = S.stride = S.riseT = 0; S.swing[0].on = S.swing[1].on = false;
+    S.windup = 0; S.curseT = 0; S.jumped = false; S.rx = hx; S.ry = hy; S.vx = 0; S.grade = S.stride = S.riseT = 0; S.swing[0].on = S.swing[1].on = false;
     for (let k = 0; k < 2; k++) {
       const a = FEET[k][0], foot = S.foot[k];
       S.P[k].x = d.x[a]; S.P[k].y = footOn(env, d.x[a], d.y[a], d.face);
@@ -611,7 +630,7 @@
     setHold: function (on) { S.hold = on; },
     /** Start over: standing on whatever the feet touch. */
     reset: function (d, env) {
-      S.restT = S.getT = S.brushT = S.airT = S.landT = S.windup = S.phase = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = S.upUsed = false; S.regrab = S.stroke = S.phase = 0; S.arms.fill(0); S.brace = 0;
+      S.restT = S.getT = S.curseT = S.airT = S.landT = S.windup = S.phase = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = S.upUsed = false; S.regrab = S.stroke = S.phase = 0; S.arms.fill(0); S.brace = 0;
       enterStand(d, env, (d.x[I.HIPA] + d.x[I.HIPB]) * 0.5, (d.y[I.HIPA] + d.y[I.HIPB]) * 0.5);
     },
 
@@ -701,7 +720,7 @@
         poseHard(d, env, lean, smooth(u / GETUP_BLEND)); // no jump from the lying pose: that would fling the body
         mus[I.HEAD] = MUS.head * u; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = MUS.arm;
         reachForRopes(d, env);
-        if (S.getT >= 1) { enterStand(d, env, S.rx, S.ry); S.brushT = BRUSH_TIME; }
+        if (S.getT >= 1) { enterStand(d, env, S.rx, S.ry); S.curseT = CURSE_TIME; }
         return;
       } else if (S.mode === 'air') {
         // pure physics, no muscles; a foot touching down under an upright torso -> stand, else it tumbles
@@ -772,11 +791,14 @@
           } else {
             // standing: bring a stray foot back under the hips
             // braced, the foot on the side of the pull is set out towards it
-            const out = to * pulled * BRACE_FOOT, t0 = S.rx + d.face * 0.06 + (to === d.face ? out : 0), t1 = S.rx - d.face * 0.06 + (to === -d.face ? out : 0);
+            const out = to * pulled * BRACE_FOOT, wide = 0.06 + (S.curseT > CURSE_TIME - CURSE.done ? CURSE_WIDE : 0); // cursing: legs apart
+            const t0 = S.rx + d.face * wide + (to === d.face ? out : 0), t1 = S.rx - d.face * wide + (to === -d.face ? out : 0);
             const e0 = P[0].x - t0, e1 = P[1].x - t1, k = Math.abs(e0) > Math.abs(e1) ? 0 : 1;
             if (Math.abs(k ? e1 : e0) > (pulled > 0.25 ? 0.12 : 0.2)) startSwing(env, d.face, sw[k], S.foot[k], P[k].x, P[k].y, k ? t1 : t0, 0.3, 0.06);
           }
         }
+        const cursing = S.curseT > 0 ? CURSE_TIME - S.curseT : -1; // one angry stomp between the two bursts
+        if (cursing >= CURSE.stomp && cursing - h < CURSE.stomp && !sw[0].on && !sw[1].on) startSwing(env, d.face, sw[0], S.foot[0], P[0].x, P[0].y, P[0].x, 0.22, 0.22);
         let tyHip = -1e9; const reach = (LEG_STAND - Math.max(landing, windup, BRACE_DIP * pulled)) * BR.PHYS.LEG;
         let support = 0, supports = 0; // the height the body walks over: between the feet, a swinging one on its way from step to step
         for (let k = 0; k < 2; k++) {
@@ -825,24 +847,24 @@
         if (slippy && (moving || S.slip > 0.1)) { // arms paddling for balance
           S.phase += h * 14; lean = -0.15;
           const a = 1.4 + 0.8 * Math.sin(S.phase), b = 1.4 - 0.8 * Math.sin(S.phase);
-          setArms(a, a + 0.5, b, b + 0.5, ease); S.brushT = 0;
+          setArms(a, a + 0.5, b, b + 0.5, ease); S.curseT = 0;
         } else if (moving) {
           S.phase += Math.abs(S.vx) * h * g.cycle; lean = g.lean;
           const a = g.arm * (1 + UP_ARM * Math.max(0, climb)) * Math.sin(S.phase);
-          setArms(a, a + g.bend, -a, -a + g.bend, ease); S.brushT = 0;
+          setArms(a, a + g.bend, -a, -a + g.bend, ease); S.curseT = 0;
         } else if (S.windup > 0) setArms(-0.7, -0.4, -0.8, -0.5, ease); // arms swing back
-        else if (S.brushT > 0) {
-          S.brushT -= h; setArms(0.5 + 0.3 * Math.sin(S.brushT * 16), 1.7, -0.05, 0.15, ease); // brushing the dust off
-        } else setArms(0.08, 0.25, -0.05, 0.15, ease);
+        else if (S.curseT > 0) { S.curseT -= h; lean += curse(CURSE_TIME - S.curseT, ease); }
+        else setArms(0.08, 0.25, -0.05, 0.15, ease);
         lean += climb * (climb > 0 ? UP_LEAN : DOWN_LEAN) * (moving ? 1 : STAND_LEAN);
         lean += landing * 0.8 + windup * 1.4 - S.brace * d.face * BRACE_LEAN;
         S.lean += (lean - S.lean) * ease;
         poseHard(d, env, S.lean, 1); // hips, torso and legs follow the animation exactly; head and arms stay soft
-        mus[I.HEAD] = MUS.head; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = MUS.arm;
+        mus[I.HEAD] = MUS.head; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = S.curseT > 0 ? CURSE_MUS : MUS.arm;
+        if (S.curseT > 0) throwHeadBack(env, d.face, CURSE_TIME - S.curseT);
         reachForRopes(d, env);
         // jump
         if (stuck) S.jumpBuffer = 0;
-        if (S.jumpBuffer > 0 && S.windup <= 0 && S.landT <= 0) { S.windup = WINDUP; S.jumpBuffer = 0; S.brushT = 0; }
+        if (S.jumpBuffer > 0 && S.windup <= 0 && S.landT <= 0) { S.windup = WINDUP; S.jumpBuffer = 0; S.curseT = 0; }
         if (S.windup > 0 && (S.windup -= h) <= 0) {
           sound(env, 'step', 0.9, S.rx, S.ry + 0.4); // pushing off
           S.windup = 0; S.jumped = true; // against a wall there is no way forward: straight up
