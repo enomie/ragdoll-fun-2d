@@ -14,7 +14,7 @@ One scale for everything: the screen always shows the same height in metres (`BR
 
 ## Testing
 
-There is one level (`levels.js`), the test ground: every situation the character has to cope with, each with a named spot. Keep it that way: a new ability or obstacle kind gets its place and spot there, and a test in `scripts/dev/levels.test.mjs`. To look at it in the browser use `?spot`, `?storeys`, `?zoom`, `?slow` or `BR.dev.film` (filmstrip of a deterministic run; options in `dev.js`). Coding agents: film a run instead of judging the tiny figure from a screenshot, and try pointer dragging before calling it untested.
+There is one level (`levels.js`), the test ground: every situation the character has to cope with, each with a named spot. The ragdoll starts at the left wall and the stations follow to the right, grouped by ability and rising in difficulty; coordinates in `levels.js` count from the left wall. Keep it that way: a new ability or obstacle kind gets its place and spot there, and a test in `scripts/dev/levels.test.mjs`. To look at it in the browser use `?spot`, `?storeys`, `?zoom`, `?slow` or `BR.dev.film` (filmstrip of a deterministic run; options in `dev.js`). Coding agents: film a run instead of judging the tiny figure from a screenshot, and try pointer dragging before calling it untested.
 
 ## Rules
 

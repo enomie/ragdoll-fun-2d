@@ -47,13 +47,19 @@ test('the slope leads up and off its end', () => {
 });
 
 test('the post stops the walk', () => {
-  const r = play('post', { left: true }, 2);
-  assert.ok(r.x > level.spots.post.x - 1.5, 'x ' + r.x.toFixed(2));
+  const r = play('post', { right: true }, 2);
+  assert.ok(r.x < level.spots.post.x + 1.5, 'x ' + r.x.toFixed(2));
 });
 
 test('the ledge leads over the edge and the spike cannot be stood on', () => {
   assert.ok(play('ledge', { right: true }, 2).modes.has('air'));
   assert.ok(play('spike', {}, 3).modes.has('limp'));
+});
+
+test('the start is at the left wall, and a small drop keeps one standing while a high one does not', () => {
+  assert.ok(level.start.x + level.w / 2 < 4);
+  assert.ok(!play('ledge', { right: true }, 1.5).modes.has('limp'));
+  assert.ok(play('fall5', { right: true }, 2.5).modes.has('limp'));
 });
 
 test('there is one level, much higher than the screen shows', () => {
@@ -88,9 +94,9 @@ test('every obstacle is built on the grid and at least one step thick', () => {
 });
 
 test('the steel beam end on stops the walk and can be stood on', () => {
-  const r = play('girder', { left: true }, 2);
-  assert.ok(r.x > -3, 'x ' + r.x.toFixed(2));
-  const d = new BR.Ragdoll(70, -3.5, floorY - 2 - SOLE), env = { polys: shapes, left: () => -100, right: () => 100, floor: () => floorY };
+  const r = play('girder', { right: true }, 2), beam = level.spots.girder.x + 1.5; // the left face of the beam
+  assert.ok(r.x < beam, 'x ' + r.x.toFixed(2));
+  const d = new BR.Ragdoll(70, beam + 0.5, floorY - 2 - SOLE), env = { polys: shapes, left: () => -level.w / 2, right: () => level.w / 2, floor: () => floorY };
   for (let s = 0; s < 0.6 / SUB; s++) d.step(SUB, env);
   assert.ok(d.y[I.ANKA] < floorY - 0.8 || d.y[I.HIPA] < floorY - 0.8, 'rests on the beam, hips ' + (floorY - d.y[I.HIPA]).toFixed(2));
 });

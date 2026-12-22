@@ -112,3 +112,4 @@ Arrow left / right walk, `Shift` runs, `Space` or Arrow up jumps (with a directi
 2. Skeleton, IK legs, clips for idle, walk, run, jump, landing — **done** (first version).
 3. Getup and brush-off — **done** (first version).
 4. Open: smoother getup from any lying pose, balance and stumbling, damage and splat with limbs tearing off, blood, touch controls.
+5. Open: catching ledges depends strongly on height and take-off place. Jumping while standing against a low edge goes straight up and lands in front of it again; some heights in between are only caught with a run-up; at others the catch is a matter of timing and can end limp. The height ladder of the test level shows it.

@@ -48,25 +48,25 @@ function stretched(d) {
   return worst;
 }
 
-for (const name of ['wall', 'girder']) {
+for (const [name, height] of [['girder', 1], ['wall', 2]]) {
   test(`jumping at the ${name} with Arrow Up held ends on top of it`, () => {
     const a = setup(level.spots[name]); a.run(0.1);
-    keys.left = true; a.run(1.2); // up to the face
+    keys.right = true; a.run(1.2); // up to the face
     jump(); let torn = 0;
     const up = a.run(5, () => { torn = Math.max(torn, stretched(a.d)); return a.modes.has('pullup') && BR.control.mode() === 'stand'; });
     assert.ok(up, [...a.modes].join(' '));
-    keys.left = keys.up = false; a.run(1);
+    keys.right = keys.up = false; a.run(1);
     assert.equal(BR.control.mode(), 'stand');
-    assert.ok(feet(a.d) > (name === 'wall' ? 1.9 : 0.9), 'feet at ' + feet(a.d).toFixed(2));
+    assert.ok(feet(a.d) > height - 0.1, 'feet at ' + feet(a.d).toFixed(2));
     assert.ok(torn < 0.06, 'a bone is off by ' + torn.toFixed(2));
   });
 }
 
 test('a jump catches the ledge, hangs there, Arrow Up pulls up', () => {
-  const a = setup(level.spots.wall); a.run(0.1); keys.left = true; a.run(1.2);
+  const a = setup(level.spots.wall); a.run(0.1); keys.right = true; a.run(1.2);
   BR.control.jump(); // Space: no key stays held
   assert.ok(a.run(2, () => BR.control.mode() === 'hang'), [...a.modes].join(' '));
-  keys.left = false; a.run(2);
+  keys.right = false; a.run(2);
   assert.equal(BR.control.mode(), 'hang');
   assert.ok(Math.abs(a.d.y[I.HNA] - (floorY - 2 - 0.06)) < 0.05, 'the hand is on the edge');
   jump(); a.run(0.2); keys.up = false; a.run(2);
@@ -74,15 +74,15 @@ test('a jump catches the ledge, hangs there, Arrow Up pulls up', () => {
 });
 
 test('Arrow Down lets go of the ledge', () => {
-  const a = setup(level.spots.wall); a.run(0.1); keys.left = true; a.run(1.2); BR.control.jump();
-  assert.ok(a.run(2, () => BR.control.mode() === 'hang')); keys.left = false;
+  const a = setup(level.spots.wall); a.run(0.1); keys.right = true; a.run(1.2); BR.control.jump();
+  assert.ok(a.run(2, () => BR.control.mode() === 'hang')); keys.right = false;
   keys.down = true; a.run(0.1); keys.down = false; a.run(3);
   assert.ok(feet(a.d) < 0.3, 'feet at ' + feet(a.d).toFixed(2));
 });
 
 test('climbing a rope up to the edge of the scaffold and over it', () => {
   const a = setup(level.spots.rope); a.run(0.1);
-  hangRope(a, -71.9, 7.6, 400);
+  hangRope(a, level.spots.rope.x - 0.65, 7.6, 400);
   keys.up = true;
   const up = a.run(20, () => a.modes.has('pullup') && BR.control.mode() === 'stand');
   keys.up = false; a.run(1);
@@ -103,12 +103,20 @@ for (const [name, K] of [['normal', 400], ['elastic', 4]]) {
   });
 }
 
+test('the height ladder: every block up to the highest catchable edge is climbed, the last is too high', () => {
+  for (const [name, height] of [['block3', 3], ['block375', 3.75], ['tooHigh', 4.5]]) {
+    const a = setup(level.spots[name]); a.run(0.1); keys.right = true; a.run(1.2); jump(); a.run(3);
+    keys.right = keys.up = false;
+    assert.equal(a.modes.has('pullup'), name !== 'tooHigh', name + ' ' + [...a.modes].join(' '));
+  }
+});
+
 test('walking off an edge does not catch it behind one\'s back', () => {
   const a = setup(level.spots.ledge); keys.right = true; a.run(3); keys.right = false;
   assert.ok(a.modes.has('air') && !a.modes.has('hang'), [...a.modes].join(' '));
 });
 
 test('the same climb twice gives the same result', () => {
-  const play = () => { const a = setup(level.spots.wall); a.run(0.1); keys.left = true; a.run(1.2); jump(); a.run(4); keys.left = keys.up = false; return Array.from(a.d.x).concat(Array.from(a.d.y)); };
+  const play = () => { const a = setup(level.spots.wall); a.run(0.1); keys.right = true; a.run(1.2); jump(); a.run(4); keys.right = keys.up = false; return Array.from(a.d.x).concat(Array.from(a.d.y)); };
   assert.deepEqual(play(), play());
 });

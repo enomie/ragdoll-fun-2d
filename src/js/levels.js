@@ -1,7 +1,7 @@
 /* Ragdoll Fun — level data. Metres; x from the level centre, y from the top (+y down).
  * Every level is equally high (BR.LEVEL_H) and as wide as it likes; the screen shows BR.VIEW_H of that height, the camera scrolls both ways.
  * Upwards: ground, a high-rise, clouds, space, and the ceiling plate that bounces one off (BR.CEILING thick). Sky and facades: scenery.js.
- * The data below is written in heights above the ground (box, poly, at). Every corner lies on the grid (BR.GRID, from x = 0 and the ground),
+ * The data below is written in metres from the left wall and heights above the ground (box, poly, at). Every corner lies on the grid (BR.GRID, from x = 0 and the ground),
  * so nothing is thinner than one grid step. A steel beam is seen from the side (beam) or from its end (girder, an I).
  * start = where the ragdoll stands (feet), boxes = platforms { x0, y0, x1, y1 }, polys = any other polygon { x: [], y: [] },
  * facades = house fronts behind everything { x0, x1, storeys }, nothing collides with them.
@@ -20,10 +20,14 @@
   const SKY = 70;   // m from the ground up to the ceiling plate
   BR.LEVEL_H = SKY + BR.CEILING + BR.FLOOR;
   const GROUND = BR.LEVEL_H - BR.FLOOR; // y of the floor
+  const WIDTH = 508, LEFT = -WIDTH / 2; // m; LEFT: x of the left wall, where the stations are counted from
 
-  const box = (x0, x1, h0, h1, mat) => ({ x0, y0: GROUND - h1, x1, y1: GROUND - h0, mat });
-  const poly = (x, heights, mat) => ({ x, y: heights.map((h) => GROUND - h), mat });
-  const at = (x, height) => ({ x, y: GROUND - height });
+  const box = (x0, x1, h0, h1, mat) => ({ x0: LEFT + x0, y0: GROUND - h1, x1: LEFT + x1, y1: GROUND - h0, mat });
+  const poly = (x, heights, mat) => ({ x: x.map((v) => LEFT + v), y: heights.map((h) => GROUND - h), mat });
+  const at = (x, height) => ({ x: LEFT + x, y: GROUND - height });
+  const block = (x, height, width) => box(x, x + width, 0, height); // a concrete block standing on the floor
+  const facade = (x0, x1, storeys) => ({ x0: LEFT + x0, x1: LEFT + x1, storeys });
+  const bed = (x0, x1, heap) => ({ x0: LEFT + x0, x1: LEFT + x1, y: GROUND, heap: heap.map(([x, h]) => [LEFT + x, h]) });
   const slab = (x0, x1, top, mat) => box(x0, x1, top - BR.GRID, top, mat); // a floor or balcony, named by its upper side
   const beam = (x0, x1, height) => Object.assign(box(x0, x1, height, height + BR.BEAM, 'metal'), { beam: true }); // a steel beam from the side
   /** A steel beam seen from its end: an I of one section, its lower left corner at (x, height). */
@@ -49,79 +53,90 @@
   }
 
   const balconyHolders = []; // house() collects the girders of its glass balconies here (polys, not boxes)
-  const houses = [...house(8, 18, 10, balconyHolders), ...house(26, 33, 4, balconyHolders)];
+  const houses = [...house(400, 410, 10, balconyHolders), ...house(418, 425, 4, balconyHolders)];
 
-  // The one level, the test ground: every situation the character has to cope with has a place and a spot next to it.
-  // From left to right: sand yard, materials yard (construction site), the town with the high-rise, the obstacle course. Above: sky and space.
+  // The one level, the test ground: every situation the character has to cope with has a station and a spot next to it.
+  // Start at the left wall, the stations follow to the right, from walking to the rope: floors, slopes, height ladder, falls, loose ground,
+  // rope, glass, town, sky and space.
   BR.levels = [
     {
-      w: 200, h: BR.LEVEL_H, floor: 'earth', start: at(0, 0),
-      facades: [{ x0: 8, x1: 18, storeys: 10 }, { x0: 26, x1: 33, storeys: 4 }],
-      // left end: a heap of sand and a container with a hopper above it (click its flap)
-      sand: [{ x0: -100, x1: -94.25, y: GROUND, heap: [[-100, 0.25], [-97, 1.75], [-94.5, 0]] }, { x0: -94, x1: -90, y: GROUND, heap: [[-94, 0.75], [-90, 0.75]] }],
-      hoppers: [{ x: -92, y: GROUND - 5, bed: 1, amount: 4 }],
+      w: WIDTH, h: BR.LEVEL_H, floor: 'earth', start: at(2, 0),
+      facades: [facade(400, 410, 10), facade(418, 425, 4)],
+      // a heap of sand and a container with a hopper above it (click its flap)
+      sand: [bed(256, 261.75, [[256, 0.25], [259, 1.75], [261.5, 0]]), bed(262, 266, [[262, 0.75], [266, 0.75]])],
+      hoppers: [{ x: LEFT + 264, y: GROUND - 5, bed: 1, amount: 4 }],
       boxes: [
-        // materials yard
-        slab(-91, -83, 9.5),
-        box(-94.25, -94, 0, 1.25, 'metal'), box(-90, -89.75, 0, 1.25, 'metal'), // walls of the sand container
-        slab(-80, -72, 6.5, 'metal'), slab(-70, -64, 10, 'metal'), // scaffold
-        box(-62, -48, 5, 5.5), // floor slab of the building shell
-        pane(-46, -40, 8.5),
-        pane(-83, -80, 4.5),
-        beam(-36, -22, 11), // crane beam
-        box(-76, -75.5, 0, 1.5, 'metal'), // post
-        // patches to walk over
-        box(-86, -80, 0, 0.25), box(-72, -66, 0, 0.25, 'metal'), box(-65, -59, 0, 0.25, 'glass'),
-        box(-44, -37, 0, 0.25, 'mud'), box(-35, -26, 0, 0.25, 'ice'),
-        box(-21, -16, 0, 2), // concrete block at the end of the ice ramp
-        box(-11, -8, 0, 1, 'mud'), // deep mud hole: only the rope gets one out
-        box(-8, -6, 0, 1, 'earth'), // its far bank
+        // floors: patches to walk over
+        box(12, 18, 0, 0.25), box(22, 28, 0, 0.25, 'metal'), box(32, 38, 0, 0.25, 'glass'), box(44, 51, 0, 0.25, 'mud'), box(55, 64, 0, 0.25, 'ice'),
+        // slopes: stairs
+        box(70, 70.75, 0, 0.25), box(70.75, 71.5, 0, 0.5),
+        // height ladder (starts with the girder, see polys): the post, then blocks up to one that is too high
+        box(119, 119.5, 0, 1.5), block(126, 2, 3), block(135, 2.5, 3), block(144, 3, 3), block(153, 3.75, 3), block(162, 4.5, 3),
+        // falls: walk off to the right
+        block(172, 2, 4), block(184, 3, 4), block(196, 5, 4),
+        // loose ground: the block at the end of the ice ramp, the deep mud hole (only the rope gets one out), the sand container
+        block(233, 2, 5),
+        box(247, 250, 0, 1, 'mud'), box(250, 252, 0, 1, 'earth'),
+        box(261.75, 262, 0, 1.25, 'metal'), box(266, 266.25, 0, 1.25, 'metal'),
+        // rope: scaffold to climb onto, a floor slab the rope bends around, a crane beam, a mud pit to swing across
+        slab(272, 280, 6.5, 'metal'), slab(282, 288, 10, 'metal'),
+        box(294, 308, 5, 5.5), beam(312, 326, 11),
+        box(351, 359, 0, 1, 'mud'), box(359, 361, 0, 1, 'earth'),
+        // glass
+        pane(366, 369, 4.5), pane(372, 378, 8.5),
         // town
         ...houses,
-        beam(18, 26, 17), // between the two houses
-        // obstacle course
-        box(42, 51, 9.75, 10.25), box(57, 65, 6, 6.5), box(71, 80, 8.25, 8.75),
-        box(47, 47.5, 0, 1.5), // post: a narrow obstacle to drape over
-        box(60, 60.75, 0, 0.25), box(60.75, 61.5, 0, 0.5), // stairs
+        beam(410, 418, 17), // between the two houses
         // up in the sky and in space
-        slab(20, 32, 37, 'metal'), slab(-14, -6, 45, 'metal'), slab(-42, -34, 52, 'metal'), slab(36, 44, 58, 'metal'), slab(-2, 8, 68, 'metal'),
+        slab(440, 452, 37, 'metal'), slab(456, 464, 45, 'metal'), slab(468, 476, 52, 'metal'), slab(480, 488, 58, 'metal'), slab(492, 502, 68, 'metal'),
       ],
       polys: [
-        ...holders(-46, -40, 8.5), ...holders(-83, -80, 4.5), ...balconyHolders,
-        poly([-56, -52, -50.5, -46], [0, 1.75, 1.75, 0], 'earth'), // heap of excavated earth
-        poly([-26, -21, -21], [0, 2, 0], 'ice'), // ice ramp
-        poly([-14, -12, -11, -11], [0, 1, 1, 0], 'earth'), // the near bank of the hole
-        girder(-4, 0), girder(-3, 7), // steel beams end on: one to climb onto, one in the air for the rope
-        poly([61.5, 62.25, 65.25, 61.5], [0.75, 0.75, 0, 0]), // top stair and a gentle way down
-        poly([53, 59, 59], [0, 0, 3.25]), // slope
-        poly([66, 71, 68.5], [0, 0, 4]), // spike: too steep to stand on
-        poly([73, 79, 79, 76], [0, 0, 2.75, 2.75]), // steep ramp with a plateau
+        poly([71.5, 72.25, 75.25, 71.5], [0.75, 0.75, 0, 0]), // top stair and a gentle way down
+        poly([79, 85, 85], [0, 0, 3.25]), // slope
+        poly([90, 96, 96, 93], [0, 0, 2.75, 2.75]), // steep ramp with a plateau
+        poly([101, 106, 103.5], [0, 0, 4]), // spike: too steep to stand on
+        girder(112, 0), // a steel beam end on: the lowest step of the ladder
+        poly([212, 216, 217.5, 222], [0, 1.75, 1.75, 0], 'earth'), // heap of excavated earth
+        poly([228, 233, 233], [0, 2, 0], 'ice'), // ice ramp
+        poly([244, 246, 247, 247], [0, 1, 1, 0], 'earth'), // the near bank of the hole
+        girder(332, 7), girder(340, 7), // two anchors for two ropes
+        poly([348, 350, 351, 351], [0, 1, 1, 0], 'earth'), girder(354.5, 9), // the near bank of the pit and the anchor above it
+        ...holders(366, 369, 4.5), ...holders(372, 378, 8.5), ...balconyHolders,
       ],
       spots: {
-        sand: at(-98.5, 0.8), // on the heap
-        container: at(-92, 0.6), // in the sand under the hopper
-        concrete: at(-87.5, 0), // right: onto each patch from the earth next to it
-        metal: at(-73.5, 0),
-        glass: at(-65.5, 0),
-        earth: at(-57, 0),
-        mud: at(-45, 0),
-        drop: at(-43, 13.4), // falls onto the glass platform and breaks it
-        ice: at(-35.5, 0),
-        hole: at(-11.5, 1), // right: off the bank into the deep mud
-        tower: at(3, 0), // at the foot of the high-rise
-        roof: at(13, 30.5),
-        girder: at(-1.5, 0), // left: against the steel beam
-        sky: at(26, 37),
-        space: at(-38, 52),
-        ceiling: at(3, 68), // jump: the plate throws one back
-        stairs: at(59.5, 0), // right: up the stairs and down the gentle side
-        slope: at(52, 0), // right: up the slope and off its end
-        ramp: at(72.25, 0), // right: up the steep ramp onto the plateau
-        post: at(49, 0), // left: against the post
-        wall: at(-15.25, 0), // left and jump: catch the edge of the concrete block and pull up
-        rope: at(-71.25, 0.25), // hang a rope above the scaffold's edge and climb up (Arrow Up)
-        ledge: at(63.5, 6.5), // right: off the edge
-        spike: at(69.25, 6.5), // falls onto the flank of the spike
+        concrete: at(10.5, 0), // right: onto each patch from the earth next to it
+        metal: at(20.5, 0),
+        glass: at(30.5, 0),
+        earth: at(40, 0),
+        mud: at(43, 0),
+        ice: at(54.5, 0),
+        stairs: at(69.5, 0), // right: up the stairs and down the gentle side
+        slope: at(78, 0), // right: up the slope and off its end
+        ramp: at(89.25, 0), // right: up the steep ramp onto the plateau
+        spike: at(104.25, 6.5), // falls onto the flank of the spike
+        girder: at(110.5, 0), // right: against the steel beam
+        post: at(117.5, 0), // right: against the post
+        wall: at(124.5, 0), // right and jump: catch the edge of the block and pull up
+        block25: at(133.75, 0),
+        block3: at(142.75, 0),
+        block375: at(151.75, 0), // the highest edge a jump catches
+        tooHigh: at(160.75, 0),
+        ledge: at(174, 2), // right: off the edge, onto the feet
+        fall3: at(186, 3),
+        fall5: at(198, 5), // right: off the edge, goes limp
+        hole: at(246.5, 1), // right: off the bank into the deep mud
+        sand: at(257.5, 0.8), // on the heap
+        container: at(264, 0.6), // in the sand under the hopper
+        rope: at(280.75, 0), // hang a rope above the scaffold's edge and climb up (Arrow Up)
+        wrap: at(291, 0), // a rope over the floor slab bends around its corners
+        twoRopes: at(336.5, 0),
+        swing: at(349.5, 1), // swing across the pit
+        drop: at(375, 13.4), // falls onto the glass platform and breaks it
+        tower: at(395, 0), // at the foot of the high-rise
+        roof: at(405, 30.5),
+        sky: at(446, 37),
+        space: at(472, 52),
+        ceiling: at(497, 68), // jump: the plate throws one back
       },
     },
   ];

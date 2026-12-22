@@ -39,7 +39,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 ## Level and building parts
 
-- For now one level only; width is unlimited, so everything to test is built into it, with named test spots — **done** (`levels.js`). Magnified view, slow motion and a filmstrip for developers — **done** (`dev.js`).
+- For now one level only; width is unlimited, so everything to test is built into it, with named test spots — **done** (`levels.js`). The stations are ordered from left to right by ability and rise in difficulty — **done**. Magnified view, slow motion and a filmstrip for developers — **done** (`dev.js`).
 - One measure for all parts: a grid that divides well, nothing solid or drawn on static things thinner than one step, so shapes never get too small — **done** for level data (`BR.GRID`); for drawn ink shapes — **open**. Naturally free shapes (ragdoll, rope, clouds, stars, sliding sand) are exempt.
 - Parts are flat fills: no outlines, light strips or reflections — **done**.
 - Steel beams: seen from the end an I (flanges wider than the web), seen from the side a long beam with the web shaded — **done** (`girder`, `beam` in `levels.js`).
@@ -53,7 +53,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 Built in this order, each step playable on its own: materials and test level, physics of the materials, audio, breaking glass, sand.
 
 - Every obstacle and the floor of a level have one material: concrete, metal, glass, earth, mud or ice (one per obstacle, not per face), each with its own look — **done** (`src/js/materials.js`, `mat` and `floor` in `levels.js`).
-- A construction site as the testing place for the materials, part of the one level — **done** (first version, no machines) (`levels.js`).
+- A testing place for the materials, part of the one level — **done** (stations of the test level; a construction site with machines — **open**) (`levels.js`).
 - Friction and bounce per material for the lying ragdoll — **done** (`materials.js`, `physics.js`).
 - Ice is slapstick: very slippery, the ragdoll can slip and fall as soon as it sets off — **done** (holding a direction too long from standstill, running or turning round throws the feet out; a short tap only glides; speed carried onto the ice is kept).
 - Mud: shallow puddles that slow walking and weaken the jump, and single deep holes that hold the ragdoll until the rope pulls it out — **done** (while stuck, attached ropes winch in).
@@ -67,7 +67,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
 - `R` / Reset, `C` / attach a rope, `X` / `Z` / cut the right or left rope — **done**.
-- The ragdoll starts standing on the ground at the foot of the high-rise, rope detached — **done**.
+- The ragdoll starts standing on the ground at the left wall of the level, rope detached — **done**.
 - On a rope Arrow up / down climbs, on a ledge Arrow up pulls up and Arrow down lets go — **done**.
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
