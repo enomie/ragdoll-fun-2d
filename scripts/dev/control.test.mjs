@@ -6,6 +6,7 @@ import '../../src/js/palette.js';
 import '../../src/js/polygon.js';
 import '../../src/js/physics.js';
 import '../../src/js/skeleton.js';
+import '../../src/js/ledge.js';
 import '../../src/js/control.js';
 const BR = globalThis.BR, { SUB, I } = BR.PHYS, keys = BR.control.keys;
 
@@ -112,7 +113,8 @@ function worstJoint(d) {
   for (const s of ['A', 'B']) {
     for (const [rel, lim] of [
       [seg(I['HIP' + s], I['KN' + s]) - torso, L.hip], [seg(I['KN' + s], I['ANK' + s]) - seg(I['HIP' + s], I['KN' + s]), L.knee],
-      [seg(I['SH' + s], I['EL' + s]) - torso, L.shoulder], [seg(I['EL' + s], I['HN' + s]) - seg(I['SH' + s], I['EL' + s]), L.elbow],
+      // no shoulder: it has no limit
+      [seg(I['EL' + s], I['HN' + s]) - seg(I['SH' + s], I['EL' + s]), L.elbow],
     ]) {
       const mid = (lim[0] + lim[1]) / 2, t = 2 * Math.PI;
       let r = rel - mid; r -= t * Math.floor(r / t + 0.5);

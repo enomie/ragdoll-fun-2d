@@ -16,7 +16,8 @@ npm run backup # copy key files into .backups/
 ## Controls
 
 - Mouse / touch: drag any body part and throw it.
-- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let a rope carry its weight and it goes limp (an attached rope that only tugs changes nothing); once it lies still it gets up and brushes itself off.
+- Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let a rope lift it or pull harder than its feet can hold and it goes limp (below that it braces against the rope; an attached rope that only tugs changes nothing); once it lies still it gets up and brushes itself off.
+- Climbing: with a rope leading up, Arrow up climbs it and Arrow down lets it out (`Space` still jumps). Jumping or falling past an edge the hands catch it: Arrow up or `Space` pulls up, Arrow down lets go; with Arrow up held through the jump it goes straight up and over. `?spot=wall` and `?spot=rope` show it.
 - Ground: on ice, holding a direction from standstill, running or turning round throws you on your back; tap to glide. Mud slows; in a deep mud hole attach a rope and it winches you out.
 - Glass breaks when something falls or is thrown onto it hard enough; `R` makes it whole again. `?spot=drop` shows it.
 - Sand (left end of the level): click the flap under the hopper to pour. Feet sink in; under enough sand you are buried until a rope pulls you out. `?spot=container` starts under the hopper.
@@ -41,7 +42,8 @@ The level is the test ground; its test spots are listed in `src/js/levels.js`. `
 - `src/js/rope.js` — rope vs. obstacles: the rope bends around the corners of any polygon (boxes are four-corner polygons) and unwraps again.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
-- `src/js/control.js` — character control: key input and the stand / air / limp / getup state machine.
+- `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up).
+- `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
 - `src/js/scenery.js` — sky by height, clouds, stars, house fronts, walls and ceiling plate.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
 - `src/js/materials.js` — the materials of obstacles and floors, one entry per material. The level has a construction site for trying them.

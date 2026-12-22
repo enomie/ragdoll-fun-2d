@@ -118,6 +118,8 @@
         slope: at(52, 0), // right: up the slope and off its end
         ramp: at(72.25, 0), // right: up the steep ramp onto the plateau
         post: at(49, 0), // left: against the post
+        wall: at(-15.25, 0), // left and jump: catch the edge of the concrete block and pull up
+        rope: at(-71.25, 0.25), // hang a rope above the scaffold's edge and climb up (Arrow Up)
         ledge: at(63.5, 6.5), // right: off the edge
         spike: at(69.25, 6.5), // falls onto the flank of the spike
       },

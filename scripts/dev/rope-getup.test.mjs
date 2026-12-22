@@ -7,6 +7,7 @@ import '../../src/js/polygon.js';
 import '../../src/js/physics.js';
 import '../../src/js/rope.js';
 import '../../src/js/skeleton.js';
+import '../../src/js/ledge.js';
 import '../../src/js/control.js';
 const BR = globalThis.BR, { SUB, I, SOLE, N, G } = BR.PHYS;
 const MASS = 70, K = 4 * MASS * G, FLOOR = 15;

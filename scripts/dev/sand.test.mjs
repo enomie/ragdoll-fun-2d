@@ -8,6 +8,7 @@ import '../../src/js/materials.js';
 import '../../src/js/physics.js';
 import '../../src/js/levels.js';
 import '../../src/js/skeleton.js';
+import '../../src/js/ledge.js';
 import '../../src/js/control.js';
 import '../../src/js/sound-bank.js';
 import '../../src/js/sand.js';

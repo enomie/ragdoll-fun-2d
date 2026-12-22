@@ -1,12 +1,14 @@
-/* Ragdoll Fun — character control: an active ragdoll. Keyboard: arrow keys walk, Shift runs, Space / Arrow Up jumps.
+/* Ragdoll Fun — character control: an active ragdoll. Keyboard: arrow keys walk, Shift runs, Space / Arrow Up jumps; on a rope Arrow Up / Down
+ * climbs and lets out, on a ledge Arrow Up / Space pulls up and Arrow Down lets go.
  * A state machine decides how much of the body the character controls: stand and getup = hips, torso, legs and feet follow an animation (root
  * motion, foot steps, foot and leg IK), head and arms stay soft on muscles (env.mus, env.tx, env.ty from skeleton.js);
- * air = posture muscles only; limp = no control at all = a plain ragdoll. update() runs before every physics sub-step,
+ * air = posture muscles only; limp = no control at all = a plain ragdoll; climb = the rope gets shorter, muscles only shape the posture;
+ * hang and pull-up on a ledge are animation again (ledge.js). update() runs before every physics sub-step,
  * only reads the key state and the physics state, and allocates nothing, so the simulation stays deterministic. */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
-  const { I, N, RADIUS, FOOT, SOLE, FEET } = BR.PHYS, SK = BR.skel;
+  const { I, N, RADIUS, FOOT, SOLE, FEET } = BR.PHYS, SK = BR.skel, LG = BR.ledge;
 
   // movement
   const WALK = 1.8, RUN = 4.5;          // m/s body speed
@@ -38,7 +40,13 @@
   const STEEP = 1;                      // rise per run of a surface too steep to stand on (45 degrees): the body slides instead
   const DROP = 0.35;                    // m, the biggest step down; further below there is no ground for a foot
   const LAND_TILT = 0.7;                // rad, most the torso may lean for a landing on the feet
-  const ROPE_CARRIES = 0.95, ROPE_EASED = 0.85; // rope pull as a share of the body weight: from the first on the rope carries the body (limp), below the second one can get up
+  const ROPE_CARRIES = 0.95; // rope pull as a share of the body weight: from here on a rope carries a body that has no footing (air, stuck)
+  // bracing against a rope (standing, getup). Shares of the body weight: how much of it a rope may take off the feet, and how much it may pull
+  // sideways per weight left on them on a surface of full grip; getting up asks for a reserve (BRACE_GETUP), so the figure does not flip to and fro
+  const BRACE_UP = 0.9, BRACE_GRIP = 1.7, BRACE_GETUP = 0.9;
+  // the brace: below BRACE_MIN of sideways pull none; most lean (rad), lean per rad of the physical angle (cartoon), m the foot on the anchor
+  // side goes out, leg lengths into the knees
+  const BRACE_MIN = 0.1, BRACE_LEAN = 0.55, BRACE_GAIN = 1.8, BRACE_FOOT = 0.55, BRACE_DIP = 0.14, BRACE_RATE = 5, BRACE_SLOW = 0.3; // BRACE_SLOW: least share of the walk speed away from the anchor
   const ACCEL = 14;                     // m/s^2, how fast the walk speed changes
   const SUB_H = BR.PHYS.SUB, G_ACC = BR.PHYS.G;
   // slippery and soft ground (env.surfaceAt, env.wadeAt; materials.js)
@@ -55,25 +63,34 @@
   const FOOT_PROBE = 0.45; // m above the feet: an obstacle this high is a wall for a swinging foot, not a step
   const OFF_WALL_SPEED = 2; // m/s, fastest the posed body gives way to a wall
   const pushed = { x: 0, y: 0, nx: 0, ny: 0 };
+  // climbing a rope: m/s of rope taken in (in strokes) and let out, rad/s of the strokes; how far above the hips the rope must lead away
+  const CLIMB_UP = 0.9, CLIMB_DOWN = 1.6, STROKE = 9, OVERHEAD = 0.3, OVERSWING = 1, CLIMB_END = 0.12; // CLIMB_END: m of rope left below the anchor or pivot
+  const CLIMB_STRETCH = 0.25; // share of its length a rope may be stretched before climbing stops taking it in (two ropes against each other)
+  // ledges (ledge.js): m from the shoulder within which a hand gets hold, from which the arms reach out; m/s of falling up to which one can hold on
+  const GRIP_REACH = 0.72, SEE_REACH = 1.4, GRIP_FALL = 9, GRIP_RISE = 2.5; // GRIP_RISE: m/s upwards from which on one flies past
+  const REGRAB = 0.45, HANG_WAIT = 0.15, PULL_TIME = 1.1, PULL_BLEND = 0.15, SWING_LEN = 0.9, SWING_DAMP = 2.5, SWING_MOST = 0.7; // s, s, s, m, 1/s, rad
 
-  const keys = { left: false, right: false, run: false };
+  const keys = { left: false, right: false, run: false, up: false, down: false };
   const newSwing = () => ({ on: false, u: 0, sx: 0, by: 0, tx: 0, T: 0.3, lift: 0.1 });
   const newFoot = () => ({ pitch: 0, roll: 0, roll0: 0, bend: 0 });
   const sole = { pitch: 0, ground: false }; // result of footOn
-  const S = { fresh: false, slip: 0, stuck: false, buried: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0] };
+  const S = { fresh: false, slip: 0, stuck: false, buried: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, brushT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0], brace: 0,
+    lx: 0, ly: 0, ls: 1, lsx: 0, theta: 0, omega: 0, holdT: 0, pullU: 0, pullT: 0, regrab: 0, upUsed: false, stroke: 0, handX: 0, handY: 0 };
 
   function setKey(e, down) {
     const k = e.key;
     if (k === 'ArrowLeft') keys.left = down;
     else if (k === 'ArrowRight') keys.right = down;
     else if (k === 'Shift') keys.run = down;
-    else if ((k === ' ' || k === 'ArrowUp') && down && !e.repeat) BR.control.jump();
+    else if (k === 'ArrowDown') keys.down = down;
+    else if (k === 'ArrowUp') { keys.up = down; if (down && !e.repeat) BR.control.jump(); }
+    else if (k === ' ' && down && !e.repeat) BR.control.jump();
     else return;
     if (k !== 'Shift') e.preventDefault(); // no page scroll, no button activation by Space
   }
   root.addEventListener('keydown', function (e) { setKey(e, true); });
   root.addEventListener('keyup', function (e) { setKey(e, false); });
-  root.addEventListener('blur', function () { keys.left = keys.right = keys.run = false; });
+  root.addEventListener('blur', function () { keys.left = keys.right = keys.run = keys.up = keys.down = false; });
 
   /** Does the circle (x, y, r) overlap an obstacle? */
   function solid(env, x, y, r) {
@@ -189,13 +206,29 @@
     const e = 0.15, g = env.groundAt(x, y), a = g - env.groundAt(x - e, y), b = env.groundAt(x + e, y) - g;
     return a * b > 0 && Math.abs(a - b) < 0.03 && Math.abs(a + b) < 2 * e * STEEP ? (a + b) / (2 * e) : 0;
   }
-  /** An arm on a taut rope follows the rope, not the pose: muscles pulling it away would stretch the rope and throw the body down again. */
-  function yieldToRopes(d, env) {
-    const ropes = env.ropes;
+  /** An arm on a rope that the posed hand would stretch reaches straight for the last pivot instead: posing it elsewhere would pull the rope and
+   *  throw the body down again, and a straight arm towards the anchor never stretches the rope more than it has to. Judged by the posed hand, not
+   *  the real one: the reaching arm slackens the rope, and the pose would take over again at once. */
+  function reachForRopes(d, env) {
+    const ropes = env.ropes, tx = env.tx, ty = env.ty;
     for (let r = 0; ropes && r < ropes.length; r++) {
-      const rope = ropes[r], hand = rope.hold;
-      if (rope.on && rope.pre + Math.hypot(d.x[hand] - rope.ax, d.y[hand] - rope.ay) > rope.L) env.mus[hand] = env.mus[hand - 1] = 0;
+      const rope = ropes[r], hand = rope.hold, elbow = hand - 1, shoulder = hand === I.HNA ? I.SHA : I.SHB;
+      if (!rope.on || rope.pre + Math.hypot(tx[hand] - rope.ax, ty[hand] - rope.ay) <= rope.L) continue;
+      const dx = rope.ax - tx[shoulder], dy = rope.ay - ty[shoulder], l = Math.hypot(dx, dy) || 1e-6, ux = dx / l, uy = dy / l;
+      tx[elbow] = tx[shoulder] + ux * SK.UPPER_ARM; ty[elbow] = ty[shoulder] + uy * SK.UPPER_ARM;
+      tx[hand] = tx[elbow] + ux * SK.FOREARM; ty[hand] = ty[elbow] + uy * SK.FOREARM;
     }
+  }
+  /** Can the feet on the ground at x hold against the ropes? Not if they take the weight off them, nor if they pull sideways harder than
+   *  the loaded feet grip. reserve < 1 asks for that much room to spare. */
+  function holds(d, env, x, y, reserve) {
+    const grip = env.surfaceAt ? env.surfaceAt(x, env.groundAt(x, y) - 0.5).grip : PLAIN.grip;
+    return d.pullUp < BRACE_UP * reserve && Math.abs(d.pullX) <= BRACE_GRIP * grip * (1 - d.pullUp) * reserve;
+  }
+  /** How far to lean against the sideways pull: -1 .. 1, the sign is the side the rope pulls to. */
+  function braceFor(d) {
+    const side = Math.abs(d.pullX) - BRACE_MIN;
+    return side > 0 ? Math.sign(d.pullX) * Math.min(1, Math.atan2(side, Math.max(0, 1 - d.pullUp)) * BRACE_GAIN / BRACE_LEAN) : 0;
   }
   /** Jump (wanted): legs tucked and arms forward on the way up, legs reaching for the ground on the way down. Fall: arms up and searching. */
   function airPose(d, env) {
@@ -258,6 +291,127 @@
     S.lean = tilt(d, hx, hy) * d.face;
   }
 
+  /** Does a rope lead up from here, so that it can be climbed? */
+  function overhead(env, hipY, above) {
+    const ropes = env.ropes;
+    for (let r = 0; ropes && r < ropes.length; r++) if (ropes[r].on && ropes[r].ay < hipY - above) return true;
+    return false;
+  }
+  /** Take in (dir 1) or let out (-1) every rope that leads up. */
+  function winchRopes(d, env, h, dir, hipY) {
+    const ropes = env.ropes;
+    for (let r = 0; r < ropes.length; r++) {
+      const rope = ropes[r];
+      if (!rope.on || rope.ay >= hipY - OVERHEAD) continue;
+      const stretch = rope.pre + Math.hypot(d.x[rope.hold] - rope.ax, d.y[rope.hold] - rope.ay) - rope.L;
+      if (dir > 0 && stretch > 0.15 + CLIMB_STRETCH * rope.L) continue;
+      const rate = dir > 0 ? CLIMB_UP * (1 - 0.8 * Math.cos(2 * S.stroke)) : -CLIMB_DOWN;
+      const L = Math.max(rope.pre + CLIMB_END, Math.min(Math.max(rope.full, rope.L), rope.L - rate * h));
+      BR.setRopeLength(rope, L, d.mass);
+    }
+  }
+  /** Climbing: a free hand reaches up the rope in turn, the legs pull up and push. */
+  function climbPose(d, env, hx, hy) {
+    const lean = tilt(d, hx, hy) * d.face, wave = Math.sin(S.stroke), ropes = env.ropes;
+    setArms(2.6, 2.9, 2.4, 2.8);
+    AIR[0] = 0.8 + 0.5 * wave; AIR[1] = -1.5 - 0.3 * wave; AIR[2] = 0.8 - 0.5 * wave; AIR[3] = -1.5 + 0.3 * wave;
+    SK.upper(env, d.face, hx, hy, lean, S.arms);
+    SK.legs(env, d.face, lean, AIR);
+    const mus = env.mus;
+    env.musFree = true;
+    mus[I.HEAD] = mus[I.KNA] = mus[I.KNB] = MUS.jump;
+    for (let n = 0; n < 2; n++) for (let e = 0; e < 4; e++) mus[FEET[n][e]] = MUS.jump;
+    for (let k = 0; k < ropes.length; k++) {
+      const rope = ropes[k], other = ropes[1 - k];
+      if (!rope.on || (other && other.on)) continue; // both hands hold a rope: they follow their ropes
+      const hand = rope.hold, free = hand === I.HNA ? 1 : 0, dx = rope.ax - d.x[hand], dy = rope.ay - d.y[hand], l = Math.hypot(dx, dy) || 1e-6;
+      const up = Math.min(l, 0.18 + 0.14 * wave);
+      LG.arm(env, free, d.x[hand] + (dx / l) * up, d.y[hand] + (dy / l) * up, d.face);
+      mus[free ? I.ELB : I.ELA] = mus[free ? I.HNB : I.HNA] = MUS.arm;
+    }
+  }
+
+  /** Place the whole body on its targets (hang, pull-up). */
+  function snapAll(d, env) {
+    for (let i = 0; i < N; i++) {
+      d.ox[i] = S.px[i]; d.oy[i] = S.py[i]; d.x[i] = env.tx[i]; d.y[i] = env.ty[i]; S.px[i] = d.x[i]; S.py[i] = d.y[i];
+    }
+  }
+  /** While the hands hold a ledge, a rope on them gives way. */
+  function payOut(d, env) {
+    const ropes = env.ropes;
+    for (let r = 0; ropes && r < ropes.length; r++) {
+      const rope = ropes[r], L = rope.pre + Math.hypot(d.x[rope.hold] - rope.ax, d.y[rope.hold] - rope.ay);
+      if (rope.on && L > rope.L) BR.setRopeLength(rope, L, d.mass);
+    }
+    d.pull = d.pullX = d.pullUp = 0;
+  }
+  /** Over the edge from the pose the body has now, towards standing at sx. */
+  function startPull(d, env, sx) {
+    S.mode = 'pullup'; S.pullU = LG.from(env.groundAt(S.lx - S.ls * 0.3, S.ly + 0.5) - S.ly); S.pullT = 0; S.lsx = sx; S.jumpBuffer = 0;
+    for (let i = 0; i < N; i++) { S.g0.x[i] = d.x[i]; S.g0.y[i] = d.y[i]; }
+  }
+  /** Get hold of a ledge: hang on it, or swing a leg over right away (sx: where to) where the ground is too near to hang. */
+  function grab(d, env, ledge, sx) {
+    const s = ledge.s;
+    S.lx = ledge.x; S.ly = ledge.y; S.ls = s; d.face = s;
+    let vx = 0; for (let i = 0; i < N; i++) vx += (d.x[i] - d.ox[i]) * BR.PHYS.MASS_FRAC[i];
+    S.omega = Math.max(-4, Math.min(4, (-s * vx) / SUB_H / SWING_LEN)); // the travel speed becomes a swing
+    S.theta = 0; S.holdT = 0; S.restT = S.airT = S.windup = S.landT = S.jumpBuffer = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false;
+    for (let i = 0; i < N; i++) { S.px[i] = S.g0.x[i] = d.x[i]; S.py[i] = S.g0.y[i] = d.y[i]; }
+    S.mode = 'hang';
+    if (sx !== undefined) startPull(d, env, sx);
+    sound(env, 'step', 0.7, ledge.x + s * 0.1, ledge.y);
+  }
+  /** A ledge within reach of the shoulders while flying or climbing: get hold of it. Over the ground one only does so wanting to get up (Arrow Up). */
+  function tryGrab(d, env, s) {
+    const shx = (d.x[I.SHA] + d.x[I.SHB]) * 0.5, shy = (d.y[I.SHA] + d.y[I.SHB]) * 0.5;
+    const ledge = LG.find(env, shx, shy, s, GRIP_REACH);
+    if (!ledge || ledge.y > shy + 0.3 || (ledge.x - shx) * s < -0.15) return false; // too low, or one is already over it
+    const low = env.groundAt(ledge.x - s * 0.3, ledge.y + 0.5) - ledge.y < LG.HANG_HEIGHT;
+    const sx = low && keys.up ? LG.standX(env, ledge.x, ledge.y, s) : NaN;
+    if (low && Number.isNaN(sx)) return false;
+    grab(d, env, ledge, low ? sx : undefined);
+    return true;
+  }
+  function letGo(d) {
+    for (let i = 0; i < N; i++) { d.ox[i] = d.x[i] + S.ls * 0.5 * SUB_H; d.oy[i] = d.y[i]; } // a little away from the edge
+    S.mode = 'air'; S.airT = S.fallV = 0; S.jumped = false; S.regrab = REGRAB; S.jumpBuffer = 0;
+  }
+  /** Hanging and pulling up: the body is animation, the grip is the ledge. */
+  function onLedge(d, env, h) {
+    const s = S.ls;
+    if (!LG.is(env, S.lx, S.ly, s)) { letGo(d); return; } // broken away
+    env.placed = true;
+    if (S.mode === 'hang') {
+      S.holdT += h;
+      // a damped pendulum below the hands; the surface below the edge stops the swing towards it
+      S.omega += (-(G_ACC / SWING_LEN) * Math.sin(S.theta) - SWING_DAMP * S.omega) * h;
+      S.theta = Math.min(SWING_MOST, S.theta + S.omega * h);
+      const under = Math.min(0, S.theta);
+      if (under < 0 && solid(env, S.lx - s * (0.17 + SWING_LEN * Math.sin(under)), S.ly + SWING_LEN, 0.1)) { S.theta = 0; S.omega = Math.max(0, -S.omega * 0.3); }
+      else S.theta = Math.max(-SWING_MOST, S.theta);
+      LG.hang(env, S.lx, S.ly, s, S.theta);
+      if (S.holdT < HANG_WAIT) LG.blend(env, S.g0.x, S.g0.y, smooth(S.holdT / HANG_WAIT)); // no jump into the pose: the hands travel to the edge
+      snapAll(d, env); payOut(d, env);
+      if (keys.down) { letGo(d); return; }
+      if ((keys.up || S.jumpBuffer > 0) && S.holdT >= HANG_WAIT) {
+        const sx = LG.standX(env, S.lx, S.ly, s);
+        if (!Number.isNaN(sx)) startPull(d, env, sx);
+      }
+      return;
+    }
+    S.pullU = Math.min(1, S.pullU + h / PULL_TIME); S.pullT += h;
+    LG.pull(env, S.lx, S.ly, s, S.lsx, S.pullU);
+    if (S.pullT < PULL_BLEND) LG.blend(env, S.g0.x, S.g0.y, smooth(S.pullT / PULL_BLEND));
+    snapAll(d, env); payOut(d, env);
+    if (S.pullU >= 1) {
+      S.jumpBuffer = 0; S.upUsed = keys.up; // the held key does not start the next thing
+      enterStand(d, env, (d.x[I.HIPA] + d.x[I.HIPB]) * 0.5, (d.y[I.HIPA] + d.y[I.HIPB]) * 0.5);
+      sound(env, 'step', 0.5, S.rx, S.ly);
+    }
+  }
+
   BR.control = {
     keys,
     mode: function () { return S.mode; },
@@ -271,7 +425,7 @@
     setHold: function (on) { S.hold = on; },
     /** Start over: standing on whatever the feet touch. */
     reset: function (d, env) {
-      S.restT = S.getT = S.brushT = S.airT = S.landT = S.windup = S.phase = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = false;
+      S.restT = S.getT = S.brushT = S.airT = S.landT = S.windup = S.phase = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = S.upUsed = false; S.regrab = S.stroke = S.phase = 0; S.arms.fill(0); S.brace = 0;
       enterStand(d, env, (d.x[I.HIPA] + d.x[I.HIPB]) * 0.5, (d.y[I.HIPA] + d.y[I.HIPB]) * 0.5);
     },
 
@@ -280,7 +434,10 @@
       const x = d.x, y = d.y, mus = env.mus;
       S.jumpBuffer = Math.max(0, S.jumpBuffer - h);
       S.landT = Math.max(0, S.landT - h);
-      env.posed = S.mode === 'stand' || S.mode === 'getup'; // the animation places the body: its moves break no glass
+      env.posed = S.mode === 'stand' || S.mode === 'getup' || S.mode === 'hang' || S.mode === 'pullup'; // the animation places the body: its moves break no glass
+      S.regrab = Math.max(0, S.regrab - h);
+      env.placed = false; // set by onLedge
+      if (!keys.up) S.upUsed = false;
       mus.fill(0); env.musFree = false; env.musBrake = S.mode === 'stand' || S.mode === 'getup' ? MUS_BRAKE : 0;
 
       let vy = 0; for (let i = 0; i < N; i++) vy += (y[i] - d.oy[i]) * BR.PHYS.MASS_FRAC[i];
@@ -293,25 +450,50 @@
         if (S.buried || (depth > STUCK_DEPTH && hy > ground - depth - 0.1)) S.stuck = true; else if (S.stuck && !env.wet(d)) S.stuck = false;
         if (S.buried) this.knock();
       }
+      const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      // --- ledges: holding on is stronger than a rope or a bump; only the pointer pulls one off
+      if (S.mode === 'hang' || S.mode === 'pullup') {
+        if (!S.hold) { onLedge(d, env, h); return; }
+        S.mode = 'limp'; S.restT = 0; S.regrab = REGRAB;
+      }
+      // --- climbing a rope: Arrow Up takes it in, Arrow Down lets it out. From the ground only Up, which then is no jump
+      const wants = !S.hold && ((keys.up && !S.upUsed) || (keys.down && S.mode !== 'stand'))
+        && overhead(env, hy, S.mode === 'climb' ? -OVERSWING : OVERHEAD); // swinging high while climbing does not end it
+      if (wants && S.mode !== 'climb') { S.mode = 'climb'; S.jumpBuffer = 0; S.windup = S.airT = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false; }
+      if (S.mode === 'climb') {
+        if (wants) {
+          const up = keys.up ? 1 : -1;
+          S.jumpBuffer = 0;
+          S.stroke += STROKE * h;
+          winchRopes(d, env, h, up, hy);
+          if (up > 0 && S.regrab <= 0 && (tryGrab(d, env, d.face) || tryGrab(d, env, -d.face))) return;
+          climbPose(d, env, hx, hy);
+          return;
+        }
+        S.mode = 'limp'; S.restT = 0;
+      }
       // --- the muscles let go
-      if (S.mode !== 'limp' && (d.pull > ROPE_CARRIES || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode === 'air' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
+      // a rope throws one over when the feet cannot hold against it; without footing (air, stuck) when it carries the body
+      const torn = (S.mode === 'stand' || S.mode === 'getup') && !S.stuck ? !holds(d, env, hx, hy, 1) : d.pull > ROPE_CARRIES;
+      if (S.mode !== 'limp' && (torn || S.hold || (S.mode !== 'getup' && d.impactBody > BODY_HIT) || (S.mode === 'air' && d.impactFoot > 0 && S.vy > FALL_SPEED) || (S.mode === 'air' && d.impactWall > WALL_HIT) || S.airT > AIR_LIMP)) {
         S.mode = 'limp'; S.restT = 0; S.airT = 0; S.windup = 0; S.jumped = false; S.swing[0].on = S.swing[1].on = false;
       }
       if (S.mode === 'limp') {
         // lying still on a surface for a while -> get up
         if (d.contactAge < 0.4 && d.comSpeed(h) < REST_SPEED) S.restT += h; else S.restT = 0;
-        if (S.restT > REST_TIME && !S.buried && !(d.pull > ROPE_EASED) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy)) startGetup(d, env, hx, hy);
+        if (S.restT > REST_TIME && !S.buried && (S.stuck ? d.pull < ROPE_CARRIES * BRACE_GETUP : holds(d, env, hx, hy, BRACE_GETUP)) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy)) startGetup(d, env, hx, hy);
         return;
       }
 
-      const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), run = keys.run ? 1 : 0, g = GAIT[run], vel = run ? RUN : WALK;
+      const run = keys.run ? 1 : 0, g = GAIT[run], vel = run ? RUN : WALK;
       let lean = 0, u = 1;
 
       if (S.mode === 'getup') {
         // animation from the lying pose: the torso turns up around the hips, the feet come under the hips, the hips rise
         S.getT += h / GETUP_TIME; u = Math.min(1, S.getT);
         const q = smooth(u / 0.7), r = smooth((u - 0.3) / 0.7), G = S.g0, f = d.face;
-        lean = G.phi * (1 - q); // G.phi already counts from the facing
+        S.brace += (braceFor(d) - S.brace) * Math.min(1, h * BRACE_RATE);
+        lean = G.phi * (1 - q) - S.brace * f * BRACE_LEAN * q; // G.phi already counts from the facing
         S.rx = G.hx; S.ry = G.hy + (G.standY - G.hy) * r - 0.2 * Math.sin(Math.PI * r);
         for (let k = 0; k < 2; k++) {
           const e = smooth(u / 0.8), tx = G.hx + f * (k ? -0.06 : 0.06), ty = Math.min(env.groundAt(tx, G.fy[k]), env.groundAt(G.hx, G.hy) + DROP) - SOLE; // no reaching down past an edge
@@ -321,13 +503,15 @@
         setArms(0.9 * (1 - u) + 0.08 * u, 1.4 * (1 - u) + 0.5 * u, 0.6 * (1 - u) - 0.05 * u, 1.1 * (1 - u) + 0.4 * u);
         poseHard(d, env, lean, smooth(u / GETUP_BLEND)); // no jump from the lying pose: that would fling the body
         mus[I.HEAD] = MUS.head * u; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = MUS.arm;
-        yieldToRopes(d, env);
+        reachForRopes(d, env);
         if (S.getT >= 1) { enterStand(d, env, S.rx, S.ry); S.brushT = BRUSH_TIME; }
         return;
       } else if (S.mode === 'air') {
         // pure physics, no muscles; a foot touching down under an upright torso -> stand, else it tumbles
         S.airT += h;
         S.fallV = Math.max(S.fallV, S.vy); // the speed before the touchdown: the legs have already slowed the body when it is noticed
+        // hands on a ledge one looks at (or steers towards)
+        if (!keys.down && S.regrab <= 0 && S.vy > -GRIP_RISE && S.vy < GRIP_FALL && (tryGrab(d, env, d.face) || (dir !== 0 && dir !== d.face && tryGrab(d, env, dir)))) return;
         // (only with ground under the hips: a foot left behind on a ledge does not carry a body that is past the edge)
         if (d.onGround && d.groundAge === 0 && S.airT > 0.1 && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy + 0.5)) {
           if (Math.abs(tilt(d, hx, hy)) > LAND_TILT) { S.mode = 'limp'; S.restT = 0; return; }
@@ -340,7 +524,11 @@
 
       if (S.mode === 'stand') {
         S.airT = 0;
-        if (dir !== 0 && d.face !== dir) { d.flip(S.rx); S.P[0].x = 2 * S.rx - S.P[0].x; S.P[1].x = 2 * S.rx - S.P[1].x; S.swing[0].on = S.swing[1].on = false; }
+        S.brace += ((S.stuck ? 0 : braceFor(d)) - S.brace) * Math.min(1, h * BRACE_RATE);
+        const pulled = Math.abs(S.brace), to = Math.sign(S.brace);
+        // standing around, one turns towards the pull
+        const turn = dir !== 0 ? dir : pulled > 0.25 && S.windup <= 0 ? to : d.face;
+        if (d.face !== turn) { d.flip(S.rx); S.P[0].x = 2 * S.rx - S.P[0].x; S.P[1].x = 2 * S.rx - S.P[1].x; S.swing[0].on = S.swing[1].on = false; }
         // root motion: the hips glide at the walk speed
         // how far into the knees: a landing holds deep first and then rises, a jump dips before the take-off
         const landing = S.landT > 0 ? S.landDip * smooth((S.landDur - S.landT) / 0.09) * smooth(S.landT / (0.75 * S.landDur)) : 0; // down quickly, up gently
@@ -348,7 +536,8 @@
         const groundY = env.groundAt(S.rx, S.ry + 0.4), wade = env.wadeAt ? env.wadeAt(S.rx, groundY) : DRY;
         const depth = wade.depth, speed = wade.speed, jumpShare = wade.jump, stuck = depth > STUCK_DEPTH;
         const grip = depth > 0 || !env.surfaceAt ? PLAIN.grip : env.surfaceAt(S.rx, S.ry + 0.4).grip, slippy = grip < SLIPPY;
-        const want = stuck ? 0 : dir * vel * speed * (1 - Math.min(1, landing * 2)); // a hard landing stops the walk for a moment
+        const drag = dir !== 0 && dir === -to ? Math.max(BRACE_SLOW, 1 - pulled) : 1; // away from the anchor the rope holds back
+        const want = stuck ? 0 : dir * vel * speed * drag * (1 - Math.min(1, landing * 2)); // a hard landing stops the walk for a moment
         S.vx += Math.max(-ACCEL * grip * h, Math.min(ACCEL * grip * h, want - S.vx));
         if (grip < 1) { const k = slopeAt(env, S.rx, S.ry + 0.4); S.vx += G_ACC * (k / Math.sqrt(1 + k * k)) * (1 - grip) * h; }
         // pushing on slippery ground wears the balance down until the feet fly off
@@ -375,11 +564,13 @@
             }
           } else {
             // standing: bring a stray foot back under the hips
-            const e0 = P[0].x - (S.rx + d.face * 0.06), e1 = P[1].x - (S.rx - d.face * 0.06), k = Math.abs(e0) > Math.abs(e1) ? 0 : 1;
-            if (Math.abs(k ? e1 : e0) > 0.2) startSwing(sw[k], S.foot[k], P[k].x, P[k].y, S.rx + d.face * (k ? -0.06 : 0.06), 0.3, 0.06);
+            // braced, the foot on the side of the pull is set out towards it
+            const out = to * pulled * BRACE_FOOT, t0 = S.rx + d.face * 0.06 + (to === d.face ? out : 0), t1 = S.rx - d.face * 0.06 + (to === -d.face ? out : 0);
+            const e0 = P[0].x - t0, e1 = P[1].x - t1, k = Math.abs(e0) > Math.abs(e1) ? 0 : 1;
+            if (Math.abs(k ? e1 : e0) > (pulled > 0.25 ? 0.12 : 0.2)) startSwing(sw[k], S.foot[k], P[k].x, P[k].y, k ? t1 : t0, 0.3, 0.06);
           }
         }
-        let tyHip = -1e9; const reach = (LEG_STAND - Math.max(landing, windup)) * BR.PHYS.LEG;
+        let tyHip = -1e9; const reach = (LEG_STAND - Math.max(landing, windup, BRACE_DIP * pulled)) * BR.PHYS.LEG;
         for (let k = 0; k < 2; k++) {
           const f = sw[k], foot = S.foot[k];
           let carries = false, roll = 0, bend = 0, pitch = 0; // a swinging foot or one over a drop carries no weight
@@ -427,11 +618,11 @@
         else if (S.brushT > 0) {
           S.brushT -= h; setArms(0.5 + 0.3 * Math.sin(S.brushT * 16), 1.7, -0.05, 0.15, ease); // brushing the dust off
         } else setArms(0.08, 0.25, -0.05, 0.15, ease);
-        lean += landing * 0.8 + windup * 1.4;
+        lean += landing * 0.8 + windup * 1.4 - S.brace * d.face * BRACE_LEAN;
         S.lean += (lean - S.lean) * ease;
         poseHard(d, env, S.lean, 1); // hips, torso and legs follow the animation exactly; head and arms stay soft
         mus[I.HEAD] = MUS.head; mus[I.ELA] = mus[I.HNA] = mus[I.ELB] = mus[I.HNB] = MUS.arm;
-        yieldToRopes(d, env);
+        reachForRopes(d, env);
         // jump
         if (stuck) S.jumpBuffer = 0;
         if (S.jumpBuffer > 0 && S.windup <= 0 && S.landT <= 0) { S.windup = WINDUP; S.jumpBuffer = 0; S.brushT = 0; }
@@ -447,7 +638,15 @@
       }
 
       // --- air: the muscles only shape the posture against the torso (physics keeps flight path and spin, env.musFree)
-      if (S.mode === 'air') airPose(d, env);
+      if (S.mode === 'air') {
+        airPose(d, env);
+        const shx = (x[I.SHA] + x[I.SHB]) * 0.5, shy = (y[I.SHA] + y[I.SHB]) * 0.5;
+        const ledge = !keys.down && S.regrab <= 0 && LG.find(env, shx, shy, d.face, SEE_REACH);
+        if (ledge && ledge.y < shy + 0.3 && (ledge.x - shx) * d.face > -0.15) { // the hands reach for the edge
+          for (let k = 0; k < 2; k++) LG.arm(env, k, ledge.x, ledge.y - 0.06, d.face);
+          env.mus[I.ELA] = env.mus[I.HNA] = env.mus[I.ELB] = env.mus[I.HNB] = MUS.arm;
+        }
+      }
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

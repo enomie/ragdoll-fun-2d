@@ -18,6 +18,12 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | shoe | how a foot is drawn | boot |
 | foot IK | ankle height and sole pitch from the ground under the foot | - |
 | pitch / roll | angle of a sole (toes up positive) / the extra turn around heel or ball while stepping | tilt |
+| brace | standing against the sideways pull of a rope: leaning away, a foot set towards the anchor | resist, counter-lean |
+| rope arm | the arm whose hand a rope hangs on; standing and getting up it reaches for the anchor (`reachForRopes`) | grip arm |
+| ledge | a corner of an obstacle with a surface to one side and a drop to the other: one can hang on it (`ledge.js`) | edge grip, corner |
+| climb | taking a rope in (and letting it out) with the hands on it, Arrow Up / Down | reel in (that is the slack rope) |
+| hang | holding a ledge with both hands, feet free | dangle, cling |
+| pull-up | from hanging over the edge into the stand | mantle, vault |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
 | aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
 | obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Platforms (`boxes` per level, `BR.polygon.box`) and any other polygon (`polys`) together are `env.polys` in the game, also used by the rope |
@@ -59,8 +65,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | girder | a steel beam seen from its end: an I-shaped obstacle (`girder` in `levels.js`) | I-beam, profile |
 | facade | a house front drawn behind everything, nothing collides with it (`facades`) | backdrop |
 | scenery | what is only drawn behind and around the level: sky, clouds, stars, facades, walls (`BR.scenery`) | background |
-| platform | static box the ragdoll can stand on (`boxes` per level) | ledge, block |
-| stand / air / limp / getup | the character states in `control.js`; limp = no muscles, a plain ragdoll | mode, phase |
+| platform | static box the ragdoll can stand on (`boxes` per level) | block |
+| stand / air / limp / getup / climb / hang / pull-up | the character states in `control.js` (`pullup` in code); limp = no muscles, a plain ragdoll | mode, phase |
 | muscle | per-particle pull towards a target pose (`env.mus`) | spring, motor |
 | root | the hip centre the animation is built around | pelvis, origin |
 | step | one swing of a foot to a new planted position | stride |

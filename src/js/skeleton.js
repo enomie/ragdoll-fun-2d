@@ -14,7 +14,7 @@
   const HIPS = [I.HIPA, I.HIPB], KNEES = [I.KNA, I.KNB], ANKLES = [I.ANKA, I.ANKB];
 
   BR.skel = {
-    THIGH, SHIN,
+    THIGH, SHIN, UPPER_ARM, FOREARM,
     makeTargets: function () { return { tx: new Float64Array(N), ty: new Float64Array(N) }; },
 
     /** Torso, head and arms around the hip centre (hx, hy). f = facing (1 right, -1 left); lean = forward tilt of the torso (rad);

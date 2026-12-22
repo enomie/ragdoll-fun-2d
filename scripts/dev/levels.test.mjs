@@ -8,6 +8,7 @@ import '../../src/js/materials.js';
 import '../../src/js/physics.js';
 import '../../src/js/levels.js';
 import '../../src/js/skeleton.js';
+import '../../src/js/ledge.js';
 import '../../src/js/control.js';
 const BR = globalThis.BR, { SUB, I, SOLE, N } = BR.PHYS, keys = BR.control.keys;
 const level = BR.levels[0], shapes = BR.shapesOf(level), floorY = level.h - BR.FLOOR;

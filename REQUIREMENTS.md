@@ -6,6 +6,11 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 - Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop. Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN
 - The ragdoll swings on a rope that hangs on its hand — **done** (hand turned to the screen, `rope.hold`).
+- The arm on a rope stays stretched towards the anchor: free shoulder, the arm reaches for the rope while standing and getting up — **done** (`reachForRopes` in `control.js`).
+- The ragdoll braces against a rope: standing and getting up depend on the direction of the pull and the grip of the ground, not on its force alone; it leans away from the anchor — **done** (`holds` in `control.js`); fine-tuning by playing — **open**.
+- Climbing up a rope and letting oneself down (Tarzan), Arrow up / down — **done** (state `climb` in `control.js`).
+- Catching the edge of a wall or platform when jumping at it or barely reaching it while falling, hanging, pulling up — **done** (`src/js/ledge.js`; test spots `wall` and `rope`). Climbing a wall means catching an edge; smooth faces cannot be climbed.
+- Climbing and ledges by touch — **open** (with the touch controls).
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
 - Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns red) — **done**.
@@ -63,6 +68,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
 - `R` / Reset, `C` / attach a rope, `X` / `Z` / cut the right or left rope — **done**.
 - The ragdoll starts standing on the ground at the foot of the high-rise, rope detached — **done**.
+- On a rope Arrow up / down climbs, on a ledge Arrow up pulls up and Arrow down lets go — **done**.
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.

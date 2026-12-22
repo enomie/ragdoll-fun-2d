@@ -7,7 +7,7 @@
   const { SUB, I } = BR.PHYS;
 
   /** film options:
-   *  spot, level: where to start; left, right, run: keys held all the time; jumpAt: s; throwAt: [s, vx, vy] (m/s, +y down);
+   *  spot, level: where to start; left, right, run, up, down: keys held all the time; jumpAt: s; throwAt: [s, vx, vy] (m/s, +y down);
    *  from: s of the first picture, every: s between pictures, frames, cols; metres: height shown by each picture.
    *  Returns what the ragdoll was doing in each picture: { t, mode, x, y } (hip). */
   function film(o) {
@@ -25,7 +25,7 @@
     cell.width = Math.round(w * dpr); cell.height = Math.round(h * dpr);
     sheet.style.cssText = 'position:fixed;left:0;top:0;width:' + w * cols + 'px;height:' + h * rows + 'px;z-index:9';
     const sc = sheet.getContext('2d'), cc = cell.getContext('2d'), seen = [];
-    keys.left = !!o.left; keys.right = !!o.right; keys.run = !!o.run;
+    keys.left = !!o.left; keys.right = !!o.right; keys.run = !!o.run; keys.up = !!o.up; keys.down = !!o.down;
     let t = 0, jumped = false, thrown = false;
     for (let n = 0; n < frames; n++) {
       while (t < from + n * every) {
@@ -40,7 +40,7 @@
       sc.drawImage(cell, (n % cols) * cell.width, Math.floor(n / cols) * cell.height);
       seen.push({ t: +t.toFixed(2), mode: BR.control.mode(), x: +((d.x[I.HIPA] + d.x[I.HIPB]) / 2).toFixed(2), y: +((d.y[I.HIPA] + d.y[I.HIPB]) / 2).toFixed(2) });
     }
-    keys.left = keys.right = keys.run = false;
+    keys.left = keys.right = keys.run = keys.up = keys.down = false;
     sc.setTransform(dpr, 0, 0, dpr, 0, 0); sc.font = '14px system-ui'; sc.fillStyle = BR.PAL.g4; sc.strokeStyle = BR.PAL.g7; sc.lineWidth = 1;
     for (let n = 0; n < frames; n++) {
       const x = (n % cols) * w, y = Math.floor(n / cols) * h;

@@ -1,0 +1,114 @@
+// Climbing a rope, hanging on a ledge and pulling oneself up, at the spots of the level; run with npm test.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import './stub-listeners.mjs';
+import '../../src/js/palette.js';
+import '../../src/js/polygon.js';
+import '../../src/js/materials.js';
+import '../../src/js/physics.js';
+import '../../src/js/levels.js';
+import '../../src/js/rope.js';
+import '../../src/js/skeleton.js';
+import '../../src/js/ledge.js';
+import '../../src/js/control.js';
+const BR = globalThis.BR, { SUB, I, SOLE, N, G } = BR.PHYS, keys = BR.control.keys;
+const level = BR.levels[0], shapes = BR.shapesOf(level), floorY = level.h - BR.FLOOR, MASS = 70;
+
+function setup(at) {
+  const d = new BR.Ragdoll(MASS, at.x, at.y - SOLE), t = BR.skel.makeTargets();
+  const env = { polys: shapes, ropes: [], ceiling: BR.CEILING, left: () => -level.w / 2, right: () => level.w / 2, floor: () => floorY, tx: t.tx, ty: t.ty, mus: new Float64Array(N), groundAt: (x, y) => BR.groundUnder(shapes, floorY, x, y) };
+  keys.left = keys.right = keys.run = keys.up = keys.down = false;
+  BR.control.reset(d, env);
+  const modes = new Set();
+  const run = (seconds, until) => {
+    for (let s = 0; s < seconds / SUB; s++) {
+      for (const rope of env.ropes) BR.rope.wrap(rope, d, shapes);
+      BR.reelIn(env.ropes, d, MASS, SUB, false); BR.control.update(d, env, SUB); d.step(SUB, env); modes.add(BR.control.mode());
+      if (until && until()) return true;
+    }
+    return false;
+  };
+  return { d, env, run, modes };
+}
+/** A rope from hand A to a point given in heights above the floor. */
+function hangRope(a, x, height, K) {
+  const y = floorY - height, L = Math.hypot(x - a.d.x[I.HNA], y - a.d.y[I.HNA]);
+  assert.equal(BR.rope.blocked(shapes, a.d.x[I.HNA], a.d.y[I.HNA], x, y), false, 'the rope can be attached');
+  a.env.ropes.push(BR.makeRope(x, y, L, K * MASS * G, MASS, I.HNA));
+}
+const jump = () => { keys.up = true; BR.control.jump(); };
+const feet = (d) => floorY - Math.max(d.y[I.ANKA], d.y[I.ANKB]) - SOLE; // height of the soles above the floor
+/** The longest bone against its length: the animation must never tear a limb. */
+function stretched(d) {
+  let worst = 0;
+  for (const [a, b] of [['SHA', 'ELA'], ['ELA', 'HNA'], ['SHB', 'ELB'], ['ELB', 'HNB'], ['HIPA', 'KNA'], ['KNA', 'ANKA'], ['HIPB', 'KNB'], ['KNB', 'ANKB'], ['SHA', 'HIPA']]) {
+    const rest = Math.hypot(BR.PHYS.REST[I[a]][0] - BR.PHYS.REST[I[b]][0], BR.PHYS.REST[I[a]][1] - BR.PHYS.REST[I[b]][1]);
+    worst = Math.max(worst, Math.abs(Math.hypot(d.x[I[a]] - d.x[I[b]], d.y[I[a]] - d.y[I[b]]) - rest));
+  }
+  return worst;
+}
+
+for (const name of ['wall', 'girder']) {
+  test(`jumping at the ${name} with Arrow Up held ends on top of it`, () => {
+    const a = setup(level.spots[name]); a.run(0.1);
+    keys.left = true; a.run(1.2); // up to the face
+    jump(); let torn = 0;
+    const up = a.run(5, () => { torn = Math.max(torn, stretched(a.d)); return a.modes.has('pullup') && BR.control.mode() === 'stand'; });
+    assert.ok(up, [...a.modes].join(' '));
+    keys.left = keys.up = false; a.run(1);
+    assert.equal(BR.control.mode(), 'stand');
+    assert.ok(feet(a.d) > (name === 'wall' ? 1.9 : 0.9), 'feet at ' + feet(a.d).toFixed(2));
+    assert.ok(torn < 0.06, 'a bone is off by ' + torn.toFixed(2));
+  });
+}
+
+test('a jump catches the ledge, hangs there, Arrow Up pulls up', () => {
+  const a = setup(level.spots.wall); a.run(0.1); keys.left = true; a.run(1.2);
+  BR.control.jump(); // Space: no key stays held
+  assert.ok(a.run(2, () => BR.control.mode() === 'hang'), [...a.modes].join(' '));
+  keys.left = false; a.run(2);
+  assert.equal(BR.control.mode(), 'hang');
+  assert.ok(Math.abs(a.d.y[I.HNA] - (floorY - 2 - 0.06)) < 0.05, 'the hand is on the edge');
+  jump(); a.run(0.2); keys.up = false; a.run(2);
+  assert.equal(BR.control.mode(), 'stand'); assert.ok(feet(a.d) > 1.9);
+});
+
+test('Arrow Down lets go of the ledge', () => {
+  const a = setup(level.spots.wall); a.run(0.1); keys.left = true; a.run(1.2); BR.control.jump();
+  assert.ok(a.run(2, () => BR.control.mode() === 'hang')); keys.left = false;
+  keys.down = true; a.run(0.1); keys.down = false; a.run(3);
+  assert.ok(feet(a.d) < 0.3, 'feet at ' + feet(a.d).toFixed(2));
+});
+
+test('climbing a rope up to the edge of the scaffold and over it', () => {
+  const a = setup(level.spots.rope); a.run(0.1);
+  hangRope(a, -71.9, 7.6, 400);
+  keys.up = true;
+  const up = a.run(20, () => a.modes.has('pullup') && BR.control.mode() === 'stand');
+  keys.up = false; a.run(1);
+  assert.ok(up, [...a.modes].join(' ') + ' feet at ' + feet(a.d).toFixed(2));
+  assert.ok(feet(a.d) > 6.4, 'feet at ' + feet(a.d).toFixed(2));
+});
+
+for (const [name, K] of [['normal', 400], ['elastic', 4]]) {
+  test(`climbing a free ${name} rope goes up, Arrow Down goes down again`, () => {
+    const a = setup(level.spots.tower); a.run(0.1);
+    hangRope(a, level.spots.tower.x, 9, K);
+    keys.up = true; a.run(12); keys.up = false;
+    const high = feet(a.d);
+    assert.ok(high > 5.5, 'climbed to ' + high.toFixed(2));
+    a.run(3); assert.ok(feet(a.d) > high - 1.5, 'stays up: ' + feet(a.d).toFixed(2));
+    keys.down = true; a.run(8); keys.down = false; a.run(1);
+    assert.ok(feet(a.d) < 1, 'let down to ' + feet(a.d).toFixed(2));
+  });
+}
+
+test('walking off an edge does not catch it behind one\'s back', () => {
+  const a = setup(level.spots.ledge); keys.right = true; a.run(3); keys.right = false;
+  assert.ok(a.modes.has('air') && !a.modes.has('hang'), [...a.modes].join(' '));
+});
+
+test('the same climb twice gives the same result', () => {
+  const play = () => { const a = setup(level.spots.wall); a.run(0.1); keys.left = true; a.run(1.2); jump(); a.run(4); keys.left = keys.up = false; return Array.from(a.d.x).concat(Array.from(a.d.y)); };
+  assert.deepEqual(play(), play());
+});

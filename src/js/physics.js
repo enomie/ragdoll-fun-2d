@@ -69,8 +69,9 @@
 
   // Joint limits: the angle of a limb segment against its parent segment (rad, positive = forward; 0 = straight on).
   // The parent of an upper arm and a thigh is the torso, pointing from the shoulders to the hips.
-  // A knee only folds backwards, an elbow only forwards; hip and shoulder are [back, forward / up].
-  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], shoulder: [-1.2, 3.5], elbow: [0, 2.6], ankle: [0.3, 2.4], toe: [0.05, 1.3] };
+  // A knee only folds backwards, an elbow only forwards; the hip is [back, forward / up]. The shoulder has no limit: a real arm gets up behind the
+  // body by turning out to the side, which in the side view is the full circle (a stop there folds the elbow of an arm on a rope).
+  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], elbow: [0, 2.6], ankle: [0.3, 2.4], toe: [0.05, 1.3] };
   // The ankle limit is the angle of ankle -> ball against the shin, the toe limit that of ball -> toe against ankle -> ball.
   const JOINT_STIFF = 0.2;   // fraction of the excess corrected per iteration
   const JOINT_STEP = 0.003;  // rad, most a joint is turned back per iteration: a badly bent joint returns smoothly instead of snapping
@@ -117,8 +118,6 @@
       joint(d, ankle, ball, x[ankle] - x[knee], y[ankle] - y[knee], LIMIT.ankle);
       joint(d, ball, toe, x[ball] - x[ankle], y[ball] - y[ankle], LIMIT.toe);
     }
-    joint(d, I.SHA, I.ELA, tx, ty, LIMIT.shoulder);
-    joint(d, I.SHB, I.ELB, tx, ty, LIMIT.shoulder);
     joint(d, I.ELA, I.HNA, x[I.ELA] - x[I.SHA], y[I.ELA] - y[I.SHA], LIMIT.elbow);
     joint(d, I.ELB, I.HNB, x[I.ELB] - x[I.SHB], y[I.ELB] - y[I.SHB], LIMIT.elbow);
     if (d.turned) d.spinBack(d.before); // a joint has no motor against the world: the whole body keeps its spin
@@ -144,6 +143,7 @@
       this.groundAge = 0; // seconds since a foot last touched a surface
       this.stretch = 0; // m, how far the most stretched rope is stretched
       this.pull = 0; // hardest pull of a rope, as a share of the body weight
+      this.pullX = 0; this.pullUp = 0; // all ropes together with their direction, same measure: towards +x, and upwards
       const py = feetY - REST[I.ANKA][1];
       for (let i = 0; i < N; i++) {
         this.x[i] = this.ox[i] = cx + REST[i][0];
@@ -286,7 +286,7 @@
       }
       // --- ropes (Hooke springs, only pull), each on one hand particle: the rope force acts on a 3 kg hand, so the body is carried through the arm constraints
       this.stretch = 0;
-      let pull = 0; // hardest pull of this step
+      let pull = 0, pullX = 0, pullUp = 0; // hardest pull of this step, and the sum of all as a vector
       const ropes = env.ropes;
       for (let r = 0; ropes && r < ropes.length; r++) {
         const rope = ropes[r];
@@ -304,6 +304,7 @@
           ax[A] -= (ux * F) / m[A]; ay[A] -= (uy * F) / m[A];
           if (st > this.stretch) this.stretch = st;
           if (F > pull * this.mass * G) pull = F / (this.mass * G);
+          pullX -= (ux * F) / (this.mass * G); pullUp += (uy * F) / (this.mass * G);
         }
       }
       // --- soft volumes (env.soft, mud): a particle inside loses speed, so the body sinks slowly and is hard to move
@@ -314,7 +315,8 @@
           ox[i] += (x[i] - ox[i]) * soft[k].drag; oy[i] += (y[i] - oy[i]) * soft[k].drag;
         }
       }
-      this.pull += (pull - this.pull) * Math.min(1, h * PULL_RATE); // a jolt on the light hand is not the body being carried
+      const follow = Math.min(1, h * PULL_RATE); // a jolt on the light hand is not the body being carried
+      this.pull += (pull - this.pull) * follow; this.pullX += (pullX - this.pullX) * follow; this.pullUp += (pullUp - this.pullUp) * follow;
       // --- integrate
       for (let i = 0; i < N; i++) {
         const nx = x[i] + (x[i] - ox[i]) * DAMP + ax[i] * h2;
@@ -369,7 +371,9 @@
       const ceiling = env.ceiling || 0; // y of the underside of the plate at the top
       let ceilingHit = false, rising = 0; // rising: vertical speed of the whole body per step, before any contact
       for (let i = 0; i < N; i++) rising += (y[i] - oy[i]) * MASS_FRAC[i];
-      for (let it = 0; it < ITER; it++) {
+      // env.placed: the animation sets every particle and may put it where physics would not (hang and pull-up, over an edge): no solving then
+      const iterations = env.placed ? 0 : ITER;
+      for (let it = 0; it < iterations; it++) {
         for (let k = 0; k < C.length; k++) {
           const c = C[k];
           const a = c.a, b = c.b;
@@ -505,9 +509,13 @@
       if (!rope.on) continue;
       const slack = rope.L - rope.pre - Math.hypot(doll.x[rope.hold] - rope.ax, doll.y[rope.hold] - rope.ay);
       if (slack <= 0 && !(winch && -slack < 0.3 + 0.3 * rope.L)) continue;
-      const L = Math.max(REEL_MIN, rope.L - (slack > 0 ? Math.min(slack, REEL_SPEED * h) : WINCH_SPEED * h));
-      rope.L = L; rope.k = rope.K / L; rope.c = 2 * 0.05 * Math.sqrt(rope.k * massKg);
+      BR.setRopeLength(rope, Math.max(REEL_MIN, rope.L - (slack > 0 ? Math.min(slack, REEL_SPEED * h) : WINCH_SPEED * h)), massKg);
     }
+  };
+
+  /** Change the length of a rope; its stiffness follows (a shorter piece of the same rope is stiffer). */
+  BR.setRopeLength = function (rope, L, massKg) {
+    rope.L = L; rope.k = rope.K / L; rope.c = 2 * 0.05 * Math.sqrt(rope.k * massKg);
   };
 
   BR.makeRope = function (anchorX, anchorY, L, K, massKg, hold) {
@@ -516,6 +524,6 @@
     // ax, ay: the last pivot (the anchor while the rope is straight); px, py, side, n: the pivots from the anchor on (rope.js); pre: length of the segments before the last pivot
     const px = new Float64Array(16), py = new Float64Array(16);
     px[0] = anchorX; py[0] = anchorY;
-    return { ax: anchorX, ay: anchorY, L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0 };
+    return { ax: anchorX, ay: anchorY, L, full: L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0 };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
