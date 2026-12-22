@@ -6,15 +6,19 @@
   const BR = (root.BR = root.BR || {});
 
   /* Layers, all optional. thump: [Hz, decay s, gain] a low body. noise: [filter, Hz, q, decay s, gain] the contact.
-   * modes: [Hz, decay s, gain] ringing partials,
-   * stepRing, stepPitch: stretch of their decays and of the
-   * frequencies of modes and noise under a foot (a floor that is walked on rings shorter and duller than one that is struck). grains: [count, spread s, Hz, q, gain] small crumbs. squelch: [from Hz, to Hz, decay s, gain] wet sweep. */
+   * modes: [Hz, decay s, gain] ringing partials. grains: [count, spread s, Hz, q, gain] small crumbs. squelch: [from Hz, to Hz, decay s, gain] wet sweep.
+   * slurp: [from Hz, to Hz, q, attack s, decay s, gain, flutter] sucking noise that swells up, glides and flutters.
+   * foot: layers that replace these under a foot (null: none), where walking on a material sounds unlike striking it. */
   const RECIPES = {
     concrete: { thump: [110, 0.025, 0.7], noise: ['band', 1800, 0.9, 0.018, 0.8], grains: [10, 0.05, 3500, 2, 0.18] },
-    metal: { thump: [150, 0.02, 0.4], noise: ['high', 2500, 0.7, 0.006, 0.6], modes: [[311, 0.16, 0.35], [848, 0.12, 0.28], [1673, 0.09, 0.2], [2791, 0.06, 0.14], [4140, 0.035, 0.08]], stepRing: 0.3, stepPitch: 0.7 },
+    metal: { thump: [150, 0.02, 0.4], noise: ['high', 2500, 0.7, 0.006, 0.6], modes: [[311, 0.16, 0.35], [848, 0.12, 0.28], [1673, 0.09, 0.2], [2791, 0.06, 0.14], [4140, 0.035, 0.08]],
+      // under a foot a thin steel sheet: a hollow "tong", lower than glass and ringing where wood is dead
+      foot: { thump: [95, 0.04, 0.7], noise: ['band', 1200, 0.9, 0.01, 0.4], modes: [[223, 0.07, 0.3], [347, 0.065, 0.3], [359, 0.065, 0.25], [911, 0.04, 0.18], [1381, 0.03, 0.12]] } },
+    wood: { thump: [115, 0.028, 0.7], noise: ['band', 750, 1.1, 0.012, 0.8], modes: [[187, 0.045, 0.4], [268, 0.038, 0.35], [437, 0.03, 0.25], [611, 0.022, 0.15]] },
     glass: { thump: [140, 0.015, 0.3], noise: ['high', 4000, 0.7, 0.004, 0.55], modes: [[2130, 0.07, 0.3], [3370, 0.055, 0.22], [5210, 0.04, 0.14], [7460, 0.025, 0.07]] },
     earth: { thump: [75, 0.045, 0.9], noise: ['low', 700, 0.7, 0.04, 0.8], grains: [24, 0.11, 1800, 1.2, 0.12] },
-    mud: { thump: [65, 0.05, 0.6], noise: ['low', 900, 0.8, 0.05, 0.5], squelch: [220, 1100, 0.09, 0.9], grains: [12, 0.14, 900, 6, 0.2] },
+    mud: { thump: [65, 0.05, 0.6], noise: ['low', 900, 0.8, 0.05, 0.5], squelch: [220, 1100, 0.09, 0.9], grains: [12, 0.14, 900, 1.2, 0.2],
+      foot: { thump: null, noise: null, grains: null, squelch: null, slurp: [250, 800, 4, 0.07, 0.06, 0.8, 0.9] } }, // a step is one soft slurp: no knock, no spatter, no pure tone
     sand: { thump: [70, 0.035, 0.35], noise: ['band', 2600, 0.7, 0.05, 0.9], grains: [55, 0.13, 4200, 1.5, 0.11] },
     ice: { thump: [120, 0.015, 0.35], noise: ['band', 5200, 1.4, 0.012, 0.8], grains: [18, 0.07, 6500, 8, 0.3], modes: [[3900, 0.02, 0.12]] },
   };
@@ -65,23 +69,40 @@
     }
   }
 
+  /** Add noise through a narrow band that glides from `from` to `to`, swells in over `attack`, dies away and flutters (0..1): wet, without a pure tone. */
+  function slurp(out, rate, rnd, from, to, q, attack, decay, gain, flutter) {
+    const every = Math.round(rate * 0.007);
+    let low = 0, band = 0, level = 1, target = 1;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / rate, hz = from * Math.pow(to / from, Math.min(1, t / (attack + decay * 2)));
+      if (i % every === 0) target = 1 - flutter * rnd();
+      level += (target - level) * 0.01;
+      const f = 2 * Math.sin(Math.PI * Math.min(hz, rate / 6) / rate), high = rnd() * 2 - 1 - low - band / q;
+      band += f * high; low += f * band;
+      out[i] += gain * level * Math.min(1, t / attack) * Math.exp(-Math.max(0, t - attack) / decay) * band;
+    }
+  }
+
   /** One sound as samples at `rate`. The same arguments give the same samples. */
   function render(material, kind, variant, rate) {
-    const r = RECIPES[material], s = SHAPES[kind];
+    const s = SHAPES[kind], base = RECIPES[material];
+    const r = base.foot && FOOT_KINDS.indexOf(kind) >= 0 ? Object.assign({}, base, base.foot) : base;
     const rnd = random((Object.keys(RECIPES).indexOf(material) + 1) * 1000 + Object.keys(SHAPES).indexOf(kind) * 100 + variant);
     const vary = () => 0.9 + rnd() * 0.2; // every variant differs a little in pitch, length and weight
-    const foot = FOOT_KINDS.indexOf(kind) >= 0;
-    const modeRing = s.ring * (foot && r.stepRing || 1), bright = s.pitch * (foot && r.stepPitch || 1);
     const out = new Float32Array(Math.round(s.length * rate));
     if (r.thump && s.low > 0) { const hz = r.thump[0] * s.pitch * vary(); sine(out, rate, hz * 1.6, hz, r.thump[1] * s.ring * vary(), r.thump[2] * s.low); }
-    if (r.noise) noise(out, rate, rnd, 0, r.noise[0], r.noise[1] * bright * vary(), r.noise[2], r.noise[3] * s.ring * vary(), r.noise[4] * s.noise);
+    if (r.noise) noise(out, rate, rnd, 0, r.noise[0], r.noise[1] * s.pitch * vary(), r.noise[2], r.noise[3] * s.ring * vary(), r.noise[4] * s.noise);
     for (let i = 0; r.modes && i < r.modes.length; i++) {
-      const hz = r.modes[i][0] * bright * vary();
-      if (hz < rate / 2) sine(out, rate, hz, hz, r.modes[i][1] * modeRing * vary(), r.modes[i][2] * vary());
+      const hz = r.modes[i][0] * s.pitch * vary();
+      if (hz < rate / 2) sine(out, rate, hz, hz, r.modes[i][1] * s.ring * vary(), r.modes[i][2] * vary());
     }
     if (r.squelch) { // the suck of lifting a foot out goes down, everything else squelches up
       const from = r.squelch[0] * s.pitch * vary(), to = r.squelch[1] * s.pitch * vary(), back = kind === 'lift';
       sine(out, rate, back ? to : from, back ? from : to, r.squelch[2] * s.ring * vary(), r.squelch[3] * 0.6);
+    }
+    if (r.slurp) { // lifting a foot out glides down, like the squelch
+      const c = r.slurp, from = c[0] * s.pitch * vary(), to = c[1] * s.pitch * vary(), back = kind === 'lift';
+      slurp(out, rate, rnd, back ? to : from, back ? from : to, c[2], c[3] * s.ring * vary(), c[4] * s.ring * vary(), c[5], c[6]);
     }
     if (r.grains) {
       const count = Math.round(r.grains[0] * s.grains);

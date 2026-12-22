@@ -67,7 +67,7 @@
       hoppers: [{ x: LEFT + 264, y: GROUND - 5, bed: 1, amount: 4 }],
       boxes: [
         // floors: patches to walk over
-        box(12, 18, 0, 0.25), box(22, 28, 0, 0.25, 'metal'), box(32, 38, 0, 0.25, 'glass'), box(44, 51, 0, 0.25, 'mud'), box(55, 64, 0, 0.25, 'ice'),
+        box(12, 18, 0, 0.25), box(22, 28, 0, 0.25, 'metal'), box(32, 38, 0, 0.25, 'glass'), box(44, 51, 0, 0.25, 'mud'), box(55, 64, 0, 0.25, 'ice'), box(66, 69, 0, 0.25, 'wood'),
         // slopes: stairs
         box(70, 70.75, 0, 0.25), box(70.75, 71.5, 0, 0.5),
         // height ladder (starts with the girder, see polys): the post, then blocks up to one that is too high
@@ -94,8 +94,9 @@
         poly([71.5, 72.25, 75.25, 71.5], [0.75, 0.75, 0, 0]), // top stair and a gentle way down
         poly([79, 85, 85], [0, 0, 3.25]), // slope
         poly([90, 96, 96, 93], [0, 0, 2.75, 2.75]), // steep ramp with a plateau
-        poly([101, 106, 103.5], [0, 0, 4]), // spike: too steep to stand on
+        poly([101, 106, 103.5], [0, 0, 4]), // spike: too steep to stand on, climbed over on all fours
         girder(112, 0), // a steel beam end on: the lowest step of the ladder
+        poly([205, 208, 209, 211], [0, 3.5, 3.5, 0], 'earth'), // steep bank of earth, climbed on all fours
         poly([212, 216, 217.5, 222], [0, 1.75, 1.75, 0], 'earth'), // heap of excavated earth
         poly([228, 233, 233], [0, 2, 0], 'ice'), // ice ramp
         poly([244, 246, 247, 247], [0, 1, 1, 0], 'earth'), // the near bank of the hole
@@ -110,6 +111,7 @@
         earth: at(40, 0),
         mud: at(43, 0),
         ice: at(54.5, 0),
+        wood: at(65, 0),
         stairs: at(69.5, 0), // right: up the stairs and down the gentle side
         slope: at(78, 0), // right: up the slope and off its end
         ramp: at(89.25, 0), // right: up the steep ramp onto the plateau
@@ -124,6 +126,7 @@
         ledge: at(174, 2), // right: off the edge, onto the feet
         fall3: at(186, 3),
         fall5: at(198, 5), // right: off the edge, goes limp
+        bank: at(203.75, 0), // right: up the steep earth on all fours
         hole: at(246.5, 1), // right: off the bank into the deep mud
         sand: at(257.5, 0.8), // on the heap
         container: at(264, 0.6), // in the sand under the hopper

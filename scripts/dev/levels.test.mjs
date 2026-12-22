@@ -46,6 +46,28 @@ test('the slope leads up and off its end', () => {
   assert.ok(r.top < floorY - 3 && r.modes.has('air'), [...r.modes].join(' ') + ' ' + r.top.toFixed(2));
 });
 
+test('the steep ramp and the earth bank are climbed on all fours', () => {
+  for (const [spot, height, seconds] of [['ramp', 2.75, 5], ['bank', 3.5, 6]]) {
+    const r = play(spot, { right: true }, seconds);
+    assert.ok(r.modes.has('scramble') && r.top < floorY - height - 0.2, spot + ': ' + [...r.modes].join(' ') + ', hips ' + (floorY - r.top).toFixed(2));
+  }
+});
+
+test('over the top of the steep ramp one stands up on the plateau, without being flung', () => {
+  const r = play('ramp', { right: true }, 4.9), plateau = level.spots.ramp.x + (93 - 89.25);
+  assert.equal(BR.control.mode(), 'stand');
+  assert.ok(r.x > plateau && r.x < plateau + 2 && Math.abs(floorY - r.y - 2.75 - 0.9) < 0.3, 'x ' + (r.x - plateau).toFixed(2) + ', hips ' + (floorY - r.y).toFixed(2));
+});
+
+test('the spike is climbed over: up one side, over the peak and down the other backwards', () => {
+  const x = level.spots.spike.x - 104.25; // the level coordinate 0
+  level.spots.beforeSpike = { x: x + 99.5, y: floorY };
+  const r = play('beforeSpike', { right: true }, 11.5);
+  delete level.spots.beforeSpike;
+  assert.ok(r.modes.has('scramble') && !r.modes.has('limp') && r.top < floorY - 3.8, [...r.modes].join(' ') + ', hips ' + (floorY - r.top).toFixed(2));
+  assert.ok(r.x > x + 106.2 && BR.control.mode() === 'stand', 'x ' + (r.x - x).toFixed(2));
+});
+
 test('the post stops the walk', () => {
   const r = play('post', { right: true }, 2);
   assert.ok(r.x < level.spots.post.x + 1.5, 'x ' + r.x.toFixed(2));

@@ -277,3 +277,82 @@ test('a foot left high in the air comes down to the ground again', () => {
     assert.ok(5 - BR.PHYS.SOLE - d.y[I.ANKB] < 0.05, `lifted ${lift}: the ankle is still ${(5 - BR.PHYS.SOLE - d.y[I.ANKB]).toFixed(2)} m up`);
   }
 });
+
+/** Walk on an even slope (dir 1 up, -1 down) and sample the hips twelve times a second once the gait has settled. */
+function walkSlope(rise, dir) {
+  const a = onSlope(rise, dir > 0 ? -12.5 : -7.5); a.run(0.3); keys[dir > 0 ? 'right' : 'left'] = true; a.run(0.6);
+  const hip = () => ({ x: (a.d.x[I.HIPA] + a.d.x[I.HIPB]) / 2, y: (a.d.y[I.HIPA] + a.d.y[I.HIPB]) / 2 });
+  const steps = [], from = hip();
+  let last = from, lean = 0;
+  for (let s = 0; s < 18; s++) {
+    a.run(1 / 12); const c = hip(); steps.push((last.y - c.y) * dir); last = c;
+    lean += Math.atan2((a.d.x[I.SHA] + a.d.x[I.SHB]) / 2 - c.x, c.y - (a.d.y[I.SHA] + a.d.y[I.SHB]) / 2) * a.d.face / 18;
+  }
+  keys.left = keys.right = false;
+  return { steps, lean, speed: Math.abs(last.x - from.x) / 1.5, mode: BR.control.mode() };
+}
+
+test('on a slope the hips climb and sink evenly', () => {
+  for (const rise of [0.3, 0.55, 0.65]) for (const dir of [1, -1]) {
+    const r = walkSlope(rise, dir), mean = r.steps.reduce((a, b) => a + b, 0) / r.steps.length;
+    const worst = Math.max(...r.steps.map((v) => Math.abs(v - mean)));
+    assert.equal(r.mode, 'stand');
+    assert.ok(mean > 0 && worst < 0.7 * mean + 0.02, `${rise} ${dir > 0 ? 'up' : 'down'}: mean ${mean.toFixed(3)}, worst off ${worst.toFixed(3)}`);
+  }
+});
+
+test('one leans into a climb and back on the way down, and goes slower the steeper it is', () => {
+  const flat = walkSlope(0.001, 1), up = walkSlope(0.65, 1), down = walkSlope(0.65, -1);
+  assert.ok(up.lean > flat.lean + 0.2 && down.lean < flat.lean - 0.05, [up.lean, flat.lean, down.lean].map((v) => v.toFixed(2)).join(' '));
+  assert.ok(up.speed < flat.speed * 0.75 && down.speed < flat.speed * 0.85, [up.speed, flat.speed, down.speed].map((v) => v.toFixed(2)).join(' '));
+});
+
+test('walking, both feet move alike around their own hip', () => {
+  const a = setup(-18); a.run(0.3); keys.right = true; a.run(1);
+  const sum = [0, 0];
+  for (let s = 0; s < 3 / SUB; s++) { a.run(SUB); for (const k of [0, 1]) sum[k] += a.d.x[k ? I.ANKB : I.ANKA] - a.d.x[k ? I.HIPB : I.HIPA]; }
+  keys.right = false;
+  const mean = sum.map((v) => v * SUB / 3);
+  assert.ok(Math.abs(mean[0] - mean[1]) < 0.03, mean.map((v) => v.toFixed(3)).join(' '));
+});
+
+test('a steep face is climbed on all fours, up and backwards down, and held without a key', () => {
+  for (const rise of [0.9, 1.25]) {
+    const a = onSlope(rise); a.run(0.05); keys.right = true; a.run(0.8);
+    assert.equal(BR.control.mode(), 'scramble', 'rise ' + rise);
+    const from = a.d.com();
+    a.run(1.5); const up = a.d.com();
+    assert.ok(up.y < from.y - 0.5 && a.d.face === 1, `rise ${rise}: climbed ${(from.y - up.y).toFixed(2)}`);
+    for (const i of [I.HNA, I.HNB, I.ANKA, I.ANKB]) { // on the surface, not in it and not far off
+      const off = (12 - (a.d.x[i] + 14) * rise - a.d.y[i]) / Math.hypot(1, rise);
+      assert.ok(off > 0.02 && off < 0.3, `rise ${rise}, particle ${i}: ${off.toFixed(2)} off`);
+    }
+    keys.right = false; a.run(0.3); const held = a.d.com(); a.run(1);
+    assert.ok(Math.abs(a.d.com().y - held.y) < 0.05 && BR.control.mode() === 'scramble');
+    keys.left = true; a.run(0.8); keys.left = false;
+    assert.ok(a.d.com().y > held.y + 0.2 && a.d.face === 1, 'backs down facing the slope');
+  }
+});
+
+test('on loose ground one slides back down without a key', () => {
+  const a = onSlope(0.6); a.env.surfaceAt = () => ({ grip: 1, id: 'sand', crawl: { from: 0.4, to: 0.9, slip: 0.3 } });
+  a.run(0.05); keys.right = true; a.run(0.8); keys.right = false;
+  assert.equal(BR.control.mode(), 'scramble');
+  const from = a.d.com().y; a.run(1);
+  assert.ok(a.d.com().y > from + 0.1, 'slid ' + (a.d.com().y - from).toFixed(2));
+});
+
+test('getting up, the soles come to the ground early and stay on it', () => {
+  for (const [vx, vy] of [[-3, -9], [1, -4]]) {
+    const { d, env, run } = setup(-12); run(0.5);
+    BR.control.setHold(true); run(0.02); d.kick(vx, vy); BR.control.setHold(false);
+    let t = 0, worst = 0;
+    for (let s = 0; s < 10 / SUB; s++) {
+      BR.control.update(d, env, SUB); d.step(SUB, env);
+      if (BR.control.mode() !== 'getup') continue;
+      t += SUB;
+      for (let k = 0; t > 0.45 && k < 2; k++) worst = Math.max(worst, Math.min(...BR.PHYS.FEET[k].slice(1).map((p) => BOX.y0 - d.y[p] - BR.PHYS.RADIUS[p])));
+    }
+    assert.ok(t > 1 && worst < 0.05, 'a foot ' + worst + ' m in the air');
+  }
+});

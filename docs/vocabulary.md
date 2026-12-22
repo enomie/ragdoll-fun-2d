@@ -31,7 +31,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope pull | the force of a rope as a share of the body weight (`Ragdoll.pull`, smoothed) | tension, load |
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
 | cap | the hat on the head; its brim shows where the ragdoll faces | hat, nose tip |
-| material | what an obstacle or the floor is made of: `concrete`, `metal`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
+| material | what an obstacle or the floor is made of: `concrete`, `metal`, `wood`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
 | soft | a material that is no obstacle but a volume to wade in (mud): slows and holds | liquid, fluid |
 | print | the dent a part of the ragdoll leaves in the surface of mud (`mud.js`); the swell is the displaced mud beside it | crater, hole (the deep mud hole is a place) |
 | rest shape | the height profile mud flows back to (`bed.rest`) | default, original |
@@ -72,6 +72,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | muscle | per-particle pull towards a target pose (`env.mus`) | spring, motor |
 | root | the hip centre the animation is built around | pelvis, origin |
 | step | one swing of a foot to a new planted position | stride |
+| scramble | the state on all fours on a steep face; values per material are called `crawl` | crawl (as state name) |
+| face | an evenly steep surface that can be climbed on all fours | - |
+| grade | rise per run of the ground under the walking figure, positive uphill (`S.grade` in `control.js`) | incline, gradient |
 | walk / run / jump | keyboard-driven movement (`control.js`) | move, hop |
 | floor | bottom boundary of a level | ground |
 | ink | limited drawing resource for player shapes (planned) | paint, pencil |

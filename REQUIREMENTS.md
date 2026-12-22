@@ -52,7 +52,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 
 Built in this order, each step playable on its own: materials and test level, physics of the materials, audio, breaking glass, sand.
 
-- Every obstacle and the floor of a level have one material: concrete, metal, glass, earth, mud or ice (one per obstacle, not per face), each with its own look — **done** (`src/js/materials.js`, `mat` and `floor` in `levels.js`).
+- Every obstacle and the floor of a level have one material: concrete, metal, wood, glass, earth, mud or ice (one per obstacle, not per face), each with its own look — **done** (`src/js/materials.js`, `mat` and `floor` in `levels.js`).
 - A testing place for the materials, part of the one level — **done** (stations of the test level; a construction site with machines — **open**) (`levels.js`).
 - Friction and bounce per material for the lying ragdoll — **done** (`materials.js`, `physics.js`).
 - Ice is slapstick: very slippery, the ragdoll can slip and fall as soon as it sets off — **done** (holding a direction too long from standstill, running or turning round throws the feet out; a short tap only glides; speed carried onto the ice is kept).
@@ -71,6 +71,8 @@ Built in this order, each step playable on its own: materials and test level, ph
 - The ragdoll starts standing on the ground at the left wall of the level, rope detached — **done**.
 - On a rope Arrow up / down climbs, on a ledge Arrow up pulls up and Arrow down lets go — **done**.
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
+- Walking fits the ground: on slopes slower, smaller steps, leaning into the climb and back on the way down, the hips moving evenly — **done** (`control.js`).
+- Steep concrete, earth and sand: climbing them on all fours, giving way to sliding when steeper; how much it holds depends on the material — **done** (first version, `crawl` in `materials.js`, scramble in `control.js`).
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then brushes off — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
