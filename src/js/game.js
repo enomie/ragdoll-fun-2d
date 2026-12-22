@@ -16,7 +16,7 @@
   let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
   let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
   const events = BR.soundEvents.make();
-  let shards = null, sand = null;
+  let shards = null, sand = null, mud = null;
   let struck = 0; // grains that hit the ragdoll lately
   const KNOCK = 12; // that many at once knock it over
   const HIT_SPEED = [1.5, 8], HIT_PAUSE = 0.1; // m/s of a body hit: faintest heard and loudest; s until the next one
@@ -65,7 +65,7 @@
   function reset() {
     view.aim.on = false;
     shapes = BR.shapesOf(level).concat(BR.sand.hopperShapes(level)); solids = BR.solidsOf(shapes); soft = BR.softOf(shapes); // anew: broken glass is whole again
-    sand = BR.sand.make(level); struck = 0;
+    sand = BR.sand.make(level); mud = BR.mud.make(soft, solids); struck = 0;
     shards = BR.shards.make();
     // one rope slot per hand; the ragdoll starts standing on its platform without ropes, they are attached on demand
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
@@ -209,6 +209,7 @@
     shards.step(SUB, G, groundAt);
     struck = struck * 0.99 + sand.step(SUB, G, d);
     if (struck > KNOCK) BR.control.knock();
+    mud.step(d);
     listen(d);
   }
 
@@ -231,6 +232,7 @@
 
   function draw(context, of) {
     BR.drawScene(context, of, S.doll, S.ropes, shapes);
+    mud.draw(context); // lies over whatever is in it
     sand.draw(context, BR.materials.sand.color, BR.PAL.c20, BR.PAL.c4);
     shards.draw(context, BR.materials.glass.color); // drawScene leaves the world transform set
   }

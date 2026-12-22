@@ -33,6 +33,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | cap | the hat on the head; its brim shows where the ragdoll faces | hat, nose tip |
 | material | what an obstacle or the floor is made of: `concrete`, `metal`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
 | soft | a material that is no obstacle but a volume to wade in (mud): slows and holds | liquid, fluid |
+| print | the dent a part of the ragdoll leaves in the surface of mud (`mud.js`); the swell is the displaced mud beside it | crater, hole (the deep mud hole is a place) |
+| rest shape | the height profile mud flows back to (`bed.rest`) | default, original |
 | wade | to be in something soft with the feet on the solid ground below (`BR.wadeAt`: depth) | sink level |
 | grip | how much of the normal speed-up and braking a surface gives (walking) | traction |
 | slip | feet flying off on slippery ground after pushing too hard; the ragdoll goes limp | skid |

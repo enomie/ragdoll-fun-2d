@@ -18,7 +18,7 @@ npm run backup # copy key files into .backups/
 - Mouse / touch: drag any body part and throw it.
 - Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). Pull or throw it with the pointer, hit the ground hard or let a rope lift it or pull harder than its feet can hold and it goes limp (below that it braces against the rope; an attached rope that only tugs changes nothing); once it lies still it gets up and brushes itself off.
 - Climbing: with a rope leading up, Arrow up climbs it and Arrow down lets it out (`Space` still jumps). Jumping or falling past an edge the hands catch it: Arrow up or `Space` pulls up, Arrow down lets go; with Arrow up held through the jump it goes straight up and over. `?spot=wall` and `?spot=rope` show it.
-- Ground: on ice, holding a direction from standstill, running or turning round throws you on your back; tap to glide. Mud slows; in a deep mud hole attach a rope and it winches you out.
+- Ground: on ice, holding a direction from standstill, running or turning round throws you on your back; tap to glide. Mud slows and keeps prints that slowly flow shut; in a deep mud hole attach a rope and it winches you out.
 - Glass breaks when something falls or is thrown onto it hard enough; `R` makes it whole again. `?spot=drop` shows it.
 - Sand (at the loose-ground station): click the flap under the hopper to pour. Feet sink in; under enough sand you are buried until a rope pulls you out. `?spot=container` starts under the hopper.
 - Sound: starts with the first click or key press (browsers require it); *Sound on / off* or `M`.
@@ -50,6 +50,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/sound-events.js` — what the simulation reports as audible. `src/js/sound-bank.js` — synthesizes every sound per material and kind. `src/js/audio.js` — Web Audio engine.
 - `src/js/shards.js` — the pieces of broken glass, drawn only.
 - `src/js/sand.js` — sand beds (height profiles that slide), hoppers and falling grains.
+- `src/js/mud.js` — the surface of mud: a rounded height profile that keeps prints and flows back.
 - `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.

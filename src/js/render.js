@@ -73,11 +73,11 @@
     ctx.globalAlpha = 1;
   }
 
-  /** The obstacles, or (soft) the volumes to wade in. */
-  function drawShapes(ctx, shapes, soft) {
+  /** The obstacles. Soft volumes are not drawn here: mud has a surface of its own (mud.js). */
+  function drawShapes(ctx, shapes) {
     for (let k = 0; shapes && k < shapes.length; k++) {
       const s = shapes[k], m = BR.materials[s.mat];
-      if (!!m.soft !== soft) continue;
+      if (m.soft) continue;
       ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
       for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
       ctx.closePath(); fillMaterial(ctx, m);
@@ -94,7 +94,7 @@
     BR.scenery.draw(ctx, view); // sky, clouds, stars, house fronts, walls and the ceiling plate
     ctx.beginPath(); ctx.rect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
     fillMaterial(ctx, BR.materials[view.floorMat]);
-    drawShapes(ctx, shapes, false); // obstacles: flat fills by material
+    drawShapes(ctx, shapes); // obstacles: flat fills by material
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];
@@ -128,6 +128,5 @@
     ctx.lineJoin = 'round'; ctx.strokeStyle = out; ctx.lineWidth = 2 * OUT / r; ctx.stroke();
     ctx.fillStyle = cap; ctx.fill();
     ctx.restore();
-    drawShapes(ctx, shapes, true); // mud lies over whatever is in it
   };
 })(typeof window !== 'undefined' ? window : globalThis);
