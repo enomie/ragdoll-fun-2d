@@ -35,14 +35,15 @@
   function disc(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
   function handDot(ctx, d, i, col, out) { disc(ctx, d.x[i], d.y[i], DOT_R + OUT, out); disc(ctx, d.x[i], d.y[i], DOT_R, col); }
 
-  /** Cap over the upper head with the brim pointing forward (unit head: radius 1, x forward, y down). */
+  /** Cap over the upper head with the brim pointing forward (unit head: radius 1, x forward, y down).
+   *  The crown never runs inside the head circle, so head and cap share one outline. */
   function capPath(ctx) {
-    ctx.beginPath(); ctx.moveTo(-1, 0.12);
-    ctx.bezierCurveTo(-1.05, -0.5, -0.6, -1.04, 0, -1.04);
-    ctx.bezierCurveTo(0.55, -1.04, 0.8, -0.8, 0.98, -0.34);
-    ctx.lineTo(1.6, -0.2);
-    ctx.quadraticCurveTo(1.82, -0.14, 1.78, 0.02);
-    ctx.quadraticCurveTo(1.75, 0.12, 1.6, 0.12);
+    ctx.beginPath(); ctx.moveTo(-1.02, -0.38);
+    ctx.bezierCurveTo(-1.08, -0.9, -0.66, -1.27, 0, -1.27);
+    ctx.bezierCurveTo(0.56, -1.27, 0.86, -1.06, 1.0, -0.72);
+    ctx.lineTo(1.6, -0.63);
+    ctx.quadraticCurveTo(1.82, -0.59, 1.79, -0.48);
+    ctx.quadraticCurveTo(1.76, -0.38, 1.6, -0.38);
     ctx.closePath();
   }
 
