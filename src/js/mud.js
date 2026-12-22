@@ -1,6 +1,6 @@
 /* Ragdoll Fun — the surface of mud. Every soft box of mud gets a height profile over its base: at rest a rounded mass with soft humps,
- * pressed into by what touches its surface, the displaced mud swelling up beside it, and slowly flowing back to its rest shape.
- * Volume (an area, the game is 2D) is conserved. It is only the surface one sees and that keeps the prints: drag, wading and getting stuck
+ * pressed down by what touches its surface, a small part of it swelling up beside the print, and slowly flowing back to its rest shape.
+ * It is only the surface one sees and that keeps the prints: drag, wading and getting stuck
  * go by the box of the level (levels.js). Deterministic (fixed sub-steps, no chance), reads the ragdoll only, nothing allocated while playing. */
 (function (root) {
   'use strict';
@@ -10,9 +10,10 @@
   const ROUND = 0.5;           // m, how far in from a free end the surface curves up
   const SWELL = 0.07;          // m, how far the mass bulges above its box
   const HUMPS = [[0.045, 3.7], [0.025, 8.3]]; // [height in m, waves per radian and m]
-  const DENT = 0.17;           // m, deepest print below the rest shape
+  const DENT = 0.11;           // m, deepest print below the rest shape
   const REACH = 0.2;           // m, what is deeper under the surface than this leaves it alone: the mud closes over it
   const PRESS = 0.04;          // share of the way to the pressing part per sub-step
+  const ASIDE = 0.3;           // share of the pressed-down mud that swells up beside the print; the rest is squeezed together until it flows back
   const EVERY = 8;             // sub-steps between two steps of flowing back
   const HEAL = 0.0038;         // share of a print that fills up per flowing step
   const SPREAD = 0.06;         // share of the difference to the neighbour that evens out per flowing step
@@ -43,7 +44,7 @@
     return { x0, x1, base, n, width, rest, height, free0, free1 };
   }
 
-  /** Move an area from column i into a broad swell on both sides of it, so nothing is lost. At the ends it stays inside the bed. */
+  /** Heap an area from column i into a broad swell on both sides of it. At the ends it stays inside the bed. */
   function push(bed, i, area) {
     const h = bed.height, last = bed.n - 1;
     for (let k = 0; k < SWELLING.length; k++) {
@@ -65,11 +66,11 @@
       if (floor >= h) continue;
       const move = (h - floor) * PRESS;
       bed.height[i] -= move;
-      push(bed, i, move);
+      push(bed, i, move * ASIDE);
     }
   }
 
-  /** Prints fill up and their edges soften; both keep the volume. */
+  /** Prints fill up and their edges soften, until the mud has its rest shape and volume again. */
   function flow(bed) {
     const h = bed.height, rest = bed.rest;
     for (let i = 0; i < bed.n - 1; i++) {
