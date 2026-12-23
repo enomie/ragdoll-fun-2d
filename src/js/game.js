@@ -11,7 +11,7 @@
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, mounts: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
   let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
   let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
@@ -32,7 +32,7 @@
   function setLevel(i) {
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
-    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; S.spot = null;
+    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; view.mounts = lv.mounts || null; S.spot = null;
     level = lv; resize(); reset(); updateCamera(true);
   }
 
@@ -54,6 +54,10 @@
   /** A pane breaks: gone for the ragdoll, the rope and the eye at once; shards and a crash remain. */
   function shatter(pane, vx, vy) {
     solids.splice(solids.indexOf(pane), 1); shapes.splice(shapes.indexOf(pane), 1);
+    for (let k = 0; k < S.ropes.length; k++) { // a rope anchored on the pane alone comes off with it
+      const r = S.ropes[k];
+      if (r.on && BR.polygon.push(pane, r.px[0], r.py[0], 0.05, {}) && !BR.mounts.mounted(level, view.floorY, r.px[0], r.py[0])) { r.on = false; updateHud(); }
+    }
     for (let k = 0; k < S.ropes.length; k++) BR.rope.drop(S.ropes[k], pane);
     shards.burst(pane, vx, vy);
     events.push('shatter', pane.mat, 1, (pane.x0 + pane.x1) / 2);
@@ -129,11 +133,18 @@
     document.getElementById('hint').textContent = BR.t(view.aim.on ? 'hud.aim' : 'hud.hint');
   }
 
-  /** The player clicked the loose end: the rope hangs from the aimed hand to (x, y), as long as that distance. */
-  function attachRope(x, y) {
-    x = clamp(x, view.left, view.right); y = clamp(y, view.ceiling, view.floorY); // a click beyond the walls or the plate anchors on them
-    const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold;
-    if (BR.rope.blocked(solids, d.x[hold], d.y[hold], x, y)) return; // not through an obstacle
+  /** Aim the loose end at (x, y): it snaps to what would hold it; the aim is blocked if nothing does or an obstacle is in the way. */
+  function aimAt(x, y) {
+    const d = S.doll, h = view.aim.hold, at = BR.mounts.anchor(level, solids, view.floorY, view.ceiling, x, y);
+    view.aim.x = at ? at.x : x; view.aim.y = at ? at.y : y;
+    view.aim.blocked = !at || BR.rope.blocked(solids, d.x[h], d.y[h], view.aim.x, view.aim.y);
+  }
+
+  /** The player clicked the loose end: the rope hangs from the aimed hand to the anchor there, as long as that distance. */
+  function attachRope(px, py) {
+    aimAt(px, py);
+    if (view.aim.blocked) return;
+    const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold, x = view.aim.x, y = view.aim.y;
     const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
     const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
     rope.elastic = S.elastic; S.ropes[k] = rope; view.aim.on = false; updateHud();
@@ -146,7 +157,7 @@
       if (k < 0) return;
       const d = S.doll, h = S.ropes[k].hold;
       view.aim.on = true; view.aim.slot = k; view.aim.hold = h; // slot = hand index, hold = its particle
-      view.aim.x = d.x[h]; view.aim.y = d.y[h] - 3; view.aim.blocked = BR.rope.blocked(solids, d.x[h], d.y[h], view.aim.x, view.aim.y);
+      aimAt(d.x[h], d.y[h] - 3);
     }
     updateHud();
   }
@@ -169,10 +180,7 @@
   });
   cv.addEventListener('pointermove', function (e) {
     const p = toWorld(e);
-    if (view.aim.on) {
-      const d = S.doll, h = view.aim.hold;
-      view.aim.x = p.x; view.aim.y = p.y; view.aim.blocked = BR.rope.blocked(solids, d.x[h], d.y[h], p.x, p.y);
-    }
+    if (view.aim.on) aimAt(p.x, p.y);
     if (S.grab >= 0) { S.tx = p.x; S.ty = p.y; }
   });
   const release = function () { S.grab = -1; BR.control.setHold(false); };

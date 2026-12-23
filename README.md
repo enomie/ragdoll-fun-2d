@@ -22,11 +22,11 @@ npm run backup # copy key files into .backups/
 - Glass breaks when something falls or is thrown onto it hard enough; `R` makes it whole again. `?spot=drop` shows it.
 - Sand (at the loose-ground station): click the flap under the hopper to pour. Feet sink in; under enough sand you are buried until a rope pulls you out. `?spot=container` starts under the hopper.
 - Sound: starts with the first click or key press (browsers require it); *Sound on / off* or `M`.
-- `R` or *Reset*: new ragdoll. `C` or *Attach rope*: the ragdoll starts on the ground without a rope. *Attach rope* starts a rope at the yellow dot of the first free hand (the one turned to the screen first) and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it cannot be attached through one (the aim line turns red). Each hand takes one rope, so a second *Attach rope* uses the other hand; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). `T` or the rope type button: normal rope or elastic rope for the next attach. A click beyond the walls or the ceiling anchors the rope on them. `?lang=de|en`: language (default: browser language).
+- `R` or *Reset*: new ragdoll. `C` or *Attach rope*: the ragdoll starts on the ground without a rope. *Attach rope* starts a rope at the yellow dot of the first free hand (the one turned to the screen first) and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it holds only on material (crane, post, chain, house front, obstacle, wall, floor, ceiling plate) and cannot be attached through an obstacle (otherwise the aim line is red). Each hand takes one rope, so a second *Attach rope* uses the other hand; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). `T` or the rope type button: normal rope or elastic rope for the next attach. A click beyond the walls or the ceiling anchors the rope on them. `?lang=de|en`: language (default: browser language).
 
 ## World
 
-One level, far higher than the screen: the ground with a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The camera scrolls in both directions and looks ahead when you fall fast.
+One level, a construction site far higher than the screen: the ground with cranes and a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The camera scrolls in both directions and looks ahead when you fall fast.
 
 ## Test tools
 
@@ -44,7 +44,8 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
 - `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up).
 - `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
-- `src/js/scenery.js` — sky by height, clouds, stars, house fronts, walls and ceiling plate.
+- `src/js/mounts.js` — cranes, posts and chains behind the obstacles; where a rope can be anchored.
+- `src/js/scenery.js` — sky by height, clouds, stars, distance layers, house fronts, walls and ceiling plate.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
 - `src/js/materials.js` — the materials of obstacles and floors, one entry per material. The level has a station for trying them.
 - `src/js/sound-events.js` — what the simulation reports as audible. `src/js/sound-bank.js` — synthesizes every sound per material and kind. `src/js/audio.js` — Web Audio engine.

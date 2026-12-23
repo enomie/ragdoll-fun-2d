@@ -92,7 +92,8 @@
     ctx.fillStyle = P.g10; ctx.fillRect(0, 0, view.w, view.h); // outside the level
     ctx.setTransform(view.dpr * view.ppm, 0, 0, view.dpr * view.ppm, view.dpr * (view.w / 2 - view.camX * view.ppm), -view.dpr * view.camY * view.ppm);
     // scenery and ground (flat fills, no outline)
-    BR.scenery.draw(ctx, view); // sky, clouds, stars, house fronts, walls and the ceiling plate
+    BR.scenery.draw(ctx, view); // sky, clouds, stars, the distance, house fronts, walls and the ceiling plate
+    BR.mounts.draw(ctx, view.mounts, view, BR.scenery.MOUNT); // cranes, posts and chains behind the obstacles
     ctx.beginPath(); ctx.rect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
     fillMaterial(ctx, BR.materials[view.floorMat]);
     drawShapes(ctx, shapes); // obstacles: flat fills by material

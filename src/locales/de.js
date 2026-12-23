@@ -13,7 +13,7 @@
     'hud.normal': 'Normales Seil',
     'hud.soundOn': 'Ton an',
     'hud.soundOff': 'Ton aus',
-    'hud.aim': 'Klicken, um das Seilende zu setzen',
+    'hud.aim': 'Klick auf Stahl oder Stein, um das Seil zu befestigen',
     'hud.hint': 'Zieh an der Figur',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

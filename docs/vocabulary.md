@@ -10,6 +10,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope | the rope the ragdoll hangs on (`BR.makeRope`), of one rope type | bungee, cord, string |
 | rope type | `normal` (does not stretch) or `elastic` (rubber), chosen before the rope is attached | rope mode, rubber |
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
+| mount | a part of the structure right behind the obstacles (lattice, post, chain; `mounts` in `levels.js`): holds them, takes rope anchors, nothing collides with it | support, hanger |
+| lattice / post / chain | the kinds of mounts: a truss (crane mast or jib), a thin upright, links hanging from above | truss, strut, cable |
+| distance layer | one of the silhouettes behind the level that move slower than the camera (`LAYERS` in `scenery.js`) | backdrop, parallax background |
 | hold | the particle a rope hangs on (`rope.hold`): hand A or hand B; one rope per hold | grip, attach point |
 | right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |
 | foot | ankle, heel, ball and toe of one leg (`FEET` in `physics.js`); ankle = `I.ANKA` / `I.ANKB` | paw |

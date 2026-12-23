@@ -5,6 +5,7 @@
  * so nothing is thinner than one grid step. A steel beam is seen from the side (beam) or from its end (girder, an I).
  * start = where the ragdoll stands (feet), boxes = platforms { x0, y0, x1, y1 }, polys = any other polygon { x: [], y: [] },
  * facades = house fronts behind everything { x0, x1, storeys }, nothing collides with them.
+ * mounts = cranes, posts and chains right behind the action { x0, y0, x1, y1, kind }: no collision, they take rope anchors (mounts.js).
  * Every box and poly may name its material (`mat`, materials.js; default concrete), a level the material of its floor (`floor`, default earth).
  * spots = test spots { name: { x, y } } besides start: `?spot=<name>` or BR.dev.film starts the ragdoll there (dev.js). */
 (function (root) {
@@ -42,7 +43,7 @@
 
   /** A house front with a balcony per storey, left and right in turn, and a roof to stand on. */
   function house(x0, x1, storeys, girders) {
-    const boxes = [slab(x0 - 0.5, x1 + 0.5, storeys * BR.STOREY + 0.5)];
+    const boxes = [box(x0 - 0.5, x1 + 0.5, storeys * BR.STOREY, storeys * BR.STOREY + 0.5)]; // the roof sits on the front
     for (let k = 1; k < storeys; k++) {
       const left = k % 2 === 1;
       const from = left ? x0 - 2 : x1, mat = k % 4 === 0 ? 'glass' : k % 3 === 0 ? 'metal' : undefined;
@@ -55,6 +56,34 @@
   const balconyHolders = []; // house() collects the girders of its glass balconies here (polys, not boxes)
   const houses = [...house(400, 410, 10, balconyHolders), ...house(418, 425, 4, balconyHolders)];
 
+  // mounts (mounts.js): what holds the obstacles and takes rope anchors. Heights are those of the lower and upper side.
+  const mount = (kind, x0, x1, h0, h1) => Object.assign(box(x0, x1, h0, h1), { kind });
+  const post = (x, h0, h1) => mount('post', x, x + 2 * BR.GRID, h0, h1); // a steel post
+  const chain = (x, h0, h1) => mount('chain', x, x + BR.GRID, h0, h1);
+  const mast = (x, height) => mount('lattice', x, x + 4 * BR.GRID, 0, height);
+  const jib = (x0, x1, height) => mount('lattice', x0, x1, height, height + 3 * BR.GRID);
+  const crane = (x, from, to, height) => [mast(x, height + 3 * BR.GRID), jib(from, to, height)]; // height: underside of the jib
+
+  const mounts = [
+    // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station
+    ...crane(5, 5, 40, 8), ...crane(50, 42, 72, 8), ...crane(76, 76, 108, 8), ...crane(121, 110, 132, 8), ...crane(139, 134, 166, 9),
+    ...crane(169, 169, 200, 10), ...crane(215, 202, 232, 8), ...crane(240, 234, 254, 8),
+    // the hopper hangs on the first jib, the scaffold and the slab stand on posts
+    ...crane(258, 255, 268, 12), chain(263, 7, 12), chain(264.75, 7, 12),
+    ...crane(268, 268, 282, 8.5), post(272.5, 0, 6.25), post(277, 0, 6.25), post(282.5, 0, 9.75), post(287, 0, 9.75),
+    ...crane(290, 289, 312, 8.5), post(294.5, 0, 5), post(307, 0, 5),
+    mast(312.5, 11), mast(324.5, 11),
+    // anchors for the ropes, on chains
+    ...crane(344, 328, 362, 10), chain(332.25, 8, 10), chain(340.25, 8, 10),
+    // glass: a post under every holder
+    post(365.5, 0, 3.75), post(369, 0, 3.75), post(371.5, 0, 7.75), post(378, 0, 7.75), ...crane(383, 364, 392, 11),
+    // town
+    ...crane(393, 380, 399, 8),
+    // up into the sky: a tower crane per platform, the highest one hangs on the plate
+    ...crane(428, 412, 446, 34), ...crane(442, 434, 458, 42), ...crane(459, 446, 470, 50), ...crane(471, 460, 484, 57), ...crane(483, 472, 496, 64),
+    chain(493, 68, SKY), chain(500.75, 68, SKY),
+  ];
+
   // The one level, the test ground: every situation the character has to cope with has a station and a spot next to it.
   // Start at the left wall, the stations follow to the right, from walking to the rope: floors, slopes, height ladder, falls, loose ground,
   // rope, glass, town, sky and space.
@@ -62,6 +91,7 @@
     {
       w: WIDTH, h: BR.LEVEL_H, floor: 'earth', start: at(2, 0),
       facades: [facade(400, 410, 10), facade(418, 425, 4)],
+      mounts,
       // a heap of sand and a container with a hopper above it (click its flap)
       sand: [bed(256, 261.75, [[256, 0.25], [259, 1.75], [261.5, 0]]), bed(262, 266, [[262, 0.75], [266, 0.75]])],
       hoppers: [{ x: LEFT + 264, y: GROUND - 5, bed: 1, amount: 4 }],

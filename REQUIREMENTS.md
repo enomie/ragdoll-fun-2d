@@ -48,6 +48,15 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, layers, roadmap).
 
+## Construction site and layers
+
+- The level is a construction site up into space. Layers from front to back: obstacles; mounts right behind them, moving with them; distance layers; sky — **done** (`mounts.js`, `scenery.js`).
+- Nothing floats: every obstacle is held by something that leads down to the floor, a house, a wall or the plate — **done** (tested).
+- A rope is anchored on material only, never in the open air — **done** (`BR.mounts.anchor`).
+- Three distance layers with parallax across and up, built on their own coarser grids — **done** (first version); tuning speeds, colours and content by playing — **open**.
+- Readable at a glance: obstacles solid, mounts as lattice in a muted colour, distance fading into the sky — **done** (first version).
+- Mounts drawn as a richer kit (brackets, crane hooks, scaffold bays) — **open**.
+
 ## Materials, sound and construction site
 
 Built in this order, each step playable on its own: materials and test level, physics of the materials, audio, breaking glass, sand.
