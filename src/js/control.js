@@ -92,6 +92,7 @@
   const PACE = 0.42, PLANTED = 0.6, PACE_LIFT = 0.12;   // m a limb stays planted over, the share of the cycle it does, m it is lifted
   const PAIR = [0, 0.5];                             // cycle offset: hand and foot of different sides move together
   const TOE_DIG = 0.9;                              // rad, the heel off the face on all fours, the toes staying on it (within the ankle's limit)
+  const CRAWL_SLACK = 1.05;                           // how far past `to` a face still counts: one limit to get on it, to move and to hold on
   const CRAWL_BLEND = 0.25, CRAWL_OFF = 0.75;        // s into the pose; share of `from` below which one stands up again
   const FACE_STEP = 0.15, FACE_SAMPLES = 4;          // m, how a face is felt for: evenly steep all along, so stairs are none
   const FACE_DOWN = 0.45;                            // m below an edge where one starts to back down
@@ -369,7 +370,7 @@
     for (let n = 1; n <= FACE_SAMPLES; n++) {
       const g = faceY(env, x + s * n * FACE_STEP, last), rise = (last - g) / FACE_STEP;
       if (!way) way = Math.sign(rise);
-      if (rise * way < c.from * 0.98 || rise * way > c.to * 1.05) return 0;
+      if (rise * way < c.from * 0.98 || rise * way > c.to * CRAWL_SLACK) return 0;
       sum += rise; last = g;
     }
     return sum / FACE_SAMPLES;
@@ -411,7 +412,7 @@
     const grade = crawlGrade(env, S.rx, S.ry, f);
     S.jumpBuffer = 0; S.crawlT += h;
     env.placed = true; // hands, feet and knees hug the face and its crest: contacts there would fling the body
-    if (grade > c.to * 1.05) { leaveScramble(d, env, 'limp'); return; } // too steep, or nothing to hold on to
+    if (grade > c.to * CRAWL_SLACK) { leaveScramble(d, env, 'limp'); return; } // too steep, or nothing to hold on to
     if (grade < c.from * CRAWL_OFF && S.crawlT > S.blend) { // over the crest, or down at the bottom
       // a peak with a face on its far side: over it, and down that one backwards
       const far = S.rx + f * CREST_OVER, ref = faceY(env, far, S.ry);
@@ -424,7 +425,7 @@
     // speed along the surface; loose ground gives way under it
     const speed = move > 0 ? CRAWL[keys.run ? 1 : 0] - c.slip : move < 0 ? -CRAWL_DOWN - c.slip : -c.slip;
     let step = speed * h, nx = Math.max(env.left() + 0.3, Math.min(env.right() - 0.3, S.rx + f * step * cos));
-    if (step > 0 && crawlGrade(env, nx, S.ry, f) > c.to) { nx = S.rx; step = 0; } // a face too steep ahead: stay
+    if (step > 0 && crawlGrade(env, nx, S.ry, f) > c.to * CRAWL_SLACK) { nx = S.rx; step = 0; } // a face too steep ahead: stay
     const ground = faceY(env, nx, S.ry);
     if (ground - S.ry > DROP) { takeOff(d); leaveScramble(d, env, 'air'); return; }
     S.rx = nx; S.ry = ground; S.vx = f * speed * cos;

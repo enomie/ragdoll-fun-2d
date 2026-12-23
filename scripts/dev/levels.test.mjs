@@ -53,6 +53,13 @@ test('the steep ramp and the earth bank are climbed on all fours', () => {
   }
 });
 
+test('the earth bank is climbed from its steeper far side too, to the left', () => {
+  level.spots.behindBank = { x: level.spots.bank.x + (212 - 203.75), y: floorY };
+  const r = play('behindBank', { left: true }, 6);
+  delete level.spots.behindBank;
+  assert.ok(r.modes.has('scramble') && r.top < floorY - 3.7, [...r.modes].join(' ') + ', hips ' + (floorY - r.top).toFixed(2));
+});
+
 test('over the top of the steep ramp one stands up on the plateau, without being flung', () => {
   const r = play('ramp', { right: true }, 4.9), plateau = level.spots.ramp.x + (93 - 89.25);
   assert.equal(BR.control.mode(), 'stand');
