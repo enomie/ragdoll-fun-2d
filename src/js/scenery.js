@@ -159,7 +159,8 @@
     for (let x = view.left; x < view.right; x += PAD_EVERY) if (x + PAD_W > x0 && x < x1) ctx.fillRect(x + (PAD_EVERY - PAD_W) / 2, view.ceiling - BR.GRID, PAD_W, BR.GRID);
   }
 
-  const MOUNT = { lattice: mix(P.c3, P.g6, 0.3), post: mix(P.c3, P.g7, 0.45), chain: P.g7 };
+  const STEEL = mix(P.c3, P.g6, 0.3);
+  const MOUNT = { lattice: STEEL, head: STEEL, peak: STEEL, cab: STEEL, tie: mix(P.c3, P.g7, 0.45), post: mix(P.c3, P.g7, 0.45), chain: P.g7, ring: P.g7, weight: P.g6, window: mix(P.g1, P.c11, 0.5) };
 
   BR.scenery = { draw, WALL, MOUNT };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,6 +12,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
 | mount | a part of the structure right behind the obstacles (lattice, post, chain; `mounts` in `levels.js`): holds them, takes rope anchors, nothing collides with it | support, hanger |
 | lattice / post / chain | the kinds of mounts: a truss (crane mast or jib), a thin upright, links hanging from above | truss, strut, cable |
+| crane | mounts that make a tower crane: mast, slewing ring, head, jib with its two arms, peak with ties, cab, weight (`crane` in `levels.js`) | - |
+| piece | one flat polygon of a mount, drawn and taking rope anchors (`mounts.js`) | face (that is the climbable surface) |
 | distance layer | one of the silhouettes behind the level that move slower than the camera (`LAYERS` in `scenery.js`) | backdrop, parallax background |
 | hold | the particle a rope hangs on (`rope.hold`): hand A or hand B; one rope per hold | grip, attach point |
 | right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |

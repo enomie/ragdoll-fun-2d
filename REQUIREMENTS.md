@@ -30,7 +30,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - The camera scrolls horizontally and vertically, only when the ragdoll would leave the middle of the screen, clamped to the level — **done**.
 - In a fast fall the camera looks ahead, so one sees where one is falling — **done** (`updateCamera` in `game.js`).
 - Sky by height: pale horizon, blue sky, clouds, dark space with stars; compressed like a cartoon, not realistic: a ten-storey high-rise, then clouds, soon space — **done** (`scenery.js`).
-- A plate at the top bounces the ragdoll off — **done**. A click on or beyond it anchors the rope on it — **done**; whether that stays is decided by playing — **open**.
+- A plate at the top bounces the ragdoll off — **done**. It takes no rope anchor.
 - How one gets up there (rope, elastic rope, drawn shapes, more anchors) — **open**, to be found by playing.
 - Gravity is the same everywhere — **done**.
 - The ragdoll stays easy to see against every part of the sky, dark space included — **open** (the black outline vanishes there).
@@ -52,7 +52,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 
 - The level is a construction site up into space. Layers from front to back: obstacles; mounts right behind them, moving with them; distance layers; sky — **done** (`mounts.js`, `scenery.js`).
 - Nothing floats: every obstacle is held by something that leads down to the floor, a house, a wall or the plate — **done** (tested).
-- A rope is anchored on material only, never in the open air — **done** (`BR.mounts.anchor`).
+- A rope is anchored only on the drawn pieces of the mount layer (and house fronts), exactly where one clicks, without grid; not on obstacles, walls, floor or plate — **done** (`BR.mounts.anchor`).
 - Three distance layers with parallax across and up, built on their own coarser grids — **done** (first version); tuning speeds, colours and content by playing — **open**.
 - Readable at a glance: obstacles solid, mounts as lattice in a muted colour, distance fading into the sky — **done** (first version).
 - Mounts drawn as a richer kit (brackets, crane hooks, scaffold bays) — **open**.

@@ -1,77 +1,93 @@
-/* Ragdoll Fun — mounts: the structure right behind the action (crane masts and jibs, posts, chains) that holds the obstacles and takes rope
- * anchors. Nothing collides with it and ropes pass in front of it. A rope is anchored on material only: a mount, a house front, an obstacle,
- * a wall, the floor or the ceiling plate (BR.mounts.anchor). Level data: `mounts` in levels.js, { x0, y0, x1, y1, kind } in world metres. */
+/* Ragdoll Fun — mounts: the structure right behind the action (cranes, posts, chains) that holds the obstacles and takes rope anchors.
+ * Nothing collides with it and ropes pass in front of it. A rope is anchored only on what is drawn of this layer: a drawn piece of a mount or a
+ * house front (BR.mounts.anchor). Level data: `mounts` in levels.js, { x0, y0, x1, y1, kind } in world metres; the kind and the box give
+ * the pieces (flat polygons), made once, for drawing and for anchoring. */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
-  const SURFACE = 0.01; // m, an anchor on an obstacle sits this far outside it
+  const TOUCH = 0.03; // m, a click this close to a piece is still on it
   const out = { x: 0, y: 0 }, pushed = { x: 0, y: 0, nx: 0, ny: 0 };
 
-  const inBox = (b, x, y) => x >= b.x0 - 1e-6 && x <= b.x1 + 1e-6 && y >= b.y0 - 1e-6 && y <= b.y1 + 1e-6;
+  const rect = (x0, y0, x1, y1) => BR.polygon.make([x0, x1, x1, x0], [y0, y0, y1, y1]);
 
-  /** Is (x, y) on a mount or a house front? */
+  /** A lattice along its longer side: two chords one step thick, diagonals between them, starting at the top or at the left
+   *  (at the right with `flip`), and a closing bar at the other end. */
+  function lattice(m) {
+    const G = BR.GRID, mast = m.x1 - m.x0 < m.y1 - m.y0;
+    const length = mast ? m.y1 - m.y0 : m.x1 - m.x0, inner = (mast ? m.x1 - m.x0 : m.y1 - m.y0) - 2 * G, bay = inner + G;
+    // a point from its way along the lattice and its way across it
+    const px = (along, across) => (mast ? m.x0 + across : m.flip ? m.x1 - along : m.x0 + along);
+    const py = (along, across) => (mast ? m.y0 + along : m.y0 + across);
+    const piece = (points) => BR.polygon.make(points.map((p) => px(p[0], p[1])), points.map((p) => py(p[0], p[1])));
+    const pieces = [0, G + inner].map((c) => piece([[0, c], [length, c], [length, c + G], [0, c + G]]));
+    for (let n = 0; n * bay + bay <= length + 1e-6; n++) {
+      const at = n * bay, a = n % 2 ? G + inner : G, b = n % 2 ? G : G + inner;
+      pieces.push(piece([[at, a], [at + G, a], [at + inner + G, b], [at + inner, b]]));
+    }
+    pieces.push(piece([[length - G, G], [length, G], [length, G + inner], [length - G, G + inner]]));
+    return pieces;
+  }
+
+  function build(m) {
+    const G = BR.GRID, { x0, y0, x1, y1 } = m;
+    if (m.kind === 'lattice') return lattice(m);
+    if (m.kind === 'peak') { // the A on top of a mast: two legs and a flat tip
+      const mid = (x0 + x1) / 2;
+      return [BR.polygon.make([x0, mid - G, mid, x0 + G], [y1, y0, y0, y1]), BR.polygon.make([x1 - G, mid, mid + G, x1], [y1, y0, y0, y1])];
+    }
+    if (m.kind === 'tie') { // a bar from corner to corner; `flip`: falling to the right
+      const left = m.flip ? y0 : y1 - G, right = m.flip ? y1 - G : y0;
+      return [BR.polygon.make([x0, x1, x1, x0], [left, right, right + G, left + G])];
+    }
+    if (m.kind === 'chain') { // links, long and short in turn
+      const pieces = [], w = x1 - x0;
+      for (let y = y0; y < y1 - 1e-6; y += 2 * G) {
+        pieces.push(rect(x0, y, x1, Math.min(y1, y + G)));
+        if (y + G < y1 - 1e-6) pieces.push(rect(x0 + w / 4, y + G, x1 - w / 4, Math.min(y1, y + 2 * G)));
+      }
+      return pieces;
+    }
+    return [rect(x0, y0, x1, y1)];
+  }
+
+  const piecesOf = (m) => m.pieces || (m.pieces = build(m));
+
+  /** Is (x, y) on a drawn piece of a mount or on a house front? */
   function mounted(level, floorY, x, y) {
     const mounts = level.mounts || [], facades = level.facades || [];
-    for (let i = 0; i < mounts.length; i++) if (inBox(mounts[i], x, y)) return true;
+    for (let i = 0; i < mounts.length; i++) {
+      const m = mounts[i];
+      if (x < m.x0 - TOUCH || x > m.x1 + TOUCH || y < m.y0 - TOUCH || y > m.y1 + TOUCH) continue;
+      const pieces = piecesOf(m);
+      for (let k = 0; k < pieces.length; k++) if (BR.polygon.push(pieces[k], x, y, TOUCH, pushed)) return true;
+    }
     for (let i = 0; i < facades.length; i++) { const f = facades[i]; if (x >= f.x0 && x <= f.x1 && y >= floorY - f.storeys * BR.STOREY && y <= floorY) return true; }
     return false;
   }
 
-  /** Where a rope aimed at (x, y) gets anchored, or null if there is nothing to hold it. A point on a mount snaps to the grid, one on an
-   *  obstacle to its surface, one beyond the walls, floor or plate onto them. The result is reused. */
-  function anchor(level, solids, floorY, ceiling, x, y) {
-    const G = BR.GRID, left = -level.w / 2, right = level.w / 2;
-    if (x <= left || x >= right || y <= ceiling || y >= floorY) {
-      out.x = Math.max(left, Math.min(right, x)); out.y = Math.max(ceiling, Math.min(floorY, y));
-      return out;
-    }
-    const gx = left + Math.round((x - left) / G) * G, gy = floorY - Math.round((floorY - y) / G) * G;
-    for (let k = 0; k < solids.length; k++) {
-      if (!BR.polygon.push(solids[k], x, y, SURFACE, pushed)) continue;
-      // along the face the point snaps to the grid, across it it stays on the surface
-      out.x = Math.abs(pushed.nx) < 1e-6 ? gx : pushed.x; out.y = Math.abs(pushed.ny) < 1e-6 ? gy : pushed.y;
-      if (!BR.polygon.push(solids[k], out.x, out.y, SURFACE / 2, pushed)) return out;
-    }
-    if (!mounted(level, floorY, gx, gy)) return null;
-    out.x = gx; out.y = gy;
+  /** Where a rope aimed at (x, y) gets anchored: just there, or null if the layer has nothing there. The result is reused. */
+  function anchor(level, floorY, x, y) {
+    if (!mounted(level, floorY, x, y)) return null;
+    out.x = x; out.y = y;
     return out;
   }
 
-  // drawing: flat fills on the grid; a lattice is two chords one step thick with diagonals between them
-  function diagonal(ctx, ax, ay, bx, by, wx, wy) {
-    ctx.moveTo(ax, ay); ctx.lineTo(ax + wx, ay + wy); ctx.lineTo(bx + wx, by + wy); ctx.lineTo(bx, by); ctx.closePath();
-  }
-
-  /** A lattice along its longer side; only the bays between from and to (world, along that side) are drawn. */
-  function lattice(ctx, m, from, to) {
-    const G = BR.GRID, across = m.x1 - m.x0 < m.y1 - m.y0; // a mast
-    const start = across ? m.y0 : m.x0, end = across ? m.y1 : m.x1;
-    const inner = (across ? m.x1 - m.x0 : m.y1 - m.y0) - 2 * G, bay = inner + G;
-    const low = (across ? m.x0 : m.y0) + G, high = low + inner;
-    ctx.beginPath();
-    if (across) { ctx.rect(m.x0, m.y0, G, m.y1 - m.y0); ctx.rect(m.x1 - G, m.y0, G, m.y1 - m.y0); }
-    else { ctx.rect(m.x0, m.y0, m.x1 - m.x0, G); ctx.rect(m.x0, m.y1 - G, m.x1 - m.x0, G); }
-    let n = Math.max(0, Math.floor((from - start) / bay));
-    for (let at = start + n * bay; at + bay <= end + 1e-6 && at < to; at += bay, n++) {
-      const a = n % 2 ? high : low, b = n % 2 ? low : high;
-      if (across) diagonal(ctx, a, at, b, at + inner, 0, G);
-      else diagonal(ctx, at, a, at + inner, b, G, 0);
-    }
-    ctx.fill();
-  }
-
-  /** Draw the mounts that are on screen; colours = { lattice, post, chain }. */
+  /** Draw the mounts that are on screen, flat fills; colours by kind. */
   function draw(ctx, mounts, view, colors) {
-    const G = BR.GRID, x0 = view.camX - view.w / view.ppm / 2, x1 = x0 + view.w / view.ppm, y0 = view.camY, y1 = y0 + view.h / view.ppm;
+    const x0 = view.camX - view.w / view.ppm / 2, x1 = x0 + view.w / view.ppm, y0 = view.camY, y1 = y0 + view.h / view.ppm;
     for (let i = 0; mounts && i < mounts.length; i++) {
       const m = mounts[i];
       if (m.x1 < x0 || m.x0 > x1 || m.y1 < y0 || m.y0 > y1) continue;
+      const pieces = piecesOf(m);
       ctx.fillStyle = colors[m.kind];
-      if (m.kind === 'lattice') { const mast = m.x1 - m.x0 < m.y1 - m.y0; lattice(ctx, m, mast ? y0 - 2 : x0 - 2, mast ? y1 : x1); }
-      else if (m.kind === 'post') ctx.fillRect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0);
-      else for (let y = m.y0; y < m.y1 - 1e-6; y += 2 * G) { // chain: links, long and short in turn
-        ctx.fillRect(m.x0, y, m.x1 - m.x0, G); ctx.fillRect(m.x0 + (m.x1 - m.x0) / 4, y + G, (m.x1 - m.x0) / 2, Math.min(G, m.y1 - y - G));
+      ctx.beginPath();
+      for (let k = 0; k < pieces.length; k++) {
+        const f = pieces[k];
+        ctx.moveTo(f.x[0], f.y[0]);
+        for (let p = 1; p < f.n; p++) ctx.lineTo(f.x[p], f.y[p]);
+        ctx.closePath();
       }
+      ctx.fill();
     }
   }
 

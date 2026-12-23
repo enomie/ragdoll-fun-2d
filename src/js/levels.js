@@ -61,8 +61,28 @@
   const post = (x, h0, h1) => mount('post', x, x + 2 * BR.GRID, h0, h1); // a steel post
   const chain = (x, h0, h1) => mount('chain', x, x + BR.GRID, h0, h1);
   const mast = (x, height) => mount('lattice', x, x + 4 * BR.GRID, 0, height);
-  const jib = (x0, x1, height) => mount('lattice', x0, x1, height, height + 3 * BR.GRID);
-  const crane = (x, from, to, height) => [mast(x, height + 3 * BR.GRID), jib(from, to, height)]; // height: underside of the jib
+  /** A tower crane: the mast at x, the jib (underside at `height`) from `from` to `to`. Mast and jib meet in a slewing ring and a solid
+   *  head; above it a peak with a tie to each arm, a cab below the longer arm, a weight under the end of the shorter one. An arm is at least
+   *  ARM long, so a mast at an end of its jib gets a counter arm. */
+  const ARM = 3;
+  function crane(x, from, to, height) {
+    const G = BR.GRID, right = x + 4 * G, top = height + 3 * G, tip = top + 6 * G;
+    from = Math.min(from, x - ARM); to = Math.max(to, right + ARM);
+    const longRight = to - right >= x - from, part = (kind, x0, x1, h0, h1, flip) => Object.assign(mount(kind, x0, x1, h0, h1), { flip });
+    const reach = (arm) => Math.round((arm * 2) / 3 / G) * G; // where a tie meets its arm
+    const side = longRight ? right : x - 4 * G;
+    return [
+      mast(x, height - G),
+      part('ring', x - G, right + G, height - G, height),
+      part('head', x, right, height, top),
+      part('lattice', from, x, height, top, true), part('lattice', right, to, height, top, false),
+      part('peak', x, right, top, tip),
+      part('tie', x - reach(x - from), x + 2 * G, top, tip, false), part('tie', x + 2 * G, right + reach(to - right), top, tip, true),
+      part('cab', side, side + 4 * G, height - 5 * G, height - G),
+      part('window', side + G, side + 3 * G, height - 4 * G, height - 2 * G),
+      longRight ? part('weight', from, from + 6 * G, height - 4 * G, height) : part('weight', to - 6 * G, to, height - 4 * G, height),
+    ];
+  }
 
   const mounts = [
     // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station

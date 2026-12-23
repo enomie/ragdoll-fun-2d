@@ -54,10 +54,6 @@
   /** A pane breaks: gone for the ragdoll, the rope and the eye at once; shards and a crash remain. */
   function shatter(pane, vx, vy) {
     solids.splice(solids.indexOf(pane), 1); shapes.splice(shapes.indexOf(pane), 1);
-    for (let k = 0; k < S.ropes.length; k++) { // a rope anchored on the pane alone comes off with it
-      const r = S.ropes[k];
-      if (r.on && BR.polygon.push(pane, r.px[0], r.py[0], 0.05, {}) && !BR.mounts.mounted(level, view.floorY, r.px[0], r.py[0])) { r.on = false; updateHud(); }
-    }
     for (let k = 0; k < S.ropes.length; k++) BR.rope.drop(S.ropes[k], pane);
     shards.burst(pane, vx, vy);
     events.push('shatter', pane.mat, 1, (pane.x0 + pane.x1) / 2);
@@ -133,9 +129,9 @@
     document.getElementById('hint').textContent = BR.t(view.aim.on ? 'hud.aim' : 'hud.hint');
   }
 
-  /** Aim the loose end at (x, y): it snaps to what would hold it; the aim is blocked if nothing does or an obstacle is in the way. */
+  /** Aim the loose end at (x, y): the aim is blocked if the mount layer has nothing there to hold it or an obstacle is in the way. */
   function aimAt(x, y) {
-    const d = S.doll, h = view.aim.hold, at = BR.mounts.anchor(level, solids, view.floorY, view.ceiling, x, y);
+    const d = S.doll, h = view.aim.hold, at = BR.mounts.anchor(level, view.floorY, x, y);
     view.aim.x = at ? at.x : x; view.aim.y = at ? at.y : y;
     view.aim.blocked = !at || BR.rope.blocked(solids, d.x[h], d.y[h], view.aim.x, view.aim.y);
   }

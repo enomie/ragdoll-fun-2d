@@ -13,7 +13,7 @@
     'hud.normal': 'Normal rope',
     'hud.soundOn': 'Sound on',
     'hud.soundOff': 'Sound off',
-    'hud.aim': 'Click on steel or stone to anchor the rope',
+    'hud.aim': 'Click on a crane, post, chain or house to anchor the rope',
     'hud.hint': 'Drag the ragdoll',
   };
 })(typeof window !== 'undefined' ? window : globalThis);
