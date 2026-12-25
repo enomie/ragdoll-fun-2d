@@ -5,6 +5,10 @@
   (BR.locales = BR.locales || {}).de = {
     'app.title': 'Ragdoll Fun',
     'hud.reset': 'Neustart',
+    'hud.walkLeft': 'Nach links',
+    'hud.walkRight': 'Nach rechts',
+    'hud.jump': 'Springen / hochklettern',
+    'hud.crouch': 'Ducken / runterklettern',
     'hud.cutRight': 'Rechtes Seil kappen',
     'hud.cutLeft': 'Linkes Seil kappen',
     'hud.attachRight': 'Rechtes Seil anhängen',

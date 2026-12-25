@@ -130,6 +130,7 @@
 
   function label(el, key) { el.title = BR.t(key); el.setAttribute('aria-label', el.title); }
 
+  const PRESS_LABELS = { left: 'hud.walkLeft', right: 'hud.walkRight', up: 'hud.jump', down: 'hud.crouch' };
   function updateHud() {
     // each hand has one slot in the bar: attach while it is free, cut once its rope is on
     ATTACH.forEach(function (id, k) {
@@ -150,6 +151,7 @@
     sound.classList.toggle('muted', muted);
     label(sound, muted ? 'hud.soundOff' : 'hud.soundOn');
     label(document.getElementById('btn-reset'), 'hud.reset');
+    pads.forEach(function (b) { label(b, PRESS_LABELS[b.getAttribute('data-press')]); });
   }
 
   /** Aim the loose end at (x, y): the aim is blocked if the mount layer has nothing there to hold it or an obstacle is in the way. */
@@ -219,7 +221,10 @@
   root.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || BR.screen.blocked()) return; // Cmd+R reloads, it does not also reset
     if (e.key === 'm' || e.key === 'M') toggleSound();
-    if (e.key === 'r' || e.key === 'R') reset();
+    if (e.key === 'n' || e.key === 'N') reset();
+    // L and R do what the button of that hand does: attach its rope (again: cancel), or cut it
+    const hand = e.key === 'r' || e.key === 'R' ? 0 : e.key === 'l' || e.key === 'L' ? 1 : -1;
+    if (hand >= 0 && !e.repeat) { if (S.ropes[hand].on) cutRope(hand); else toggleRope(hand); }
     // at the foot of a crane C takes its control, elsewhere it attaches a rope
     if ((e.key === 'c' || e.key === 'C') && !e.repeat && !view.aim.on && toggleCrane()) return;
     if (e.key === 'Escape') BR.craneControl.off();
@@ -240,6 +245,19 @@
     b.hidden = state === 'away'; b.setAttribute('aria-pressed', on);
     label(b, on ? 'hud.craneOff' : 'hud.craneOn');
   }
+  // arrow buttons: held as long as the finger (or mouse button) is down, several at once
+  const pads = Array.prototype.slice.call(document.querySelectorAll('[data-press]'));
+  pads.forEach(function (b) {
+    const name = b.getAttribute('data-press');
+    const lift = function () { if (!b.classList.contains('pressed')) return; b.classList.remove('pressed'); BR.control.press(name, false); };
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      if (e.button > 0) return;
+      try { b.setPointerCapture(e.pointerId); } catch (_) { /* old browsers */ }
+      b.classList.add('pressed'); BR.control.press(name, true);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, lift);
+  });
   root.addEventListener('resize', resize);
 
   const KNOCK_SPEED = 1.2; // m/s, a hook or load coming at the standing figure this fast knocks it over

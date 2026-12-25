@@ -10,7 +10,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - The ragdoll braces against a rope: standing and getting up depend on the direction of the pull and the grip of the ground, not on its force alone; it leans away from the anchor — **done** (`holds` in `control.js`); fine-tuning by playing — **open**.
 - Climbing up a rope and letting oneself down (Tarzan), Arrow up / down — **done** (state `climb` in `control.js`).
 - Catching the edge of a wall or platform when jumping at it or barely reaching it while falling, hanging, pulling up — **done** (`src/js/ledge.js`; test spots `wall` and `rope`). Climbing a wall means catching an edge; smooth faces cannot be climbed.
-- Climbing and ledges by touch — **open** (with the touch controls).
+- Climbing and ledges by touch — **done** (the arrow buttons).
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
 - Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns grey and dashed) — **done**.
@@ -83,7 +83,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 ## Controls
 
 - Mouse / touch: drag any body part and throw it — **done**. Must work while the camera scrolls — **done**.
-- `R` / Reset, `C` / attach a rope, `X` / `Z` / cut the right or left rope — **done**.
+- `N` / Reset, `L` / `R` as the left / right hand button, `C` / attach a rope, `X` / `Z` / cut the right or left rope — **done**.
 - The ragdoll starts standing on the ground at the left wall of the level, rope detached — **done**.
 - On a rope Arrow up / down climbs, on a ledge Arrow up pulls up and Arrow down lets go — **done**.
 - Arrow down while standing crouches, with a direction it walks crouched; a low passage in the test level needs it — **done** (`control.js`).
@@ -95,7 +95,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then curses at the sky with a shaken fist, silently (no voice) — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
-- Touch controls for walk, run and jump (mobile) — **open**.
+- Arrow buttons for walking (bottom left) and jumping / crouching (bottom right) — **done**; running by touch — **open**.
 - Drawing shapes with the pointer (ink) — **open**.
 - Top bar: reset at the top left and sound on / off and fullscreen at the top right as SVG icons without background, the rope buttons centred at the bottom (left hand on the left, right hand on the right), the rope type as a button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).
 

@@ -38,6 +38,15 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><g class="full-off"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></g><g class="full-on"><path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/></g></svg>
     </button>
   </div>
+  <!-- arrow buttons for walking (bottom left) and for jumping and crouching (bottom right); they act like the arrow keys -->
+  <div id="pad-walk" class="pad">
+    <button type="button" data-press="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button>
+    <button type="button" data-press="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg></button>
+  </div>
+  <div id="pad-jump" class="pad">
+    <button type="button" data-press="up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/></svg></button>
+    <button type="button" data-press="down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M18 13l-6 6"/><path d="M6 13l6 6"/></svg></button>
+  </div>
   <div id="install-hint" class="notice" hidden><p data-i18n="screen.install"></p></div>
   <div id="turn-notice" class="notice" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>

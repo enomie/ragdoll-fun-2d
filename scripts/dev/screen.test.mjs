@@ -20,3 +20,13 @@ test('other browser shortcuts are swallowed while immersive only', () => {
 test('the keys of the game and of the developer are left alone', () => {
   for (const k of ['ArrowLeft', 'ArrowUp', ' ', 'Shift', 'r', 'c', 'Escape', 'F11', 'F12']) assert.ok(!BR.screen.swallows(key(k), true), k);
 });
+
+test('an arrow button holds its arrow key', async () => {
+  await import('../../src/js/physics.js');
+  await import('../../src/js/skeleton.js');
+  await import('../../src/js/control.js');
+  for (const name of ['left', 'right', 'up', 'down']) {
+    BR.control.press(name, true); assert.ok(BR.control.keys[name], name);
+    BR.control.press(name, false); assert.ok(!BR.control.keys[name], name);
+  }
+});

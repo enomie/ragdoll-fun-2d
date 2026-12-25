@@ -16,6 +16,13 @@ html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; 
 #hud button.icon[hidden] { display: none; }
 #btn-fullscreen .full-on, #btn-fullscreen.active .full-off { display: none; }
 #btn-fullscreen.active .full-on { display: inline; }
+/* arrow buttons in the bottom corners: walk side by side, jump over crouch */
+.pad { position: fixed; display: flex; gap: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+#pad-walk { left: calc(8px + env(safe-area-inset-left)); }
+#pad-jump { right: calc(8px + env(safe-area-inset-right)); flex-direction: column; }
+.pad button { display: flex; align-items: center; justify-content: center; width: 60px; height: 48px; padding: 0; color: var(--g1); background: var(--g9); border: 0; border-radius: 10px; cursor: pointer; touch-action: none; }
+.pad button.pressed { background: var(--g8); }
+.pad svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 /* over the whole game: turn the device; how to get the whole screen on an iPhone */
 .notice { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; line-height: 1.5; color: var(--g1); background: var(--g10); }
 .notice[hidden] { display: none; }
