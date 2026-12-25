@@ -97,9 +97,9 @@ test('a load and the body push each other by their weights and keep the momentum
   assert.ok(Math.abs(momentum() - before) < 1e-6 * Math.abs(before));
 });
 
-test('a crate and a beam can be stood on: their obstacle moves with them and gives way to weight', () => {
+test('a crate, a beam and a toilet can be stood on: their obstacle moves with them and gives way to weight', () => {
   const decks = BR.mounts.decks(level.hangs);
-  assert.ok(decks.length > 1 && decks.every((o) => ['crate', 'beam'].includes(o.hang.load) && BR.materials[o.mat]));
+  assert.ok(decks.length > 1 && decks.every((o) => ['crate', 'beam', 'toilet'].includes(o.hang.load) && BR.materials[o.mat]));
   const o = decks[0], h = o.hang;
   BR.mounts.reset(level.hangs, DT);
   const x = o.x[0];

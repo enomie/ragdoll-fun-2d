@@ -72,7 +72,7 @@
   const stateOf = (h) => h.state || rest(h);
 
   // the loads one can stand on and hold on to the edges of
-  const DECKS = { crate: true, beam: true };
+  const DECKS = { crate: true, beam: true, toilet: true };
   const CORNERS = [[-1, 0], [1, 0], [1, 1], [-1, 1]]; // side of the load, upper or lower
   /** Move the obstacle of a deck to where its load is. */
   function shape(h, moved) {
@@ -378,7 +378,7 @@
   }
 
   // what a crane's cable carries, around the pivot in the hook's bowl, y down: half its width, its upper and lower side below the pivot, its kg, its material
-  const LOADS = { hook: { w: 0, top: 0, h: 0, mass: 0, mat: 'metal' }, crate: { w: 0.6, top: 0.6, h: 1.5, mass: 450, mat: 'wood' }, pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750, mat: 'metal' }, beam: { w: 1.5, top: 0.75, h: 1, mass: 320, mat: 'metal' }, bucket: { w: 0.45, top: 0.5, h: 1.3, mass: 1100, mat: 'metal' } };
+  const LOADS = { hook: { w: 0, top: 0, h: 0, mass: 0, mat: 'metal' }, crate: { w: 0.6, top: 0.6, h: 1.5, mass: 450, mat: 'wood' }, pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750, mat: 'metal' }, beam: { w: 1.5, top: 0.75, h: 1, mass: 320, mat: 'metal' }, bucket: { w: 0.45, top: 0.5, h: 1.3, mass: 1100, mat: 'metal' }, toilet: { w: 0.625, top: 0.625, h: 2.875, mass: 150, mat: 'plastic' } };
   const HOOK = { w: 0.19, top: -0.05, h: 0.71 }, PIVOT = 0.62; // the hook below the cable's end; how far below it a load hangs
   const HOOK_MASS = 80, CABLE_MASS = 2.5; // kg of the hook block; kg per m of cable
   const SWAY = 0.3, PULL = 9.81, CABLE = 0.05, SLING = 0.06; // m a cable's end is pushed to a side; m/s2 of gravity; m thick
@@ -422,6 +422,13 @@
     } else if (kind === 'beam') {
       ctx.fillStyle = colors.beam; ctx.fillRect(-l.w, upper, 2 * l.w, 0.08); ctx.fillRect(-l.w, l.h - 0.08, 2 * l.w, 0.08); 
       ctx.fillStyle = colors.web; ctx.fillRect(-l.w, upper + 0.08, 2 * l.w, l.h - upper - 0.16);
+    } else if (kind === 'toilet') { // a portable toilet: roof, door with its vent slots and handle, a skid below
+      const t = upper, b = l.h;
+      ctx.fillStyle = colors.toilet; ctx.fillRect(-l.w, t, 2 * l.w, b - t);
+      ctx.fillStyle = colors.roof; ctx.fillRect(-l.w, t, 2 * l.w, 0.25); ctx.fillRect(-l.w, b - 0.125, 2 * l.w, 0.125);
+      ctx.fillStyle = colors.door; ctx.fillRect(-0.375, t + 0.375, 0.75, b - t - 0.5);
+      ctx.fillStyle = colors.roof; ctx.fillRect(-0.25, t + 0.5, 0.5, 0.0625); ctx.fillRect(-0.25, t + 0.625, 0.5, 0.0625);
+      ctx.fillRect(0.125, t + 1.25, 0.125, 0.25);
     } else { // a concrete bucket
       ctx.fillStyle = colors.bucket; ctx.beginPath();
       ctx.moveTo(-l.w, upper); ctx.lineTo(l.w, upper); ctx.lineTo(l.w * 0.4, l.h); ctx.lineTo(-l.w * 0.4, l.h); ctx.closePath(); ctx.fill();

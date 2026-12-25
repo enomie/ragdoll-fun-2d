@@ -41,7 +41,7 @@ A web page cannot block system gestures (home, control centre, notifications) or
 
 ## World
 
-One level, a construction site far higher than the screen: the ground with cranes and a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The cranes differ in height and reach, and on some a load swings from the cable at the start and comes to rest; pull on it with a rope and it gives way as far as its weight lets it. Crates and beams can be stood on and climbed. The camera scrolls in both directions and looks ahead when you fall fast.
+One level, a construction site far higher than the screen: the ground with cranes and a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The cranes differ in height and reach, and on some a load swings from the cable at the start and comes to rest; pull on it with a rope and it gives way as far as its weight lets it. Crates, beams and a portable toilet can be stood on and climbed. The camera scrolls in both directions and looks ahead when you fall fast.
 
 ## Test tools
 

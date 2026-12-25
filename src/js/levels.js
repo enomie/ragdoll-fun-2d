@@ -107,7 +107,7 @@
     // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station, each crane a different one
     ...crane(112, 106, 124, 11, { at: 120, drop: 5, load: 'bucket' }),
     ...crane(124.5, 126, 144, 9, { at: 134, drop: 2, load: 'beam' }), ...crane(159.75, 156, 174, 7, { at: 168, drop: 2.5 }),
-    ...crane(179.5, 177, 194, 10, { at: 186, drop: 3, load: 'crate' }), ...crane(197.5, 196, 214, 9), ...crane(216.5, 215, 233, 11.5, { at: 226, drop: 4.5, load: 'pipes' }),
+    ...crane(179.5, 177, 194, 10, { at: 186, drop: 3, load: 'crate' }), ...crane(197.5, 196, 214, 9, { at: 205, drop: 3, load: 'toilet' }), ...crane(216.5, 215, 233, 11.5, { at: 226, drop: 4.5, load: 'pipes' }),
     ...crane(236, 234, 247, 10, { at: 246, drop: 2 }), ...crane(249.5, 249, 266, 8.5, { at: 260, drop: 3, load: 'bucket' }),
     ...crane(271, 268, 284, 10.5, { at: 282, drop: 4, load: 'beam' }), ...crane(287, 285, 300, 8, { at: 297, drop: 2.5, load: 'crate' }),
     // the hopper hangs on the first jib, the scaffold and the slab stand on posts
