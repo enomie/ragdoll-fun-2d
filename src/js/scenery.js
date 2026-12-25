@@ -160,7 +160,7 @@
   }
 
   const STEEL = mix(P.c3, P.g6, 0.3);
-  const MOUNT = { lattice: STEEL, head: STEEL, peak: STEEL, cab: STEEL, tie: P.g7, foot: P.g6, post: mix(P.c3, P.g7, 0.45), chain: P.g7, ring: P.g7, weight: P.g6, window: mix(P.g1, P.c11, 0.5), hook: P.c4, crate: mix(P.c8, P.g5, 0.2), lath: mix(P.c8, P.g8, 0.4), pipes: mix(P.c9, P.g5, 0.2), beam: mix(P.c16, P.g5, 0.25), bucket: mix(P.c15, P.g5, 0.3) }; // none in a rope's colour
+  const MOUNT = { lattice: STEEL, head: STEEL, peak: STEEL, cab: STEEL, tie: P.g7, foot: P.g6, post: mix(P.c3, P.g7, 0.45), chain: P.g7, ring: P.g7, weight: P.g6, window: mix(P.g1, P.c11, 0.5), hook: STEEL, sling: P.g9, crate: mix(P.c8, P.g5, 0.2), lath: mix(P.c8, P.g8, 0.4), pipes: mix(P.c9, P.g5, 0.2), bore: mix(P.c9, P.g8, 0.55), beam: mix(P.c16, P.g5, 0.25), bucket: mix(P.c15, P.g5, 0.3) }; // none in a rope's colour
 
   BR.scenery = { draw, WALL, MOUNT };
 })(typeof window !== 'undefined' ? window : globalThis);

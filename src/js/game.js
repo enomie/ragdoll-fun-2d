@@ -145,7 +145,7 @@
     const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
     rope.elastic = S.elastic; S.ropes[k] = rope;
     const on = BR.mounts.anchor(level, view.floorY, x, y, S.time); // on a swinging load the anchor moves with it
-    if (on && on.hang) { rope.hang = on.hang; rope.u = on.u; rope.v = on.v; } view.aim.on = false; updateHud();
+    if (on && on.hang) { rope.hang = on.hang; rope.u = on.u; rope.v = on.v; rope.onLoad = on.onLoad; } view.aim.on = false; updateHud();
   }
 
   /** Attach: start aiming from the first free hand; while aiming: cancel. */
