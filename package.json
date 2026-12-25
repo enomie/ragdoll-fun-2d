@@ -8,6 +8,7 @@
     "start": "vite",
     "test": "node --test scripts/dev/",
     "check:palette": "node scripts/check-palette.mjs",
+    "icons": "node scripts/make-icons.mjs",
     "tree": "node scripts/src-tree.mjs",
     "backup": "node scripts/backup.mjs"
   },

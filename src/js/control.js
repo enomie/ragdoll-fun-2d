@@ -120,6 +120,7 @@
 
   function setKey(e, down) {
     const k = e.key;
+    if (down && (e.ctrlKey || e.metaKey || e.altKey || (BR.screen && BR.screen.blocked()))) return; // a browser shortcut, or the game stands still
     if (k === 'ArrowLeft') keys.left = down;
     else if (k === 'ArrowRight') keys.right = down;
     else if (k === 'Shift') keys.run = down;
@@ -131,7 +132,8 @@
   }
   root.addEventListener('keydown', function (e) { setKey(e, true); });
   root.addEventListener('keyup', function (e) { setKey(e, false); });
-  root.addEventListener('blur', function () { keys.left = keys.right = keys.run = keys.up = keys.down = false; });
+  function releaseKeys() { keys.left = keys.right = keys.run = keys.up = keys.down = false; }
+  root.addEventListener('blur', releaseKeys);
 
   /** Does the circle (x, y, r) overlap an obstacle? */
   function solid(env, x, y, r) {
@@ -687,7 +689,7 @@
   }
 
   BR.control = {
-    keys,
+    keys, releaseKeys,
     mode: function () { return S.mode; },
     /** True while standing crouched. */
     crouching: function () { return S.mode === 'stand' && S.duck > 0.5; },

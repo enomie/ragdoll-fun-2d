@@ -107,6 +107,11 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Colours only from `palette.js`; no black drop shadows; outlines only on the ragdoll; no `shadowBlur` / `ctx.filter`; no per-frame allocations.
 - localStorage always in try/catch.
 
+- Fullscreen on / off with an icon at the top right (`F`); on an iPhone, where pages have no fullscreen, instructions to add it to the home screen — **done** (`screen.js`); trying it on real devices — **open**.
+- Touch devices play in landscape only; upright the game stands still behind a notice — **done**.
+- Browser and system controls out of the way (menu, zoom, selection, back; in fullscreen also shortcuts and sleep), as far as a web page can — **done**; system gestures cannot be blocked.
+- Installable app with icons and manifest — **done**; serving it over HTTPS — **open** (with the build).
+
 ## Project setup (guidelines)
 
 - English code and docs; UI texts via i18n with English source and German translation — **done** (`src/locales/`, `src/js/i18n.js`; locale files are plain scripts, not JSON, so file:// keeps working).

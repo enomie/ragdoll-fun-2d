@@ -2,11 +2,15 @@ src/
 ├─ css/
 │  └─ style.css
 ├─ icons/
+│  ├─ app-180.png
+│  ├─ app-192.png
+│  ├─ app-512.png
 │  ├─ bootstrap-icons-license.txt
 │  └─ tabler-license.txt
 ├─ js/
 │  ├─ audio.js
 │  ├─ control.js
+│  ├─ crane-control.js
 │  ├─ dev.js
 │  ├─ game.js
 │  ├─ i18n.js
@@ -23,6 +27,7 @@ src/
 │  ├─ rope.js
 │  ├─ sand.js
 │  ├─ scenery.js
+│  ├─ screen.js
 │  ├─ shards.js
 │  ├─ skeleton.js
 │  ├─ sound-bank.js

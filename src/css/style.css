@@ -1,4 +1,4 @@
-html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
+html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
 #view { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #hud { position: fixed; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: flex-start; padding: 8px; padding-top: calc(8px + env(safe-area-inset-top)); padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); pointer-events: none; }
 #hud-center { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
@@ -6,12 +6,21 @@ html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; 
 #hud button:active { background: var(--g8); }
 #hint { color: var(--g1); background: var(--g9); border-radius: 10px; font-size: 14px; padding: 6px 10px; }
 #hud button:disabled { opacity: 0.4; cursor: default; }
-/* reset (top left) and sound (top right): bare line icons without background */
+/* reset (top left), sound and fullscreen (top right): bare line icons without background */
 #hud button.icon, #hud button.icon:active { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; }
 #hud button.icon:active { opacity: 0.6; }
 .icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #btn-sound .sound-off, #btn-sound.muted .sound-on { display: none; }
 #btn-sound.muted .sound-off { display: inline; }
+#hud button.icon[hidden] { display: none; }
+#btn-fullscreen .full-on, #btn-fullscreen.active .full-off { display: none; }
+#btn-fullscreen.active .full-on { display: inline; }
+/* over the whole game: turn the device; how to get the whole screen on an iPhone */
+.notice { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; line-height: 1.5; color: var(--g1); background: var(--g10); }
+.notice[hidden] { display: none; }
+.notice p { margin: 0; max-width: 24em; }
+.notice svg { width: 72px; height: 72px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
 /* the buttons of a hand: its letter, or scissors to cut its rope */
 #hud button.hand { display: flex; align-items: center; justify-content: center; width: 48px; height: 44px; padding: 0; font-size: 18px; font-weight: 600; }
 #hud button.hand[hidden] { display: none; }

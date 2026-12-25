@@ -191,6 +191,7 @@
   }
 
   cv.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return; // only the main button (or a finger) plays
     const p = toWorld(e), d = S.doll;
     if (view.aim.on) { attachRope(p.x, p.y); e.preventDefault(); return; }
     if (sand.toggle(p.x, p.y)) { e.preventDefault(); return; } // the flap of a hopper
@@ -217,6 +218,7 @@
   document.getElementById('btn-sound').addEventListener('click', function () { toggleSound(); this.blur(); });
   function toggleSound() { BR.audio.setMuted(!BR.audio.muted()); updateHud(); }
   root.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || BR.screen.blocked()) return; // Cmd+R reloads, it does not also reset
     if (e.key === 'm' || e.key === 'M') toggleSound();
     if (e.key === 'r' || e.key === 'R') reset();
     // at the foot of a crane C takes its control, elsewhere it attaches a rope
@@ -326,6 +328,7 @@
     root.requestAnimationFrame(frame);
     const dt = Math.min((t - S.last) / 1000 || 0, 0.05); S.last = t;
     if (S.paused) return;
+    if (BR.screen.blocked()) { if (S.grab >= 0) release(); return; } // held upright: the game stands still
     S.acc += dt * S.speed;
     while (S.acc >= SUB) { S.acc -= SUB; tick(); }
     events.drain(playEvent);

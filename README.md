@@ -11,12 +11,14 @@ npm test       # physics determinism + rope tests
 npm run check:palette
 npm run tree   # regenerate src/src-tree.txt
 npm run backup # copy key files into .backups/
+npm run icons  # draw the app icons (src/icons/) from the palette
 ```
 
 ## Controls
 
-- Screen: reset (top left) and sound (top right) are bare icons, the rope buttons and the rope type (icons: straight rope or waved elastic rope) sit centred at the top: the right hand, the rope type, the left hand. A hand shows its letter (attach) or scissors (cut); the full names are the tooltips. Icons: the rope types are our own, the others come from [Tabler Icons](https://tabler.io/icons) ([MIT licence](src/icons/tabler-license.txt)), the scissors from [Bootstrap Icons](https://icons.getbootstrap.com) ([MIT licence](src/icons/bootstrap-icons-license.txt)).
+- Screen: reset (top left), sound and fullscreen (top right) are bare icons, the rope buttons and the rope type (icons: straight rope or waved elastic rope) sit centred at the top: the right hand, the rope type, the left hand. A hand shows its letter (attach) or scissors (cut); the full names are the tooltips. Icons: the rope types are our own, the others come from [Tabler Icons](https://tabler.io/icons) ([MIT licence](src/icons/tabler-license.txt)), the scissors from [Bootstrap Icons](https://icons.getbootstrap.com) ([MIT licence](src/icons/bootstrap-icons-license.txt)).
 - Mouse / touch: drag any body part and throw it.
+- Fullscreen: the icon at the top right or `F`. An iPhone has no fullscreen for web pages: there the icon tells how to add the game to the home screen, from where it starts without browser bars. See *Screen and browser*.
 - Arrow left / right: walk, `Shift`: run, `Space` or Arrow up: jump (with an arrow held it jumps that way). On slopes it goes slower, takes smaller steps and leans into the climb or back on the way down. Steep faces of concrete, earth or sand it climbs on all fours (keep the arrow towards the slope pressed; the other one backs down, with `Shift` it slides down; on sand it slides without a key). `Shift` also hurries climbing a rope, up and down, and pulling up onto a ledge. Pull or throw it with the pointer, hit the ground hard or let a rope lift it or pull harder than its feet can hold and it goes limp (below that it braces against the rope; an attached rope that only tugs changes nothing); once it lies still it gets up and shakes its fist at the sky.
 - Crouching: Arrow down while standing, with left / right it walks crouched. It stays down while there is something right above. `?spot=crouch` shows the low passage.
 - Climbing: with a rope leading up, Arrow up climbs it and Arrow down lets it out (`Space` still jumps). Let down far enough it stands on the ground, and with the key held it crouches. Jumping or falling past an edge the hands catch it: Arrow up or `Space` pulls up, Arrow down lets go; with Arrow up held through the jump it goes straight up and over. `?spot=wall` and `?spot=rope` show it.
@@ -26,6 +28,14 @@ npm run backup # copy key files into .backups/
 - Sound: starts with the first click or key press (browsers require it); the speaker icon at the top right or `M`.
 - Crane control: standing at the foot of a crane with a trolley, `C` (or the crane button) takes it over: Arrow up / down take the cable in and out, Arrow left / right drive the trolley, `C` or `Esc` gives it back. See `docs/crane-control.md`.
 - `R` or the reset icon at the top left: new ragdoll. The ragdoll starts on the ground without a rope. *Attach right rope* or *Attach left rope* (`C`: the first free hand, the one turned to the screen first; at a crane foot `C` takes the crane instead) starts a rope at the yellow dot of that hand and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it holds only on the drawn pieces of the layer behind the action (crane, hook and load hanging from it, post, chain, house front) and cannot be attached through an obstacle (otherwise the aim line is grey and dashed). Each hand takes one rope, in either order; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). The rope type choice (`T` switches): normal rope or elastic rope for the next attach. Each hand has its own colour, for its rope and its buttons (red right, blue left); a normal rope is a smooth line, an elastic one is waved, and stretching it makes the waves longer and flatter. `?lang=de|en`: language (default: browser language).
+
+## Screen and browser
+
+`src/js/screen.js`. On a touch device the game is played in landscape only: held upright it stands still, silent, behind a notice to turn the device (in fullscreen and as an installed app the orientation is also locked where the browser can).
+
+Always off: context menu and long press, zoom (pinch, double tap, wheel, zoom shortcuts), selecting and dragging, swiping back with a trackpad, the middle, back and forward mouse buttons. In fullscreen or as an installed app also: browser shortcuts, the display going to sleep, and the back button (an extra history entry takes it); in Chrome and Edge the keyboard is locked, so a short `Esc` belongs to the game and holding it leaves fullscreen.
+
+A web page cannot block system gestures (home, control centre, notifications) or every system shortcut, and an iPad or an Android phone can always leave fullscreen. Keyboard lock, keeping the display on and installing need a secure origin (HTTPS or localhost), so they are missing on a phone that opens the dev server over the local network.
 
 ## World
 

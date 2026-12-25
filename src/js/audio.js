@@ -102,9 +102,13 @@
     if (streamPan) streamPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)) * PAN, now, 0.1);
   }
 
+  let held = false; // silent while the game stands still (screen.js), whatever the player chose
+  function apply() { if (master) master.gain.value = muted || held ? 0 : VOLUME; }
+  function setHeld(on) { held = on; apply(); }
+
   function setMuted(on) {
     muted = on;
-    if (master) master.gain.value = on ? 0 : VOLUME;
+    apply();
     try { root.localStorage.setItem(STORE, on ? '1' : '0'); } catch (_) { /* storage blocked */ }
   }
 
@@ -118,7 +122,7 @@
   }
 
   BR.audio = {
-    play, pour, setMuted, muted: () => muted,
+    play, pour, setMuted, setHeld, muted: () => muted,
     /** For developers: the context state and how many materials are ready. */
     state: () => ({ context: ctx ? ctx.state : 'none', ready: Object.keys(buffers).length, busy: voices.filter((v) => v.source).length }),
   };

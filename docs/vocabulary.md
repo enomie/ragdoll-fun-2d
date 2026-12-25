@@ -36,6 +36,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | crouch | standing low in the knees with the torso forward (Arrow Down), walking included (code: `duck`, how far down) | squat, sneak |
 | hang | holding a ledge with both hands, feet free | dangle, cling |
 | pull-up | from hanging over the edge into the stand | mantle, vault |
+| immersive | the game has the whole screen: in fullscreen, or started as an installed app | kiosk, app mode |
+| turn notice / install hint | what covers the game on a touch device held upright / tells an iPhone how to add it to the home screen | overlay, popup, splash |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
 | aim | the phase after *Attach right / left rope* and before the anchor click: the rope runs from that hand's dot to the pointer (`view.aim`) | preview, placing |
 | obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Platforms (`boxes` per level, `BR.polygon.box`) and any other polygon (`polys`) together are `env.polys` in the game, also used by the rope |
