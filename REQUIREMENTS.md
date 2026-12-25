@@ -95,6 +95,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then curses at the sky with a shaken fist, silently (no voice) — **done** (first version, see `control.js`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
+- All buttons are square tiles of one size with icons of one style — **done**.
 - Arrow buttons for walking (bottom left) and jumping / crouching (bottom right) — **done**; running by touch — **open**.
 - Drawing shapes with the pointer (ink) — **open**.
 - Top bar: reset at the top left and sound on / off and fullscreen at the top right as SVG icons without background, the rope buttons centred at the bottom (left hand on the left, right hand on the right), the rope type as a button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).

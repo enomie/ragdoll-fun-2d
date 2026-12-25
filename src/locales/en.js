@@ -14,8 +14,6 @@
     'hud.attachRight': 'Attach right rope',
     'hud.attachLeft': 'Attach left rope',
     'hud.cancel': 'Cancel',
-    'hud.shortRight': 'R',
-    'hud.shortLeft': 'L',
     'hud.elastic': 'Elastic rope',
     'hud.normal': 'Normal rope',
     'hud.soundOn': 'Sound on',

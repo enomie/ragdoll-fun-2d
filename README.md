@@ -16,7 +16,7 @@ npm run icons  # draw the app icons (src/icons/) from the palette
 
 ## Controls
 
-- Screen: reset (top left), sound and fullscreen (top right) are bare icons, the rope buttons and the rope type (icons: straight rope or waved elastic rope) sit centred at the bottom: the left hand, the rope type, the right hand. A hand shows its letter (attach) or scissors (cut); the full names are the tooltips. Icons: the rope types are our own, the others come from [Tabler Icons](https://tabler.io/icons) ([MIT licence](src/icons/tabler-license.txt)), the scissors from [Bootstrap Icons](https://icons.getbootstrap.com) ([MIT licence](src/icons/bootstrap-icons-license.txt)).
+- Screen: reset (top left), sound and fullscreen (top right) are bare icons, the rope buttons and the rope type (icons: straight rope or waved elastic rope) sit centred at the bottom: the left hand, the rope type, the right hand. Every button is a square tile of one size. A hand shows its letter (attach) or scissors (cut); the full names are the tooltips. Icons: the rope types are our own, the others come from [Tabler Icons](https://tabler.io/icons) ([MIT licence](src/icons/tabler-license.txt)).
 - Mouse / touch: drag any body part and throw it.
 - Arrow buttons: left and right at the bottom left, up (jump, climb, pull up) and down (crouch, let down) at the bottom right; they act like the arrow keys, several at once, also while driving a crane.
 - Fullscreen: the icon at the top right or `F`. An iPhone has no fullscreen for web pages: there the icon tells how to add the game to the home screen, from where it starts without browser bars. See *Screen and browser*.

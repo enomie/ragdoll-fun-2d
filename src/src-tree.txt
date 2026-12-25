@@ -5,7 +5,6 @@ src/
 │  ├─ app-180.png
 │  ├─ app-192.png
 │  ├─ app-512.png
-│  ├─ bootstrap-icons-license.txt
 │  └─ tabler-license.txt
 ├─ js/
 │  ├─ audio.js

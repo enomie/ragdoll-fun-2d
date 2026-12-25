@@ -136,7 +136,7 @@
     ATTACH.forEach(function (id, k) {
       const b = document.getElementById(id);
       const aiming = view.aim.on && view.aim.slot === k;
-      b.textContent = aiming ? '✕' : BR.t(k ? 'hud.shortLeft' : 'hud.shortRight');
+      b.classList.toggle('aiming', aiming);
       label(b, aiming ? 'hud.cancel' : k ? 'hud.attachLeft' : 'hud.attachRight');
       b.hidden = S.ropes[k].on;
     });

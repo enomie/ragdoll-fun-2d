@@ -14,8 +14,6 @@
     'hud.attachRight': 'Rechtes Seil anhängen',
     'hud.attachLeft': 'Linkes Seil anhängen',
     'hud.cancel': 'Abbrechen',
-    'hud.shortRight': 'R',
-    'hud.shortLeft': 'L',
     'hud.elastic': 'Gummiseil',
     'hud.normal': 'Normales Seil',
     'hud.soundOn': 'Ton an',
