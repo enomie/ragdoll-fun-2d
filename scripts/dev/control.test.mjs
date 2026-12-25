@@ -250,11 +250,16 @@ test('both soles lie flat on flat ground', () => {
   }
 });
 
-test('the soles follow a slope', () => {
+test('the soles follow a slope; on a steep one the heel lifts where the ankle gives no more', () => {
   for (const rise of [0.3, 0.55]) {
     const a = onSlope(rise); a.run(1);
     assert.equal(BR.control.mode(), 'stand');
-    for (const k of [0, 1]) assert.ok(Math.abs(footAngles(a.d, k).sole - Math.atan(rise) * a.d.face) < 0.1, rise + ': ' + footAngles(a.d, k).sole.toFixed(2));
+    for (const k of [0, 1]) {
+      const f = footAngles(a.d, k), slope = Math.atan(rise) * a.d.face;
+      assert.ok(Math.abs(f.toes - slope) < 0.15, rise + ' toes: ' + f.toes.toFixed(2));
+      if (rise < 0.4) assert.ok(Math.abs(f.sole - slope) < 0.1, rise + ' sole: ' + f.sole.toFixed(2));
+      else assert.ok(f.sole < slope + 0.1, rise + ' sole: ' + f.sole.toFixed(2));
+    }
   }
 });
 
@@ -342,6 +347,19 @@ test('hands and feet are heard on a steep face, climbing up and down', () => {
   steps = 0; a.run(0.5); assert.equal(steps, 0, 'silent while holding on');
   keys.left = true; a.run(0.8); keys.left = false;
   assert.ok(steps >= 2, 'down: ' + steps);
+});
+
+test('with Shift one slides down a steep face, much faster than climbing down', () => {
+  const down = (run) => {
+    const a = onSlope(1.25), ground = a.env.groundAt; a.env.groundAt = (x, y) => Math.min(12, ground(x, y)); // a floor at the foot of the face
+    a.run(0.05); keys.right = true; a.run(1.8); keys.right = false; a.run(0.3);
+    const from = a.d.com().y; keys.left = true; keys.run = run; a.run(0.5); keys.left = keys.run = false;
+    return { a, way: a.d.com().y - from };
+  };
+  const slow = down(false), fast = down(true);
+  assert.ok(fast.way > slow.way * 1.7, fast.way.toFixed(2) + ' against ' + slow.way.toFixed(2));
+  keys.down = keys.run = true; fast.a.run(2); keys.down = keys.run = false; fast.a.run(0.5);
+  assert.equal(BR.control.mode(), 'stand', 'on the feet at the bottom');
 });
 
 test('on loose ground one slides back down without a key', () => {

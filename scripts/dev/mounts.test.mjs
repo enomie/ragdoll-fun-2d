@@ -36,27 +36,78 @@ test('a rope holds on the drawn pieces of the layer, just where one clicks, and 
   assert.equal(anchor(5.5, 3.25), null, 'the gap inside a mast');
 });
 
-test('every load hangs under a jib, clear of the floor, and swings the same way every time', () => {
+const DT = 1 / 480;
+const run = (seconds, ropes) => { for (let t = 0; t < seconds; t += DT) BR.mounts.step(level.hangs, ropes, DT); };
+
+test('every load hangs under a jib, clear of the floor, and gets a push at the start that dies down', () => {
   assert.ok(level.hangs.length > 8 && new Set(level.hangs.map((h) => h.load)).size === Object.keys(BR.mounts.LOADS).length);
   for (const h of level.hangs) {
     assert.ok(level.mounts.some((m) => m.kind === 'lattice' && h.x > m.x0 && h.x < m.x1 && Math.abs(m.y1 - h.y) < 1e-9), 'no jib at x ' + (h.x - left));
     assert.ok(h.y + h.drop + BR.mounts.PIVOT + BR.mounts.LOADS[h.load].h < floorY - 0.5, 'on the floor at x ' + (h.x - left));
-    const a = BR.mounts.swing(h, 0), b = BR.mounts.swing(h, 0.7);
-    assert.ok(a !== b && Math.abs(a) < 0.2 && b === BR.mounts.swing(h, 0.7));
   }
+  BR.mounts.reset(level.hangs, DT);
+  run(0.7);
+  const first = level.hangs.map((h) => BR.mounts.swing(h));
+  assert.ok(first.every((a) => a !== 0 && Math.abs(a) < 0.2));
+  BR.mounts.reset(level.hangs, DT);
+  run(0.7);
+  assert.deepEqual(level.hangs.map((h) => BR.mounts.swing(h)), first, 'the same in every run');
+  run(90);
+  for (const h of level.hangs) assert.ok(Math.abs(BR.mounts.swing(h)) < 2e-3 && Math.abs(BR.mounts.turn(h)) < 5e-3, 'still swinging');
+});
+
+test('a pull moves a light hang further than a heavy one', () => {
+  const lean = (load) => {
+    const h = level.hangs.find((o) => o.load === load);
+    BR.mounts.reset(level.hangs, 0);
+    run(30, [{ on: true, hang: h, onLoad: false, u: 0, v: h.drop, fx: 700, fy: 0 }]);
+    return -BR.mounts.swing(h);
+  };
+  assert.ok(lean('hook') > 0.4, 'the hook gives way');
+  assert.ok(lean('bucket') > 0 && lean('bucket') < 0.1, 'a full bucket hardly does');
 });
 
 test('a rope holds on a load and on a hook and moves with them', () => {
   for (const h of level.hangs) {
+    BR.mounts.reset(level.hangs, DT);
+    run(1);
     const l = BR.mounts.LOADS[h.load], bare = h.load === 'hook';
-    const p = bare ? BR.mounts.place(h, 0, h.drop + 0.1, 1) : BR.mounts.place(h, 0, l.h - 0.05, 1, true), x = p.x, y = p.y;
-    const on = BR.mounts.anchor(level, floorY, x, y, 1);
+    const p = bare ? BR.mounts.place(h, 0, h.drop + 0.1) : BR.mounts.place(h, 0, l.h - 0.05, true), x = p.x, y = p.y;
+    const on = BR.mounts.anchor(level, floorY, x, y);
     assert.ok(on && on.hang === h, h.load + ' at ' + (h.x - left));
     const rope = BR.makeRope(x, y, 3, 1000, 70);
     Object.assign(rope, { hang: on.hang, u: on.u, v: on.v, onLoad: on.onLoad });
-    BR.mounts.follow(rope, 1);
+    BR.mounts.follow(rope);
     assert.ok(Math.hypot(rope.ax - x, rope.ay - y) < 1e-9);
-    BR.mounts.follow(rope, 2);
+    run(1);
+    BR.mounts.follow(rope);
     assert.ok(Math.hypot(rope.ax - x, rope.ay - y) > 1e-3 && rope.px[0] === rope.ax);
   }
+});
+
+test('a load and the body push each other by their weights and keep the momentum', () => {
+  const h = level.hangs.find((o) => o.load === 'pipes');
+  BR.mounts.reset(level.hangs, 0);
+  const s = h.state, d = new BR.Ragdoll(75, s.x0 - 0.65, s.y0 + 1.6);
+  d.kick(3, 0); // flying at the pipes from the left
+  const momentum = () => d.m.reduce((sum, m, i) => sum + m * (d.x[i] - d.ox[i]), 0) + s.m0 * (s.x0 - s.px0) + s.m1 * (s.x1 - s.px1);
+  const before = momentum();
+  assert.equal(BR.mounts.collide(level.hangs, d, [], DT, false), 0);
+  assert.ok(s.x1 > s.px1, 'the pipes are pushed on');
+  assert.ok(Math.abs(momentum() - before) < 1e-6 * Math.abs(before));
+});
+
+test('a crate and a beam can be stood on: their obstacle moves with them and gives way to weight', () => {
+  const decks = BR.mounts.decks(level.hangs);
+  assert.ok(decks.length > 1 && decks.every((o) => ['crate', 'beam'].includes(o.hang.load) && BR.materials[o.mat]));
+  const o = decks[0], h = o.hang;
+  BR.mounts.reset(level.hangs, DT);
+  const x = o.x[0];
+  run(1);
+  assert.notEqual(o.x[0], x, 'it swings along');
+  assert.ok(BR.mounts.deckAt(level.hangs, o.x[0] + 0.1, o.y[0]) === h);
+  BR.mounts.reset(level.hangs, 0);
+  const y = o.y[0];
+  for (let t = 0; t < 1; t += DT) { BR.mounts.load({ x: [], mass: 75 }, h, level.hangs, DT); BR.mounts.step(level.hangs, [], DT); }
+  assert.ok(o.y[0] >= y - 1e-6, 'a rider never lifts it');
 });

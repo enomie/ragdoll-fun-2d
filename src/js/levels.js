@@ -90,6 +90,7 @@
   }
 
   const mounts = [
+    post(4, 0, 2), post(7.5, 0, 2), // the low passage
     // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station, each crane a different one
     ...crane(8, 5, 26, 8, { at: 24, drop: 3, load: 'crate' }), ...crane(31, 28, 46, 9.5, { at: 41, drop: 5.5 }),
     ...crane(51, 48, 66, 7.5, { at: 57, drop: 2.5, load: 'pipes' }), ...crane(73, 70, 88, 11, { at: 84, drop: 5, load: 'bucket' }),
@@ -125,6 +126,8 @@
       sand: [bed(256, 261.75, [[256, 0.25], [259, 1.75], [261.5, 0]]), bed(262, 266, [[262, 0.75], [266, 0.75]])],
       hoppers: [{ x: LEFT + 264, y: GROUND - 5, bed: 1, amount: 4 }],
       boxes: [
+        // crouch: a low passage, too low to walk through upright
+        box(4, 8, 1.5, 2, 'wood'),
         // floors: patches to walk over
         box(12, 18, 0, 0.25), box(22, 28, 0, 0.25, 'metal'), box(32, 38, 0, 0.25, 'glass'), box(44, 51, 0, 0.25, 'mud'), box(55, 64, 0, 0.25, 'ice'), box(66, 69, 0, 0.25, 'wood'),
         // slopes: stairs
@@ -164,6 +167,7 @@
         ...holders(366, 369, 4.5), ...holders(372, 378, 8.5), ...balconyHolders,
       ],
       spots: {
+        crouch: at(3, 0), // right and down: crouch through the low passage
         concrete: at(10.5, 0), // right: onto each patch from the earth next to it
         metal: at(20.5, 0),
         glass: at(30.5, 0),

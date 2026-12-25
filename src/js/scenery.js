@@ -1,5 +1,5 @@
-/* Ragdoll Fun — what is behind the action: the sky by height (horizon, blue sky, clouds, space with stars), three distance layers that move
- * slower than the camera (LAYERS), house fronts, and the walls and ceiling plate that close the level. Drawn only, in world metres; nothing here collides. Heights are metres above the ground.
+/* Ragdoll Fun — what is behind the action: the sky by height (horizon, blue sky, clouds, space with stars), the distance layers (landscape, industry, house blocks,
+ * unfinished storeys) that move slower than the camera (LAYERS), house fronts, and the walls and ceiling plate that close the level. Drawn only, in world metres; nothing here collides. Heights are metres above the ground.
  * Clouds and stars come from a seeded generator and are made once. */
 (function (root) {
   'use strict';
@@ -32,32 +32,99 @@
   const HORIZON = mix(P.g1, P.c11, 0.35);
   // the distance, farthest first. fx, fy: share of the camera's way the layer moves on screen (1 = like the level); step: its own grid in m
   const LAYERS = [
-    { fx: 0.15, fy: 0.5, step: 1, color: mix(HORIZON, P.c13, 0.12), make: skyline },
-    { fx: 0.35, fy: 0.65, step: 0.5, color: mix(HORIZON, P.c13, 0.24), make: blocks },
-    { fx: 0.6, fy: 0.8, step: 0.25, color: mix(HORIZON, P.g8, 0.38), make: site },
+    { fx: 0.07, fy: 0.4, step: 0.5, color: mix(HORIZON, P.c13, 0.07), make: landscape },
+    { fx: 0.18, fy: 0.5, step: 0.5, color: mix(HORIZON, P.c13, 0.15), make: industry },
+    { fx: 0.35, fy: 0.65, step: 0.5, color: mix(HORIZON, P.c13, 0.26), make: blocks },
+    { fx: 0.6, fy: 0.8, step: 0.25, color: mix(HORIZON, P.c13, 0.38), make: site },
   ];
-  // Items of a layer: [x, width, bottom, top] (heights above the ground), or a cooling tower { x, w, top }. u(a, b): a .. b on the layer's grid.
-  function skyline(items, x, u) { // low town and cooling towers
-    for (let n = 0; x < items.end; n++) {
-      if (n % 9 === 4) { const w = u(8, 11); items.push({ x, w, top: u(7, 9) }); x += w + u(1, 3); continue; }
-      const w = u(2, 6); items.push([x, w, 0, u(1, 4)]); x += w;
+  const HILLS = mix(HORIZON, P.c13, 0.11); // the nearer ridge of the landscape
+
+  // Items of a layer, heights above the ground: a box [x, width, bottom, top]; a shape { x, w, p: [dx, height, ...] } (height 0 reaches down
+  // to the floor); round puffs { x, w, c: [dx, height, radius, ...] }. A shape may bring its own color. u(a, b): a .. b on the layer's grid.
+  /** A sine-like line across the whole layer: crest and trough by turns, `every` m apart, with half a cosine wave between them. */
+  function ridge(x, end, every, low, high) {
+    const p = [0, 0];
+    let dx = 0, from = low();
+    for (let n = 1; x + dx < end; n++, dx += every) {
+      const to = n % 2 ? high() : low();
+      for (let k = 0; k < every; k += 0.5) p.push(dx + k, from + (to - from) * (1 - Math.cos((Math.PI * k) / every)) / 2);
+      from = to;
     }
+    p.push(dx, from, dx, 0);
+    return { x, w: dx, p };
   }
-  function blocks(items, x, u) { // house blocks with roof boxes
+  function landscape(items, x, u) { // rolling mountains, in front of them hills
+    items.push(ridge(x, items.end, 8, () => u(2, 4), () => u(5, 8.5)));
+    const hills = ridge(x, items.end, 5, () => u(1, 2), () => u(2.5, 4));
+    hills.color = HILLS; items.push(hills);
+  }
+
+  // the motifs of the industry layer: each adds its items from x on and returns its width
+  function town(items, x, u) { // low houses, wall to wall, some with a gable or an aerial
+    let w = 0;
+    for (let n = Math.round(u(2, 4)); n > 0; n--) {
+      const b = u(2, 4), h = u(1.5, 4), roof = u(0, 1);
+      items.push({ x: x + w, w: b, p: roof < 0.4 ? [0, 0, 0, h, b / 2, h + 1, b, h, b, 0] : [0, 0, 0, h, b, h, b, 0] });
+      if (roof > 0.8) items.push([x + w + b / 2, 0.15, h, h + 2]);
+      w += b;
+    }
+    return w;
+  }
+  function factory(items, x, u) { // a hall with a saw-tooth roof and smoking chimneys
+    const teeth = Math.round(u(3, 5)), w = teeth * 2, p = [0, 0];
+    for (let i = 0; i < teeth; i++) p.push(i * 2, 3, i * 2 + 2, 4.5);
+    p.push(w, 0);
+    items.push({ x, w, p });
+    let at = w;
+    for (let n = Math.round(u(1, 3)); n > 0; n--, at += 2) {
+      const h = u(7.5, 10);
+      items.push({ x: x + at, w: 1.5, p: [0, 0, 0.3, h, 1.2, h, 1.5, 0] });
+      items.push([x + at + 0.15, 1.2, h - 0.75, h - 0.25]); // the collar
+      const c = [];
+      for (let k = 0; k < 4; k++) c.push(1 + k * k * 0.3 + k * 0.4, h + 0.8 + k * 0.7, 0.45 + k * 0.22);
+      items.push({ x: x + at, w: 7, c });
+    }
+    return at;
+  }
+  function gasholder(items, x, u) { // a drum with a flat dome
+    const w = u(5, 7), h = u(4.5, 6);
+    items.push({ x, w, p: [0, 0, 0, h, 0.15 * w, h + 0.7, 0.35 * w, h + 1.1, 0.65 * w, h + 1.1, 0.85 * w, h + 0.7, w, h, w, 0] });
+    return w;
+  }
+  function waterTower(items, x, u) { // a tank on spread legs
+    const h = u(5.5, 7.5);
+    items.push({ x, w: 1, p: [0, 0, 0.75, h, 1, h, 0.25, 0] }, { x: x + 2, w: 1, p: [0.75, 0, 0, h, 0.25, h, 1, 0] });
+    items.push([x + 1.4, 0.2, 0, h], { x, w: 3, p: [0.25, h, 0.25, h + 2, 1.5, h + 2.75, 2.75, h + 2, 2.75, h] });
+    return 3;
+  }
+  function silos(items, x, u) { // a row of round-topped silos
+    const n = Math.round(u(2, 4)), h = u(5, 7);
+    for (let i = 0; i < n; i++) items.push({ x: x + i * 1.5, w: 1.5, p: [0, 0, 0, h, 0.35, h + 0.5, 1.15, h + 0.5, 1.5, h - 0.1, 1.5, 0] });
+    return n * 1.5;
+  }
+  function farCrane(items, x, u) { // tiny and pale, so it does not pass for one to hang on
+    const h = u(7, 10);
+    items.push([x + 2, 0.25, 0, h + 1], [x, 8, h, h + 0.2], [x, 1, h - 0.5, h], [x + 6.5, 0.1, h - 2, h], [x + 6.3, 0.5, h - 2.4, h - 2]);
+    return 4;
+  }
+  const MOTIFS = [factory, town, waterTower, town, gasholder, farCrane, town, silos, factory, town];
+  function industry(items, x, u) { // no gap wider than none: narrow slits of sky between shapes look like mistakes
+    // count the motifs so that the first one stands where one looks at the start, at the left end of the level
+    const start = -items.half * LAYERS[1].fx;
+    let n = 0;
+    while (x < start - 8) x += town(items, x, u);
+    for (; x < items.end; n++) x += MOTIFS[n % MOTIFS.length](items, x, u);
+  }
+  function blocks(items, x, u) { // house blocks with roof boxes, wall to wall or well apart
     while (x < items.end) {
-      const w = u(3, 7), h = u(2, 6.5);
+      const w = u(3, 6), h = u(1.5, 4);
       items.push([x, w, 0, h]);
       if (w > 4) items.push([x + u(0.5, 1.5), u(1, 2), h, h + u(0.5, 1)]);
-      x += w + u(0, 2);
+      x += w + (u(0, 1) < 0.4 ? 0 : u(3, 7));
     }
   }
-  function site(items, x, u) { // unfinished storeys (columns and slabs) and cranes
-    for (let n = 0; x < items.end; n++) {
-      if (n % 3 === 2) { // a crane
-        const h = u(9, 15), reach = u(6, 12);
-        items.push([x + 2, 0.5, 0, h + 1], [x, reach, h, h + 0.5], [x + reach - 0.75, 0.25, h - u(2, 4), h]);
-        x += reach + u(2, 6); continue;
-      }
+  function site(items, x, u) { // unfinished storeys (columns and slabs); no cranes, they would pass for the ones one can hang on
+    while (x < items.end) {
       const bays = Math.round(u(2, 4)), storeys = Math.round(u(1, 3));
       for (let k = 1; k <= storeys; k++) items.push([x, bays * 2 + 0.25, k * 2.5 - 0.25, k * 2.5]);
       for (let c = 0; c <= bays; c++) items.push([x + c * 2, 0.25, 0, storeys * 2.5 + (c % 2) * 0.75]);
@@ -68,7 +135,7 @@
     const rnd = random(11);
     return LAYERS.map((l) => {
       const items = [], reach = (levelW / 2) * l.fx + 60;
-      items.end = reach;
+      items.end = reach; items.half = levelW / 2;
       l.make(items, -reach, (a, b) => Math.round((a + rnd() * (b - a)) / l.step) * l.step);
       return items;
     });
@@ -79,18 +146,20 @@
     const floor = view.floorY, rest = floor - 0.7 * (view.h / view.ppm); // camera height when one stands on the floor
     for (let n = 0; n < LAYERS.length; n++) {
       const l = LAYERS[n], items = made.layers[n], dx = view.camX * (1 - l.fx), base = floor + (view.camY - rest) * (1 - l.fy);
-      ctx.fillStyle = l.color;
       for (let i = 0; i < items.length; i++) {
-        const it = items[i], tower = !it.length, x = (tower ? it.x : it[0]) + dx, w = tower ? it.w : it[1];
+        const it = items[i], box = it.length > 0, x = (box ? it[0] : it.x) + dx, w = box ? it[1] : it.w;
         if (x > x1 || x + w < x0) continue;
-        const top = base - (tower ? it.top : it[3]), bottom = tower || it[2] === 0 ? floor : base - it[2];
-        if (bottom <= top) continue;
-        if (!tower) { ctx.fillRect(x, top, w, bottom - top); continue; }
-        ctx.beginPath(); ctx.moveTo(x, floor); ctx.lineTo(x, base);
-        ctx.quadraticCurveTo(x + 0.3 * w, base - 0.6 * it.top, x + 0.2 * w, top);
-        ctx.lineTo(x + 0.8 * w, top);
-        ctx.quadraticCurveTo(x + 0.7 * w, base - 0.6 * it.top, x + w, base);
-        ctx.lineTo(x + w, floor); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = it.color || l.color;
+        if (box) {
+          const top = base - it[3], bottom = it[2] === 0 ? floor : base - it[2];
+          if (bottom > top) ctx.fillRect(x, top, w, bottom - top);
+          continue;
+        }
+        ctx.beginPath();
+        const p = it.p || it.c;
+        if (it.c) for (let k = 0; k < p.length; k += 3) { ctx.moveTo(x + p[k] + p[k + 2], base - p[k + 1]); ctx.arc(x + p[k], base - p[k + 1], p[k + 2], 0, 2 * Math.PI); }
+        else for (let k = 0; k < p.length; k += 2) { const y = p[k + 1] === 0 ? floor : base - p[k + 1]; if (k) ctx.lineTo(x + p[k], y); else ctx.moveTo(x + p[k], y); }
+        ctx.fill();
       }
     }
   }
@@ -160,7 +229,7 @@
   }
 
   const STEEL = mix(P.c3, P.g6, 0.3);
-  const MOUNT = { lattice: STEEL, head: STEEL, peak: STEEL, cab: STEEL, tie: P.g7, foot: P.g6, post: mix(P.c3, P.g7, 0.45), chain: P.g7, ring: P.g7, weight: P.g6, window: mix(P.g1, P.c11, 0.5), hook: STEEL, sling: P.g9, crate: mix(P.c8, P.g5, 0.2), lath: mix(P.c8, P.g8, 0.4), pipes: mix(P.c9, P.g5, 0.2), bore: mix(P.c9, P.g8, 0.55), beam: mix(P.c16, P.g5, 0.25), bucket: mix(P.c15, P.g5, 0.3) }; // none in a rope's colour
+  const MOUNT = { lattice: STEEL, head: STEEL, peak: STEEL, cab: STEEL, tie: P.g7, foot: P.g6, post: mix(P.c3, P.g7, 0.45), chain: P.g7, ring: P.g7, weight: P.g6, window: mix(P.c11, BR.materials.glass.color, BR.materials.glass.alpha), hook: STEEL, sling: P.g9, crate: mix(P.c8, P.g5, 0.2), lath: mix(P.c8, P.g8, 0.4), pipes: mix(P.c9, P.g5, 0.2), bore: mix(P.c9, P.g8, 0.55), beam: mix(P.c16, P.g5, 0.25), bucket: mix(P.c15, P.g5, 0.3) }; // none in a rope's colour
 
   BR.scenery = { draw, WALL, MOUNT };
 })(typeof window !== 'undefined' ? window : globalThis);

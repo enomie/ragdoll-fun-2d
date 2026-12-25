@@ -16,6 +16,11 @@
   const SOLE_W = 0.07; // thickness of a shoe
   const HEM = 0.06;    // m, the leg ends this far above the ankle, so it does not show under the shoe
   const OUT = 0.035; // visible outline thickness, the same on every part of the ragdoll
+  // the toe as drawn: it bends against the sole only as far as a shoe does, wherever the physics has thrown its particle
+  const FOOT = BR.PHYS.FOOT, TOE_LEN = Math.hypot(FOOT.toe[0] - FOOT.ball[0], FOOT.toe[1] - FOOT.ball[1]);
+  const TOE_REST = Math.atan2(FOOT.ball[1] - FOOT.toe[1], FOOT.toe[0] - FOOT.ball[0]); // rad, positive = up
+  const TOE_UNDER = -0.09, TOE_UP = 0.96; // rad against a flat foot (the toe's joint limit in physics.js)
+
   /** Thigh and shin of one leg, then its shoe: ankle, heel, ball and toe. */
   function leg(ctx, d, hip, knee, foot, col, out) {
     const ankle = foot[0], x = d.x, y = d.y, sx = x[knee] - x[ankle], sy = y[knee] - y[ankle], l = Math.hypot(sx, sy) || 1;
@@ -24,8 +29,14 @@
     ctx.strokeStyle = out; ctx.lineWidth = 0.17 + 2 * OUT; ctx.stroke();
     ctx.strokeStyle = col; ctx.lineWidth = 0.17; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x[ankle], y[ankle]);
-    for (let e = 1; e < 4; e++) ctx.lineTo(x[foot[e]], y[foot[e]]);
-    ctx.lineTo(x[foot[2]], y[foot[2]]); ctx.closePath();
+    const heel = foot[1], ball = foot[2], toe = foot[3], f = d.face;
+    const sole = Math.atan2(y[heel] - y[ball], (x[ball] - x[heel]) * f);
+    let bend = Math.atan2(y[ball] - y[toe], (x[toe] - x[ball]) * f) - sole - TOE_REST;
+    bend = Math.max(TOE_UNDER, Math.min(TOE_UP, Math.atan2(Math.sin(bend), Math.cos(bend))));
+    const a = sole + TOE_REST + bend;
+    ctx.lineTo(x[heel], y[heel]); ctx.lineTo(x[ball], y[ball]);
+    ctx.lineTo(x[ball] + Math.cos(a) * TOE_LEN * f, y[ball] - Math.sin(a) * TOE_LEN);
+    ctx.lineTo(x[ball], y[ball]); ctx.closePath();
     ctx.strokeStyle = out; ctx.fillStyle = out; ctx.lineWidth = SOLE_W + 2 * OUT; ctx.fill(); ctx.stroke(); // as far outside the particles as every other outline
   }
 
@@ -47,18 +58,54 @@
     ctx.closePath();
   }
 
-  /** A rope from the hold to (ex, ey); slack (distance shorter than its length L) hangs down in a curve, a pulling rope is straight. */
+  const ROPE_COLORS = [P.c1, P.c12]; // by hand: right (hand A) red, left (hand B) blue; the buttons match (style.css)
+  const ROPE_W = 0.07, ELASTIC_W = 0.055; // m, line width of a normal and of an elastic rope
+  const WAVE = 0.5, WAVE_AMP = 0.045; // m, wavelength and amplitude of a relaxed elastic rope
+  const WAVE_STEP = 8; // points per wave
+  const BLOCKED = [0.18, 0.14], SOLID = []; // dashes of an aim line that cannot be attached
+
   const aimRope = { hold: 0, pre: 0 }; // stands in for a rope while aiming (no allocation per frame)
 
+  // The waves of an elastic rope run along its whole path, from the hand back to the anchor, so the path is walked piece by piece.
+  const wave = { x: 0, y: 0, s: 0, total: 0, stretch: 1, amp: 0 };
+  function waveTo(ctx, x, y) {
+    const dx = x - wave.x, dy = y - wave.y, l = Math.hypot(dx, dy);
+    if (l < 1e-6) return;
+    const len = WAVE * wave.stretch, n = Math.ceil(l / len * WAVE_STEP), nx = -dy / l, ny = dx / l;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, s = wave.s + l * t;
+      const ends = Math.max(0, Math.min(1, s / len * 2, (wave.total - s) / len * 2)); // the waves die out at hand and anchor
+      const o = Math.sin((wave.total - s) / len * 6.2832) * wave.amp * ends; // counted from the anchor: taking rope in happens at the hand
+      ctx.lineTo(wave.x + dx * t + nx * o, wave.y + dy * t + ny * o);
+    }
+    wave.x = x; wave.y = y; wave.s += l;
+  }
+
+  /** A rope from the hold to (ex, ey); slack (distance shorter than its length L) hangs down in a curve, a pulling rope is straight.
+   *  A normal rope is a smooth line, an elastic one is waved: stretched, its waves get longer and flatter. */
   function ropeLine(ctx, d, rope, ex, ey, elastic, anchored, L, bad) {
-    const hold = rope.hold, hx = d.x[hold], hy = d.y[hold], dist = Math.hypot(ex - hx, ey - hy);
+    const hold = rope.hold, hx = d.x[hold], hy = d.y[hold], dist = Math.hypot(ex - hx, ey - hy), col = ROPE_COLORS[hold === I.HNA ? 0 : 1];
     const sag = L > dist + rope.pre ? 2 * Math.sqrt(0.375 * dist * (L - rope.pre - dist)) : 0; // parabola sag for the extra length, doubled for the control point
-    ctx.strokeStyle = bad ? P.c1 : elastic ? P.c2 : P.c19; ctx.lineWidth = 0.06; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const stretch = elastic && anchored ? Math.max(1, (dist + rope.pre) / L) : 1;
+    ctx.strokeStyle = col; ctx.lineWidth = elastic ? ELASTIC_W : ROPE_W; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (bad) { ctx.strokeStyle = P.g7; ctx.setLineDash(BLOCKED); }
     ctx.beginPath(); ctx.moveTo(hx, hy);
-    if (sag > 0.02) ctx.quadraticCurveTo((hx + ex) / 2, (hy + ey) / 2 + sag, ex, ey); else ctx.lineTo(ex, ey);
-    for (let i = anchored ? rope.n - 2 : -1; i >= 0; i--) ctx.lineTo(rope.px[i], rope.py[i]); // the bent part: back through the pivots to the anchor
+    if (!elastic) {
+      if (sag > 0.02) ctx.quadraticCurveTo((hx + ex) / 2, (hy + ey) / 2 + sag, ex, ey); else ctx.lineTo(ex, ey);
+      for (let i = anchored ? rope.n - 2 : -1; i >= 0; i--) ctx.lineTo(rope.px[i], rope.py[i]); // the bent part: back through the pivots to the anchor
+    } else {
+      wave.x = hx; wave.y = hy; wave.s = 0; wave.stretch = stretch; wave.amp = WAVE_AMP * Math.max(0.3, 1 - 2 * (stretch - 1));
+      wave.total = dist;
+      for (let i = anchored ? rope.n - 2 : -1, x = ex, y = ey; i >= 0; x = rope.px[i], y = rope.py[i], i--) wave.total += Math.hypot(rope.px[i] - x, rope.py[i] - y);
+      if (sag > 0.02) { // the curve of the slack part in short straight pieces
+        const cx = (hx + ex) / 2, cy = (hy + ey) / 2 + sag;
+        for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; waveTo(ctx, u * u * hx + 2 * u * t * cx + t * t * ex, u * u * hy + 2 * u * t * cy + t * t * ey); }
+      } else waveTo(ctx, ex, ey);
+      for (let i = anchored ? rope.n - 2 : -1; i >= 0; i--) waveTo(ctx, rope.px[i], rope.py[i]);
+    }
     ctx.stroke();
-    if (anchored) { ctx.fillStyle = P.g7; ctx.beginPath(); ctx.arc(rope.px[0], rope.py[0], 0.1, 0, 6.2832); ctx.fill(); }
+    if (bad) ctx.setLineDash(SOLID);
+    if (anchored) disc(ctx, rope.px[0], rope.py[0], 0.1, col);
   }
 
   /** Fill the current path with a material, then lay its tint over it. */
@@ -95,7 +142,8 @@
     BR.scenery.draw(ctx, view); // sky, clouds, stars, the distance, house fronts, walls and the ceiling plate
     BR.mounts.draw(ctx, view.mounts, view, BR.scenery.MOUNT); // cranes, posts and chains behind the obstacles
     BR.mounts.drawHangs(ctx, view.hangs, view, BR.scenery.MOUNT); // the swinging cables and loads
-    ctx.beginPath(); ctx.rect(view.left, view.floorY, view.right - view.left, view.levelH - view.floorY);
+    const under = 1 / view.ppm; // the floor reaches one pixel up behind what stands on it, or the sky shows through the joint
+    ctx.beginPath(); ctx.rect(view.left, view.floorY - under, view.right - view.left, view.levelH - view.floorY + under);
     fillMaterial(ctx, BR.materials[view.floorMat]);
     drawShapes(ctx, shapes); // obstacles: flat fills by material
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)

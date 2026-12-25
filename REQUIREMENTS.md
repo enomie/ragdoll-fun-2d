@@ -13,10 +13,11 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - Climbing and ledges by touch — **open** (with the touch controls).
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
-- Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns red) — **done**.
+- Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns grey and dashed) — **done**.
 - Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Corners also collide with limbs, torso and soles between their points — **done** (`physics.js`).
-- Rope placement: *Attach rope* starts the rope at the yellow dot of the hand turned to the screen and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
-- Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` button, key `T`).
+- Rope placement: *Attach right rope* / *Attach left rope* starts the rope at the yellow dot of that hand and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
+- Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` radio group, key `T`).
+- Right and left rope have their own colour (red, blue), ropes and buttons alike; an elastic rope is waved and its waves stretch with it — **done** (`ropeLine` in `render.js`).
 - Look of the ragdoll: black outlines only, head with a cap (brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
 - Feet with a flat sole and toes: they lie on slopes (foot IK) and roll from heel to toes when walking — **done** (`FOOT` in `physics.js`, `control.js`).
 - The player draws shapes with limited ink — **open**.
@@ -53,10 +54,10 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 - The level is a construction site up into space. Layers from front to back: obstacles; mounts right behind them, moving with them; distance layers; sky — **done** (`mounts.js`, `scenery.js`).
 - Nothing floats: every obstacle is held by something that leads down to the floor, a house, a wall or the plate — **done** (tested).
 - A rope is anchored only on the drawn pieces of the mount layer (and house fronts), exactly where one clicks, without grid; not on obstacles, walls, floor or plate — **done** (`BR.mounts.anchor`).
-- Three distance layers with parallax across and up, built on their own coarser grids — **done** (first version); tuning speeds, colours and content by playing — **open**.
-- Readable at a glance: obstacles solid, mounts as lattice in a muted colour, distance fading into the sky — **done** (first version).
+- Distance layers with parallax across and up (landscape, industry skyline, house blocks, unfinished storeys), built on their own coarser grids — **done** (first version); tuning speeds, colours and content by playing — **open**.
+- Readable at a glance: obstacles solid, mounts as lattice in a muted colour, distance fading into the sky in bluish tones only, without cranes that would pass for mounts — **done** (first version).
 - Cranes are slim: thin lattice whose zigzag ends exactly at an upright, a short counter arm, cables off the grid and behind the steel, a cab with a slanted front, a foot — **done** (`mounts.js`, `crane` in `levels.js`).
-- Cranes are put together from height, arm lengths and a trolley with cable and load; cable and load swing, behind the obstacles (no collision); ropes of both types hold on hooks and loads and their anchor swings along; loads have their own colours; an S-shaped hook, the load on its own pivot in the bowl, a sling looped through it — **done** (`crane` in `levels.js`, `drawHangs` in `mounts.js`).
+- Cranes are put together from height, arm lengths and a trolley with cable and load; cable and load have weight, get a push at the start, swing out and give way to a rope pulling on them, behind the obstacles; hooks and loads collide with the ragdoll (not with ropes or obstacles); one can stand on crates and beams, hang from their edges and pull up; ropes of both types hold on hooks and loads and their anchor swings along; loads have their own colours; an S-shaped hook, the load on its own pivot in the bowl, a sling looped through it — **done** (`crane` in `levels.js`, `drawHangs` in `mounts.js`).
 - Mounts drawn as a richer kit (brackets, crane hooks, scaffold bays) — **open**.
 
 ## Materials, sound and construction site
@@ -81,7 +82,10 @@ Built in this order, each step playable on its own: materials and test level, ph
 - `R` / Reset, `C` / attach a rope, `X` / `Z` / cut the right or left rope — **done**.
 - The ragdoll starts standing on the ground at the left wall of the level, rope detached — **done**.
 - On a rope Arrow up / down climbs, on a ledge Arrow up pulls up and Arrow down lets go — **done**.
+- Arrow down while standing crouches, with a direction it walks crouched; a low passage in the test level needs it — **done** (`control.js`).
+- With a rope in the hand it stands as soon as its feet reach the ground and a standing figure could hold the rope — **done** (`reachable` in `control.js`).
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
+- `Shift` speeds up every steered movement in every direction; climbing down a steep face it becomes a slide — **done** (`control.js`).
 - Walking fits the ground: on slopes slower, smaller steps, leaning into the climb and back on the way down, the hips moving evenly — **done** (`control.js`).
 - Steep concrete, earth and sand: climbing them on all fours, giving way to sliding when steeper; how much it holds depends on the material — **done** (first version, `crawl` in `materials.js`, scramble in `control.js`).
 - Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then curses at the sky with a shaken fist, silently (no voice) — **done** (first version, see `control.js`).
@@ -89,6 +93,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
 - Touch controls for walk, run and jump (mobile) — **open**.
 - Drawing shapes with the pointer (ink) — **open**.
+- Top bar: reset at the top left and sound on / off at the top right as SVG icons without background, the rope buttons centred, the rope type as a button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).
 
 ## Platform
 

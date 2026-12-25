@@ -13,14 +13,25 @@
 </head>
 <body>
   <canvas id="view"></canvas>
+  <!-- icons of buttons except the rope type: Tabler Icons, scissors from Bootstrap Icons; licences in src/icons/ -->
   <div id="hud">
-    <button id="btn-reset" type="button" data-i18n="hud.reset">Reset</button>
-    <button id="btn-rope" type="button" data-i18n="hud.attach">Attach rope</button>
-    <button id="btn-cut-right" type="button" data-i18n="hud.cutRight" hidden>Cut right rope</button>
-    <button id="btn-cut-left" type="button" data-i18n="hud.cutLeft" hidden>Cut left rope</button>
-    <button id="btn-rope-type" type="button" data-i18n="hud.elastic">Elastic rope</button>
-    <button id="btn-sound" type="button" data-i18n="hud.soundOn">Sound on</button>
-    <span id="hint" data-i18n="hud.hint">Drag the ragdoll</span>
+    <button id="btn-reset" class="icon" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+    </button>
+    <div id="hud-center">
+      <button id="btn-attach-right" class="hand" type="button">R</button>
+      <button id="btn-cut-right" class="hand" type="button" hidden><svg class="filled" viewBox="0 0 16 16" aria-hidden="true"><path transform="rotate(45 8 8)" d="M3.5 3.5c-.614-.884-.074-1.962.858-2.5L8 7.226 11.642 1c.932.538 1.472 1.616.858 2.5L8.81 8.61l1.556 2.661a2.5 2.5 0 1 1-.794.637L8 9.73l-1.572 2.177a2.5 2.5 0 1 1-.794-.637L7.19 8.61zm2.5 10a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0m7 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0"/></svg></button>
+      <fieldset id="rope-type">
+        <label><input type="radio" name="rope-type" value="normal" /><span><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><circle cx="3" cy="12" r="2.5"/><circle cx="21" cy="12" r="2.5"/><path d="M5.5 12h13"/></g></svg></span></label>
+        <label><input type="radio" name="rope-type" value="elastic" checked /><span><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-45 12 12)"><circle cx="3" cy="12" r="2.5"/><circle cx="21" cy="12" r="2.5"/><path d="M5.5 12C8 8 10 8 12 12s4 4 6.5 0"/></g></svg></span></label>
+      </fieldset>
+      <button id="btn-attach-left" class="hand" type="button">L</button>
+      <button id="btn-cut-left" class="hand" type="button" hidden><svg class="filled" viewBox="0 0 16 16" aria-hidden="true"><path transform="rotate(45 8 8)" d="M3.5 3.5c-.614-.884-.074-1.962.858-2.5L8 7.226 11.642 1c.932.538 1.472 1.616.858 2.5L8.81 8.61l1.556 2.661a2.5 2.5 0 1 1-.794.637L8 9.73l-1.572 2.177a2.5 2.5 0 1 1-.794-.637L7.19 8.61zm2.5 10a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0m7 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0"/></svg></button>
+      <span id="hint" data-i18n="hud.aim" hidden></span>
+    </div>
+    <button id="btn-sound" class="icon" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sound-on"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></g><g class="sound-off"><path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464"/><path d="M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615"/><path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664"/><path d="M3 3l18 18"/></g></svg>
+    </button>
   </div>
   <script src="src/locales/en.js"></script>
   <script src="src/locales/de.js"></script>

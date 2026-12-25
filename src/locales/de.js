@@ -7,13 +7,15 @@
     'hud.reset': 'Neustart',
     'hud.cutRight': 'Rechtes Seil kappen',
     'hud.cutLeft': 'Linkes Seil kappen',
-    'hud.attach': 'Seil anhängen',
+    'hud.attachRight': 'Rechtes Seil anhängen',
+    'hud.attachLeft': 'Linkes Seil anhängen',
     'hud.cancel': 'Abbrechen',
+    'hud.shortRight': 'R',
+    'hud.shortLeft': 'L',
     'hud.elastic': 'Gummiseil',
     'hud.normal': 'Normales Seil',
     'hud.soundOn': 'Ton an',
     'hud.soundOff': 'Ton aus',
     'hud.aim': 'Klick auf Kran, Stütze, Kette oder Haus, um das Seil zu befestigen',
-    'hud.hint': 'Zieh an der Figur',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

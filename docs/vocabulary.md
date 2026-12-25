@@ -9,16 +9,18 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | constraint | distance or range link between two particles | joint, stick |
 | rope | the rope the ragdoll hangs on (`BR.makeRope`), of one rope type | bungee, cord, string |
 | rope type | `normal` (does not stretch) or `elastic` (rubber), chosen before the rope is attached | rope mode, rubber |
+| wave | one bend of the drawn line of an elastic rope; longer and flatter the more it is stretched | ripple, coil |
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
 | mount | a part of the structure right behind the obstacles (lattice, post, chain; `mounts` in `levels.js`): holds them, takes rope anchors, nothing collides with it | support, hanger |
 | lattice / post / chain | the kinds of mounts: a truss (crane mast or jib), a thin upright, links hanging from above | truss, strut, cable |
 | crane | mounts that make a tower crane: mast, slewing ring, head, jib with its two arms, peak with ties, cab, weight (`crane` in `levels.js`) | - |
 | hang / load | what a crane's trolley carries on its swinging cable (hook alone, crate, pipes, beam, bucket; `hangs` in `levels.js`) | cargo, pendant |
+| deck | a load one can stand on and hang from (crate, beam): a moving obstacle for the body, not for ropes (`BR.mounts.decks`) | platform (that is a static box) |
 | trolley | the carriage under a jib from which the cable hangs | cat |
 | piece | one flat polygon of a mount, drawn and taking rope anchors (`mounts.js`) | face (that is the climbable surface) |
 | distance layer | one of the silhouettes behind the level that move slower than the camera (`LAYERS` in `scenery.js`) | backdrop, parallax background |
 | hold | the particle a rope hangs on (`rope.hold`): hand A or hand B; one rope per hold | grip, attach point |
-| right hand / left hand | hand A (turned to the screen, first rope) / hand B (`I.HNA` / `I.HNB`) | main hand |
+| right hand / left hand | hand A (turned to the screen) / hand B (`I.HNA` / `I.HNB`) | main hand |
 | foot | ankle, heel, ball and toe of one leg (`FEET` in `physics.js`); ankle = `I.ANKA` / `I.ANKB` | paw |
 | sole | the underside of a foot, heel to ball to toe | - |
 | ball | the point of the sole where the toes hinge | pad |
@@ -29,10 +31,11 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope arm | the arm whose hand a rope hangs on; standing and getting up it reaches for the anchor (`reachForRopes`) | grip arm |
 | ledge | a corner of an obstacle with a surface to one side and a drop to the other: one can hang on it (`ledge.js`) | edge grip, corner |
 | climb | taking a rope in (and letting it out) with the hands on it, Arrow Up / Down | reel in (that is the slack rope) |
+| crouch | standing low in the knees with the torso forward (Arrow Down), walking included (code: `duck`, how far down) | squat, sneak |
 | hang | holding a ledge with both hands, feet free | dangle, cling |
 | pull-up | from hanging over the edge into the stand | mantle, vault |
 | hand dot | the yellow dot at the end of each arm; the rope starts at the hold's dot | hand marker |
-| aim | the phase after *Attach rope* and before the anchor click: the rope runs from the first free hand's dot to the pointer (`view.aim`) | preview, placing |
+| aim | the phase after *Attach right / left rope* and before the anchor click: the rope runs from that hand's dot to the pointer (`view.aim`) | preview, placing |
 | obstacle / shape | a static polygon in a level: ragdoll and rope collide with it. Platforms (`boxes` per level, `BR.polygon.box`) and any other polygon (`polys`) together are `env.polys` in the game, also used by the rope |
 | pivot | a corner of an obstacle the rope is currently bent around (`rope.px`, `rope.py`); the last pivot is the active one | bend, knot |
 | rope pull | the force of a rope as a share of the body weight (`Ragdoll.pull`, smoothed) | tension, load |

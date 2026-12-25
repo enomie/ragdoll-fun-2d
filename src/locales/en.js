@@ -7,13 +7,15 @@
     'hud.reset': 'Reset',
     'hud.cutRight': 'Cut right rope',
     'hud.cutLeft': 'Cut left rope',
-    'hud.attach': 'Attach rope',
+    'hud.attachRight': 'Attach right rope',
+    'hud.attachLeft': 'Attach left rope',
     'hud.cancel': 'Cancel',
+    'hud.shortRight': 'R',
+    'hud.shortLeft': 'L',
     'hud.elastic': 'Elastic rope',
     'hud.normal': 'Normal rope',
     'hud.soundOn': 'Sound on',
     'hud.soundOff': 'Sound off',
     'hud.aim': 'Click on a crane, post, chain or house to anchor the rope',
-    'hud.hint': 'Drag the ragdoll',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

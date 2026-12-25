@@ -71,7 +71,7 @@
   // The parent of an upper arm and a thigh is the torso, pointing from the shoulders to the hips.
   // A knee only folds backwards, an elbow only forwards; the hip is [back, forward / up]. The shoulder has no limit: a real arm gets up behind the
   // body by turning out to the side, which in the side view is the full circle (a stop there folds the elbow of an arm on a rope).
-  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], elbow: [0, 2.6], ankle: [0.3, 2.4], toe: [0.05, 1.3] };
+  const LIMIT = { hip: [-0.7, 2.4], knee: [-2.5, 0], elbow: [0, 2.6], ankle: [0.35, 1.84], toe: [0.2, 1.24] };
   // The ankle limit is the angle of ankle -> ball against the shin, the toe limit that of ball -> toe against ankle -> ball.
   const JOINT_STIFF = 0.2;   // fraction of the excess corrected per iteration
   const JOINT_STEP = 0.003;  // rad, most a joint is turned back per iteration: a badly bent joint returns smoothly instead of snapping
@@ -290,6 +290,7 @@
       const ropes = env.ropes;
       for (let r = 0; ropes && r < ropes.length; r++) {
         const rope = ropes[r];
+        rope.fx = 0; rope.fy = 0; // N on the anchor, towards the hand: moves what hangs on a crane (mounts.js)
         if (!rope.on) continue;
         const A = rope.hold; // the particle the rope hangs on (the hand)
         const hx = x[A], hy = y[A];
@@ -299,9 +300,12 @@
         const ux = dx / d, uy = dy / d;
         const st = d + rope.pre - rope.L; // rope.pre: fixed length before the last pivot (rope.js); ax, ay is the last pivot
         if (st > 0) {
-          let F = rope.k * st + rope.c * (hvx * ux + hvy * uy);
+          let F = rope.k * st + rope.c * ((hvx - (rope.avx || 0)) * ux + (hvy - (rope.avy || 0)) * uy);
           if (F < 0) F = 0;
           ax[A] -= (ux * F) / m[A]; ay[A] -= (uy * F) / m[A];
+          // along the first stretch from the anchor, which with a bent rope is not the one to the hand
+          const tx = rope.n > 1 ? rope.px[1] - rope.px[0] : hx - rope.ax, ty = rope.n > 1 ? rope.py[1] - rope.py[0] : hy - rope.ay, t = Math.hypot(tx, ty) || 1e-6;
+          rope.fx = (tx / t) * F; rope.fy = (ty / t) * F;
           if (st > this.stretch) this.stretch = st;
           if (F > pull * this.mass * G) pull = F / (this.mass * G);
           pullX -= (ux * F) / (this.mass * G); pullUp += (uy * F) / (this.mass * G);
@@ -460,14 +464,16 @@
           oy[i] = y[i] - (y[i] - oy[i]) * 0.997;
         }
         if (this.hitP[i]) { // bounce a little off the face, friction along it (Coulomb: the tangential speed drops by mu times the normal impulse, so slopes below the friction angle hold)
-          const nx = this.pnx[i], ny = this.pny[i], vx = this.pvx[i], vy = this.pvy[i], vn = vx * nx + vy * ny;
+          // against a shape that moves (a load on a crane) what counts is the speed relative to it
+          const on = this.pshape[i], mx = (on && on.vx) || 0, my = (on && on.vy) || 0;
+          const nx = this.pnx[i], ny = this.pny[i], vx = this.pvx[i] - mx, vy = this.pvy[i] - my, vn = vx * nx + vy * ny;
           if (vn < 0) {
             const s = -vn / h, e = s > 1 ? this.pbn[i] : 0;
             const tx = vx - vn * nx, ty = vy - vn * ny, tl = Math.sqrt(tx * tx + ty * ty), cut = this.pfr[i] * (1 + e) * -vn;
             const k = tl > cut ? (tl - cut) / tl : 0, vo = -e * vn;
-            ox[i] = x[i] - (tx * k + vo * nx); oy[i] = y[i] - (ty * k + vo * ny);
+            ox[i] = x[i] - (tx * k + vo * nx + mx); oy[i] = y[i] - (ty * k + vo * ny + my);
            
-          } else { ox[i] = x[i] - vx; oy[i] = y[i] - vy; } // moving away: keep the velocity, drop the position correction from it
+          } else { ox[i] = x[i] - vx - mx; oy[i] = y[i] - vy - my; } // moving away: keep the velocity, drop the position correction from it
         }
         if (this.hitF[i]) {
           const s = this.vN[i + N];
@@ -524,6 +530,6 @@
     // ax, ay: the last pivot (the anchor while the rope is straight); px, py, side, n: the pivots from the anchor on (rope.js); pre: length of the segments before the last pivot
     const px = new Float64Array(16), py = new Float64Array(16);
     px[0] = anchorX; py[0] = anchorY;
-    return { ax: anchorX, ay: anchorY, L, full: L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0, hang: null, u: 0, v: 0, onLoad: false };
+    return { ax: anchorX, ay: anchorY, L, full: L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0, hang: null, u: 0, v: 0, onLoad: false, fx: 0, fy: 0, avx: 0, avy: 0 };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

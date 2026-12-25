@@ -63,24 +63,233 @@
 
   const piecesOf = (m) => m.pieces || (m.pieces = build(m));
 
-  /** Where the point (u across, v down) of a hang is at `time`: from the trolley along the cable, or with `onLoad` from the pivot along
-   *  the load. The result is reused. */
+  // A hang is two weights: the hook's pivot (0) on the cable and the load's centre of mass (1) below it, in h.state; a bare hook has only the first.
+  const reach = (h) => h.drop + PIVOT; // from the trolley to the pivot with the cable stretched
+  function rest(h) {
+    const L = LOADS[h.load], y0 = h.y + reach(h), y1 = y0 + (L.top + L.h) / 2;
+    return (h.state = { x0: h.x, y0, px0: h.x, py0: y0, x1: h.x, y1, px1: h.x, py1: y1, m0: HOOK_MASS + CABLE_MASS * h.drop, m1: L.mass, com: y1 - y0, clear: 1 });
+  }
+  const stateOf = (h) => h.state || rest(h);
+
+  // the loads one can stand on and hold on to the edges of, and their material
+  const DECKS = { crate: 'wood', beam: 'metal' };
+  const CORNERS = [[-1, 0], [1, 0], [1, 1], [-1, 1]]; // side of the load, upper or lower
+  /** Move the obstacle of a deck to where its load is. */
+  function shape(h, moved) {
+    const deck = h.deck;
+    if (!deck) return;
+    const L = LOADS[h.load], cx = (deck.x0 + deck.x1) / 2, cy = (deck.y0 + deck.y1) / 2;
+    deck.x0 = deck.y0 = Infinity; deck.x1 = deck.y1 = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      const p = place(h, CORNERS[i][0] * L.w, CORNERS[i][1] ? L.h : L.top, true);
+      deck.x[i] = p.x; deck.y[i] = p.y;
+      deck.x0 = Math.min(deck.x0, p.x); deck.x1 = Math.max(deck.x1, p.x); deck.y0 = Math.min(deck.y0, p.y); deck.y1 = Math.max(deck.y1, p.y);
+    }
+    // how far it went in this sub-step: contacts in physics.js are against that, not against the world
+    deck.vx = moved ? (deck.x0 + deck.x1) / 2 - cx : 0; deck.vy = moved ? (deck.y0 + deck.y1) / 2 - cy : 0;
+  }
+
+  /** The obstacles that move: one per load one can stand on, kept in place by reset and step. Ropes pass them. */
+  function decks(hangs) {
+    const list = [];
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const h = hangs[i], mat = DECKS[h.load];
+      if (!mat) continue;
+      const m = BR.materials[mat];
+      h.deck = BR.polygon.make([0, 0, 0, 0], [0, 0, 0, 0]);
+      Object.assign(h.deck, { mat, friction: m.friction, bounce: m.bounce, hang: h });
+      shape(h); list.push(h.deck);
+    }
+    return list;
+  }
+
+  /** The hang whose deck is at (x, y), or null. */
+  function deckAt(hangs, x, y) {
+    for (let i = 0; hangs && i < hangs.length; i++) if (hangs[i].deck && BR.polygon.push(hangs[i].deck, x, y, RIDE, pushed)) return hangs[i];
+    return null;
+  }
+
+  const AGAIN = 0.3; // s without contact after which running into a deck counts as a new hit
+  /** What the body does to the decks: one hit when it runs into one (the momentum of the whole body against it, shared by weight), and its
+   *  weight while it lies on top. Not a push per contact: a limb caught on a load would drive it on without end. A rider the animation
+   *  places (`rider`, the hang) presses down with its weight. Once per sub-step, after the body's step. */
+  function load(d, rider, hangs, dt) {
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const h = hangs[i], deck = h.deck;
+      if (!deck) continue;
+      const s = h.state;
+      let nx = 0, ny = 0, lying = 0;
+      for (let p = 0; h !== rider && p < d.x.length; p++) {
+        if (!d.hitP[p] || d.pshape[p] !== deck) continue;
+        nx += d.pnx[p]; ny += d.pny[p];
+        if (d.pny[p] < -0.5) lying += d.m[p];
+      }
+      const n = Math.hypot(nx, ny);
+      if (n > 0) {
+        if (!(s.clear < AGAIN)) {
+          let vx = 0, vy = 0;
+          for (let p = 0; p < d.x.length; p++) { vx += (d.x[p] - d.ox[p]) * d.m[p] / d.mass; vy += (d.y[p] - d.oy[p]) * d.m[p] / d.mass; }
+          const near = -((vx - deck.vx) * nx + (vy - deck.vy) * ny) / n;
+          if (near > 0) { const k = (near * d.mass) / (s.m1 + d.mass); s.px1 += (nx / n) * k; s.py1 += (ny / n) * k; }
+        }
+        s.clear = 0;
+      } else s.clear += dt;
+      const weight = h === rider ? d.mass : lying;
+      s.y1 += (weight / s.m1) * PULL * dt * dt;
+    }
+  }
+
+  /** At the start every hang hangs straight and gets a push, to one side or the other by its place, the same in every run. */
+  function reset(hangs, dt) {
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const h = hangs[i], s = rest(h), v = (SWAY / (h.drop + 1)) * Math.sqrt(PULL * reach(h)) * Math.sign(Math.cos(h.x * 1.7));
+      s.px0 -= v * dt; s.px1 -= v * dt;
+      shape(h);
+    }
+  }
+
+  /** The angle of a hanging cable, and of the load, which turns on the pivot by itself. */
+  const swing = (h) => { const s = stateOf(h); return Math.atan2(h.x - s.x0, s.y0 - h.y); };
+  const turn = (h) => { const s = stateOf(h); return s.m1 ? Math.atan2(s.x0 - s.x1, s.y1 - s.y0) : swing(h); };
+  /** How much of the cable's length is missing between trolley and pivot: more than 0 only when something lifts the hook. */
+  const slack = (h) => { const s = stateOf(h); return Math.max(0, reach(h) - Math.hypot(s.x0 - h.x, s.y0 - h.y)); };
+
+  /** Where the point (u across, v down) of a hang is now: from the trolley along the cable, or with `onLoad` from the pivot along the load.
+   *  The result is reused. */
   const placed = { x: 0, y: 0 };
-  function place(h, u, v, time, onLoad) {
-    let x = h.x, y = h.y, a = swing(h, time);
-    if (onLoad) { x -= (h.drop + PIVOT) * Math.sin(a); y += (h.drop + PIVOT) * Math.cos(a); a = turn(h, time); }
+  function place(h, u, v, onLoad) {
+    let x = h.x, y = h.y, a = swing(h);
+    if (onLoad) { const s = stateOf(h); x = s.x0; y = s.y0; a = turn(h); } else v -= slack(h);
     const cos = Math.cos(a), sin = Math.sin(a);
     placed.x = x + u * cos - v * sin; placed.y = y + u * sin + v * cos;
     return placed;
   }
 
+  /** One sub-step of every hang: gravity, the air that lets it die down, what the ropes anchored on it pull with (rope.fx, rope.fy, N),
+   *  then the cable (which holds but does not push) and the load's fixed distance to the pivot. */
+  function step(hangs, ropes, dt) {
+    const keep = Math.exp((-2 * dt) / FADE);
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const h = hangs[i], s = stateOf(h);
+      let fx0 = 0, fy0 = 0, fx1 = 0, fy1 = 0;
+      for (let r = 0; ropes && r < ropes.length; r++) {
+        const rope = ropes[r];
+        if (!rope.on || rope.hang !== h) continue;
+        // on a load the pull is shared like on a lever between the pivot and the centre of mass
+        const low = rope.onLoad && s.m1 ? Math.max(0, Math.min(1, rope.v / s.com)) : 0;
+        fx0 += rope.fx * (1 - low); fy0 += rope.fy * (1 - low); fx1 += rope.fx * low; fy1 += rope.fy * low;
+      }
+      let x = s.x0, y = s.y0;
+      s.x0 += (x - s.px0) * keep + (fx0 / s.m0) * dt * dt; s.y0 += (y - s.py0) * keep + (PULL + fy0 / s.m0) * dt * dt; s.px0 = x; s.py0 = y;
+      if (s.m1) {
+        x = s.x1; y = s.y1;
+        s.x1 += (x - s.px1) * keep + (fx1 / s.m1) * dt * dt; s.y1 += (y - s.py1) * keep + (PULL + fy1 / s.m1) * dt * dt; s.px1 = x; s.py1 = y;
+      }
+      const w0 = 1 / s.m0, w1 = s.m1 ? 1 / s.m1 : 0;
+      for (let n = 0; n < 4; n++) {
+        let dx = s.x0 - h.x, dy = s.y0 - h.y, d = Math.hypot(dx, dy);
+        if (d > reach(h)) { s.x0 = h.x + (dx * reach(h)) / d; s.y0 = h.y + (dy * reach(h)) / d; }
+        if (!s.m1) break;
+        dx = s.x1 - s.x0; dy = s.y1 - s.y0; d = Math.hypot(dx, dy) || 1e-9;
+        const k = (d - s.com) / d / (w0 + w1);
+        s.x0 += dx * k * w0; s.y0 += dy * k * w0; s.x1 -= dx * k * w1; s.y1 -= dy * k * w1;
+      }
+      shape(h, true);
+    }
+  }
+
+  const RIDE = 0.12; // m around a deck within which feet and hands count as on it
+  const AS_WALL = 75; // kg, what the posed figure counts as when something runs into it
+  /** Keep the particles of the body out of hooks and loads, shared by weight and keeping the momentum. While the animation places the body
+   *  (`posed`) only the hang gives way. Returns the speed (m/s) at which the fastest hang ran into the posed body, else 0. Once per sub-step. */
+  function collide(hangs, d, ropes, dt, posed, rider) {
+    let hit = 0;
+    const R = BR.PHYS.RADIUS;
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const h = hangs[i], s = stateOf(h);
+      if (h === rider) continue;
+      if (Math.abs(d.x[0] - s.x0) > 5 || Math.abs(d.y[0] - s.y0) > 5) continue;
+      // the hook over a deck is left out: between the two a limb gets caught
+      for (let part = h.load === 'hook' ? 1 : 0; part < (h.deck ? 1 : 2); part++) {
+        const onLoad = part === 0, box = onLoad ? LOADS[h.load] : HOOK, up = onLoad ? 0 : PIVOT;
+        const a = onLoad ? turn(h) : swing(h), cos = Math.cos(a), sin = Math.sin(a), top = box.top - up, bottom = box.h - up;
+        for (let p = 0; p < d.x.length; p++) {
+          const dx = d.x[p] - s.x0, dy = d.y[p] - s.y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin, r = R[p];
+          if (u <= -box.w - r || u >= box.w + r || v <= top - r || v >= bottom + r) continue;
+          if (holdsOn(ropes, h, p)) continue;
+          let nu = u - Math.max(-box.w, Math.min(box.w, u)), nv = v - Math.max(top, Math.min(bottom, v)), depth = Math.hypot(nu, nv);
+          if (depth > 0) {
+            if (depth >= r) continue;
+            nu /= depth; nv /= depth; depth = r - depth;
+          } else { // inside: out through the nearest side
+            const side = box.w - Math.abs(u), end = Math.min(v - top, bottom - v);
+            nu = side < end ? (u < 0 ? -1 : 1) : 0; nv = side < end ? 0 : v - top < bottom - v ? -1 : 1;
+            depth = Math.min(side, end) + r;
+          }
+          const nx = nu * cos - nv * sin, ny = nu * sin + nv * cos;
+          const low = onLoad && s.m1 ? Math.max(0, Math.min(1, v / s.com)) : 0;
+          const w0 = (1 - low) / s.m0, w1 = s.m1 ? low / s.m1 : 0;
+          const wh = w0 * (1 - low) + w1 * low, wp = posed ? 1 / AS_WALL : 1 / d.m[p];
+          const vx = (s.x0 - s.px0) * (1 - low) + (s.x1 - s.px1) * low, vy = (s.y0 - s.py0) * (1 - low) + (s.y1 - s.py1) * low;
+          if (onLoad && h.deck) { // a deck is an obstacle of the body's own step; here only the knock on the posed figure
+            if (posed) hit = Math.max(hit, (vx * nx + vy * ny) / dt);
+            continue;
+          }
+          const near = ((d.x[p] - d.ox[p] - vx) * nx + (d.y[p] - d.oy[p] - vy) * ny) / dt; // below 0: coming closer
+          if (posed) hit = Math.max(hit, (vx * nx + vy * ny) / dt);
+          const J = near < 0 ? (-near / (wp + wh)) * dt : 0;
+          // positions move without giving speed, the speed comes from the impulse alone
+          const share = posed ? depth / ((1 - low) * (1 - low) + low * low) : depth / (wp + wh);
+          const m0 = posed ? (1 - low) * share : w0 * share, m1 = posed ? low * share : w1 * share;
+          s.x0 -= nx * m0; s.y0 -= ny * m0; s.px0 += nx * (J * w0 - m0); s.py0 += ny * (J * w0 - m0);
+          if (s.m1) { s.x1 -= nx * m1; s.y1 -= ny * m1; s.px1 += nx * (J * w1 - m1); s.py1 += ny * (J * w1 - m1); }
+          if (!posed) {
+            const out = depth * wp / (wp + wh);
+            d.x[p] += nx * out; d.y[p] += ny * out; d.ox[p] += nx * (out - J * wp); d.oy[p] += ny * (out - J * wp);
+          }
+        }
+      }
+    }
+    return hit;
+  }
+
+  const SNAG = 0.15; // m around a hook or load within which a limb counts as caught on it
+  /** The hang the loose body is caught on: some particle at its side or in it (lying on top is not caught). Else null. */
+  function snagged(hangs, d) {
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const h = hangs[i], s = stateOf(h), a = turn(h), cos = Math.cos(a), sin = Math.sin(a), L = LOADS[h.load];
+      for (let p = 0; p < d.x.length; p++) {
+        const dx = d.x[p] - s.x0, dy = d.y[p] - s.y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin;
+        // below its upper side: what only lies on top is not caught
+        if (Math.abs(u) < L.w + SNAG && v > L.top + SNAG && v < L.h + SNAG) return h;
+      }
+    }
+    return null;
+  }
+
+  /** Is particle p a hand on a rope that hangs on h? It may be where the hang is. */
+  function holdsOn(ropes, h, p) {
+    for (let r = 0; ropes && r < ropes.length; r++) if (ropes[r].on && ropes[r].hang === h && ropes[r].hold === p) return true;
+    return false;
+  }
+
+  /** A rope anchored on a hang moves with it: its first pivot, and with it the length up to the next one, and the anchor's speed. Once per sub-step. */
+  function follow(rope, dt) {
+    const h = rope.hang;
+    if (!rope.on || !h) return;
+    const p = place(h, rope.u, rope.v, rope.onLoad), px = rope.px, py = rope.py;
+    if (dt) { rope.avx = (p.x - px[0]) / dt; rope.avy = (p.y - py[0]) / dt; }
+    if (rope.n === 1) { rope.ax = p.x; rope.ay = p.y; } else rope.pre += Math.hypot(px[1] - p.x, py[1] - p.y) - Math.hypot(px[1] - px[0], py[1] - py[0]);
+    px[0] = p.x; py[0] = p.y;
+  }
+
   /** Is (x, y) on a load or a hook at `time`? Then out gets the hang and the point on it. */
-  function hung(hangs, x, y, time) {
+  function hung(hangs, x, y) {
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i];
       for (let k = h.load === 'hook' ? 1 : 0; k < 2; k++) {
-        const onLoad = k === 0, a = onLoad ? turn(h, time) : swing(h, time), box = onLoad ? LOADS[h.load] : HOOK;
-        const from = place(h, 0, onLoad ? 0 : h.drop, time, onLoad), cos = Math.cos(a), sin = Math.sin(a), dx = x - from.x, dy = y - from.y;
+        const onLoad = k === 0, a = onLoad ? turn(h) : swing(h), box = onLoad ? LOADS[h.load] : HOOK;
+        const from = place(h, 0, onLoad ? 0 : h.drop, onLoad), cos = Math.cos(a), sin = Math.sin(a), dx = x - from.x, dy = y - from.y;
         const u = dx * cos + dy * sin, v = dy * cos - dx * sin;
         if (Math.abs(u) > box.w + TOUCH || v < box.top - TOUCH || v > box.h + TOUCH) continue;
         out.hang = h; out.u = u; out.v = onLoad ? v : h.drop + v; out.onLoad = onLoad;
@@ -88,15 +297,6 @@
       }
     }
     return false;
-  }
-
-  /** A rope anchored on a hang moves with it: its first pivot, and with it the length up to the next one. Once per sub-step. */
-  function follow(rope, time) {
-    const h = rope.hang;
-    if (!rope.on || !h) return;
-    const p = place(h, rope.u, rope.v, time, rope.onLoad), px = rope.px, py = rope.py;
-    if (rope.n === 1) { rope.ax = p.x; rope.ay = p.y; } else rope.pre += Math.hypot(px[1] - p.x, py[1] - p.y) - Math.hypot(px[1] - px[0], py[1] - py[0]);
-    px[0] = p.x; py[0] = p.y;
   }
 
   /** Is (x, y) on a drawn piece of a mount or on a house front? */
@@ -113,24 +313,20 @@
   }
 
   /** Where a rope aimed at (x, y) gets anchored: just there, or null if the layer has nothing there. The result is reused. */
-  function anchor(level, floorY, x, y, time) {
+  function anchor(level, floorY, x, y) {
     out.hang = null;
-    if (!hung(level.hangs, x, y, time || 0) && !mounted(level, floorY, x, y)) return null;
+    if (!hung(level.hangs, x, y) && !mounted(level, floorY, x, y)) return null;
     out.x = x; out.y = y;
     return out;
   }
 
-  // what a crane's cable carries, around the pivot in the hook's bowl, y down: half its width, its upper and lower side below the pivot
-  const LOADS = { hook: { w: 0, top: 0, h: 0 }, crate: { w: 0.6, top: 0.6, h: 1.5 }, pipes: { w: 0.96, top: 0.36, h: 1.54 }, beam: { w: 1.5, top: 0.75, h: 1 }, bucket: { w: 0.45, top: 0.5, h: 1.3 } };
+  // what a crane's cable carries, around the pivot in the hook's bowl, y down: half its width, its upper and lower side below the pivot, its kg
+  const LOADS = { hook: { w: 0, top: 0, h: 0, mass: 0 }, crate: { w: 0.6, top: 0.6, h: 1.5, mass: 450 }, pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750 }, beam: { w: 1.5, top: 0.75, h: 1, mass: 320 }, bucket: { w: 0.45, top: 0.5, h: 1.3, mass: 1100 } };
   const HOOK = { w: 0.19, top: -0.05, h: 0.71 }, PIVOT = 0.62; // the hook below the cable's end; how far below it a load hangs
-  const SWAY = 0.3, PULL = 9.81, CABLE = 0.05, SLING = 0.06; // m a cable's end swings to each side; m/s2 of the pendulum; m thick
+  const HOOK_MASS = 80, CABLE_MASS = 2.5; // kg of the hook block; kg per m of cable
+  const SWAY = 0.3, PULL = 9.81, CABLE = 0.05, SLING = 0.06; // m a cable's end is pushed to a side; m/s2 of gravity; m thick
   const TOP = -0.02, BEND = 0.09; // m: the sling's highest point from the pivot; the radius it bends with over the hook
-  const LAG = 0.4, FOLLOW = 0.3, NOD = 0.035; // s and share with which a load trails its cable; its own swing on the pivot (rad)
-
-  /** The angle of a hanging cable at `time` (s): a pendulum of its length, each place in its own phase, the same in every run. */
-  const swing = (h, time) => (SWAY / (h.drop + 1)) * Math.sin(time * Math.sqrt(PULL / (h.drop + PIVOT + LOADS[h.load].h / 2)) + h.x * 1.7);
-  /** The angle of the load, which turns on the pivot by itself. */
-  const turn = (h, time) => FOLLOW * swing(h, time - LAG) + NOD * Math.sin(time * Math.sqrt(PULL / (LOADS[h.load].h + 0.5)) + h.x * 2.9);
+  const FADE = 7; // s in which a swing dies down to 1/e
 
   /** Pipes seen end on, three below and two in their gaps, in a sling that runs from the hook around the whole bundle. */
   function pipes(ctx, colors) {
@@ -152,7 +348,7 @@
     ctx.stroke(); ctx.lineJoin = 'miter';
   }
 
-  function load(ctx, kind, colors) {
+  function drawLoad(ctx, kind, colors) {
     const l = LOADS[kind];
     if (kind === 'hook') return;
     if (kind === 'pipes') { pipes(ctx, colors); return; }
@@ -199,40 +395,45 @@
   function drawHangs(ctx, hangs, view, colors) {
     const x0 = view.camX - view.w / view.ppm / 2, x1 = x0 + view.w / view.ppm, y0 = view.camY, y1 = y0 + view.h / view.ppm;
     for (let i = 0; hangs && i < hangs.length; i++) {
-      const h = hangs[i], time = view.time || 0;
+      const h = hangs[i];
       if (h.x + 3 < x0 || h.x - 3 > x1 || h.y + h.drop + 3 < y0 || h.y > y1) continue;
       ctx.fillStyle = colors.ring; ctx.fillRect(h.x - 0.3, h.y, 0.6, 0.2); // the trolley
-      const a = swing(h, time);
+      const a = swing(h), length = h.drop - slack(h);
       ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(a);
-      ctx.fillStyle = colors.tie; ctx.fillRect(-CABLE / 2, 0, CABLE, h.drop);
-      ctx.translate(0, h.drop);
+      ctx.fillStyle = colors.tie; ctx.fillRect(-CABLE / 2, 0, CABLE, length);
+      ctx.translate(0, length);
       hook(ctx, colors);
       if (h.load !== 'hook') {
-        ctx.save(); ctx.translate(0, PIVOT); ctx.rotate(turn(h, time) - a); load(ctx, h.load, colors); ctx.restore();
+        ctx.save(); ctx.translate(0, PIVOT); ctx.rotate(turn(h) - a); drawLoad(ctx, h.load, colors); ctx.restore();
         tip(ctx, colors);
       }
       ctx.restore();
     }
   }
 
-  /** Draw the mounts that are on screen, flat fills; colours by kind. */
+  /** Draw the mounts that are on screen, flat fills; colours by kind. Neighbours in the list with the same colour are one path: filled
+   *  one by one, the edge they share would let the sky through as a hairline. */
   function draw(ctx, mounts, view, colors) {
     const x0 = view.camX - view.w / view.ppm / 2, x1 = x0 + view.w / view.ppm, y0 = view.camY, y1 = y0 + view.h / view.ppm;
+    let color = null;
     for (let i = 0; mounts && i < mounts.length; i++) {
       const m = mounts[i];
       if (m.x1 < x0 || m.x0 > x1 || m.y1 < y0 || m.y0 > y1) continue;
       const pieces = piecesOf(m);
-      ctx.fillStyle = colors[m.kind];
-      ctx.beginPath();
+      if (colors[m.kind] !== color) {
+        if (color) ctx.fill();
+        color = colors[m.kind]; ctx.fillStyle = color;
+        ctx.beginPath();
+      }
       for (let k = 0; k < pieces.length; k++) {
         const f = pieces[k];
         ctx.moveTo(f.x[0], f.y[0]);
         for (let p = 1; p < f.n; p++) ctx.lineTo(f.x[p], f.y[p]);
         ctx.closePath();
       }
-      ctx.fill();
     }
+    if (color) ctx.fill();
   }
 
-  BR.mounts = { anchor, mounted, follow, place, draw, drawHangs, swing, turn, LOADS, PIVOT };
+  BR.mounts = { anchor, mounted, follow, place, reset, step, collide, decks, deckAt, load, snagged, draw, drawHangs, swing, turn, LOADS, PIVOT };
 })(typeof window !== 'undefined' ? window : globalThis);
