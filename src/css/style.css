@@ -5,7 +5,7 @@ html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; 
 :root { --tile: 52px; --corner: 16px; }
 #hud button, .pad button, #rope-type span { display: flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: var(--tile); height: var(--tile); padding: 0; border: 0; border-radius: var(--corner); color: var(--g1); background: var(--g9); cursor: pointer; }
 #hud button, .pad button { pointer-events: auto; touch-action: none; transition: transform 0.08s; }
-#hud button:active, .pad button.pressed, #rope-type label:active span { transform: scale(0.92); }
+#hud button:active, .pad button.pressed { transform: scale(0.92); }
 #hud svg, .pad svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 #hud button[hidden] { display: none; }
 /* reset (top left), sound and fullscreen (top right): the same size, bare without background */
@@ -22,17 +22,19 @@ html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; 
 /* the rope buttons (and the crane): at the bottom in the middle, over the ground */
 #hud-center { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 #btn-sound { margin-left: auto; }
-/* rope type: a radio group, two tiles close together */
-#rope-type { pointer-events: auto; display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
+/* rope type: a radio group drawn as one button group, its two tiles joined */
+#rope-type { pointer-events: auto; display: flex; gap: 0; margin: 0; padding: 0; border: 0; }
 #rope-type label { position: relative; display: flex; cursor: pointer; }
 #rope-type input { position: absolute; opacity: 0; pointer-events: none; }
-#rope-type span { color: var(--g4); transition: transform 0.08s; }
+#rope-type span { color: var(--g4); }
+#rope-type label:first-of-type span { border-radius: var(--corner) 0 0 var(--corner); }
+#rope-type label:last-of-type span { border-radius: 0 var(--corner) var(--corner) 0; }
 #rope-type input:checked + span { background: var(--g2); color: var(--g10); }
 #rope-type input:focus-visible + span { outline: 2px solid var(--c4); }
-/* arrow buttons in the bottom corners: walk side by side, jump over crouch */
+/* arrow buttons in the bottom corners: walk on the left, crouch and jump on the right */
 .pad { position: fixed; display: flex; gap: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
 #pad-walk { left: calc(8px + env(safe-area-inset-left)); }
-#pad-jump { right: calc(8px + env(safe-area-inset-right)); flex-direction: column; }
+#pad-jump { right: calc(8px + env(safe-area-inset-right)); }
 /* over the whole game: turn the device; how to get the whole screen on an iPhone */
 .notice { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font-size: 18px; line-height: 1.5; color: var(--g1); background: var(--g10); }
 .notice[hidden] { display: none; }

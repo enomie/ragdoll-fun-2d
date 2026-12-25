@@ -98,7 +98,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - All buttons are square tiles of one size with icons of one style — **done**.
 - Arrow buttons for walking (bottom left) and jumping / crouching (bottom right) — **done**; running by touch — **open**.
 - Drawing shapes with the pointer (ink) — **open**.
-- Top bar: reset at the top left and sound on / off and fullscreen at the top right as SVG icons without background, the rope buttons centred at the bottom (left hand on the left, right hand on the right), the rope type as a button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).
+- Top bar: reset at the top left and sound on / off and fullscreen at the top right as SVG icons without background, the rope buttons centred at the bottom (left hand on the left, right hand on the right), the rope type as a joined button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).
 
 ## Platform
 

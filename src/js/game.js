@@ -31,6 +31,9 @@
     view.w = root.innerWidth; view.h = root.innerHeight;
     cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
     view.ppm = (view.h / view.viewH) * view.zoom;
+    // the ground on the screen frames the bottom buttons: as much of it above them as there is screen below them
+    const tile = document.querySelector('#pad-walk button').getBoundingClientRect();
+    view.groundPx = view.h - tile.top + (view.h - tile.bottom);
   }
 
   function setLevel(i) {
@@ -104,7 +107,7 @@
     const c = driven ? BR.mounts.place(driven, 0, driven.drop + 0.7) : S.doll ? S.doll.com() : { x: 0, y: 0 };
     if (driven !== followed) { followed = driven; fall.y = c.y; fall.lead = 0; }
     if (view.zoom > 1) { view.camX = c.x; view.camY = c.y - tall / 2; return; }
-    const lim = view.levelW / 2 + BR.scenery.WALL - half, bottom = view.levelH - tall, dz = half * DEAD_X;
+    const lim = view.levelW / 2 + BR.scenery.WALL - half, bottom = view.floorY + view.groundPx / view.ppm - tall, dz = half * DEAD_X;
     let tx = view.camX, ty = view.camY, speed = 0;
     if (snap) { fall.lead = 0; fall.y = c.y; tx = c.x; ty = c.y - tall * DEAD_BOTTOM; } else {
       speed = dt > 0 ? (c.y - fall.y) / dt : 0; fall.y = c.y;
