@@ -22,6 +22,5 @@
     'screen.turn': 'Please turn your device to landscape.',
     'hud.craneOn': 'Crane control on',
     'hud.craneOff': 'Crane control off',
-    'hud.aim': 'Click on a crane, post, chain or house to anchor the rope',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

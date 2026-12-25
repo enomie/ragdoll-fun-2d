@@ -150,7 +150,6 @@
     sound.classList.toggle('muted', muted);
     label(sound, muted ? 'hud.soundOff' : 'hud.soundOn');
     label(document.getElementById('btn-reset'), 'hud.reset');
-    document.getElementById('hint').hidden = !view.aim.on; // the aim instruction, only while aiming
   }
 
   /** Aim the loose end at (x, y): the aim is blocked if the mount layer has nothing there to hold it or an obstacle is in the way. */

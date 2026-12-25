@@ -4,7 +4,6 @@ html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; 
 #hud-center { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 #hud button { pointer-events: auto; font: inherit; font-size: 15px; color: var(--g1); background: var(--g9); border: 0; border-radius: 10px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
 #hud button:active { background: var(--g8); }
-#hint { color: var(--g1); background: var(--g9); border-radius: 10px; font-size: 14px; padding: 6px 10px; }
 #hud button:disabled { opacity: 0.4; cursor: default; }
 /* reset (top left), sound and fullscreen (top right): bare line icons without background */
 #hud button.icon, #hud button.icon:active { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; }

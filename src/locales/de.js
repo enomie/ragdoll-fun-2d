@@ -22,6 +22,5 @@
     'screen.turn': 'Bitte dreh dein Gerät ins Querformat.',
     'hud.craneOn': 'Kransteuerung ein',
     'hud.craneOff': 'Kransteuerung aus',
-    'hud.aim': 'Klick auf Kran, Stütze, Kette oder Haus, um das Seil zu befestigen',
   };
 })(typeof window !== 'undefined' ? window : globalThis);
