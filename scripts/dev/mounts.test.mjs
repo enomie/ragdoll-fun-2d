@@ -23,9 +23,9 @@ test('nothing floats: every obstacle and mount leads down to the floor, a house,
   assert.deepEqual(rest.filter((s) => !held.includes(s)).map((s) => 'x ' + (s.x0 - left) + ' height ' + (floorY - s.y1)), []);
 });
 
-test('the mounts are built on the grid', () => {
+test('the mounts are built on the grid, cables aside', () => {
   const off = (v) => Math.abs(v / BR.GRID - Math.round(v / BR.GRID)) > 1e-6;
-  for (const m of level.mounts) for (const v of [m.x0 - left, m.x1 - left, floorY - m.y0, floorY - m.y1]) assert.ok(!off(v), m.kind + ' at ' + (m.x0 - left));
+  for (const m of level.mounts) if (m.kind !== 'tie') for (const v of [m.x0 - left, m.x1 - left, floorY - m.y0, floorY - m.y1]) assert.ok(!off(v), m.kind + ' at ' + (m.x0 - left));
 });
 
 test('a rope holds on the drawn pieces of the layer, just where one clicks, and nowhere else', () => {
@@ -34,4 +34,28 @@ test('a rope holds on the drawn pieces of the layer, just where one clicks, and 
   assert.ok(anchor(405.3, 10.2), 'a house front');
   for (const [x, height, what] of [[20, 4, 'open air'], [315, 11.5, 'an obstacle'], [100, 200, 'above the plate'], [20, 0, 'the floor']]) assert.equal(anchor(x, height), null, what);
   assert.equal(anchor(5.5, 3.25), null, 'the gap inside a mast');
+});
+
+test('every load hangs under a jib, clear of the floor, and swings the same way every time', () => {
+  assert.ok(level.hangs.length > 8 && new Set(level.hangs.map((h) => h.load)).size === Object.keys(BR.mounts.LOADS).length);
+  for (const h of level.hangs) {
+    assert.ok(level.mounts.some((m) => m.kind === 'lattice' && h.x > m.x0 && h.x < m.x1 && Math.abs(m.y1 - h.y) < 1e-9), 'no jib at x ' + (h.x - left));
+    assert.ok(h.y + h.drop + BR.mounts.LOADS[h.load].h < floorY - 0.5, 'on the floor at x ' + (h.x - left));
+    const a = BR.mounts.swing(h, 0), b = BR.mounts.swing(h, 0.7);
+    assert.ok(a !== b && Math.abs(a) < 0.2 && b === BR.mounts.swing(h, 0.7));
+  }
+});
+
+test('a rope holds on a load and on a hook and moves with them', () => {
+  for (const h of level.hangs) {
+    const l = BR.mounts.LOADS[h.load], p = BR.mounts.place(h, 0, h.drop + l.h - 0.05, 1), x = p.x, y = p.y;
+    const on = BR.mounts.anchor(level, floorY, x, y, 1);
+    assert.ok(on && on.hang === h, h.load + ' at ' + (h.x - left));
+    const rope = BR.makeRope(x, y, 3, 1000, 70);
+    Object.assign(rope, { hang: on.hang, u: on.u, v: on.v });
+    BR.mounts.follow(rope, 1);
+    assert.ok(Math.hypot(rope.ax - x, rope.ay - y) < 1e-9);
+    BR.mounts.follow(rope, 2);
+    assert.ok(Math.hypot(rope.ax - x, rope.ay - y) > 1e-3 && rope.px[0] === rope.ax);
+  }
 });

@@ -11,7 +11,7 @@
   const GRAB_R = 0.7;       // m, how close a pointer must be to grab a body part
 
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, mounts: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, mounts: null, hangs: null, time: 0, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
   let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
   let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
@@ -20,7 +20,7 @@
   let struck = 0; // grains that hit the ragdoll lately
   const KNOCK = 12; // that many at once knock it over
   const HIT_SPEED = [1.5, 8], HIT_PAUSE = 0.1; // m/s of a body hit: faintest heard and loudest; s until the next one
-  const S = { hitWait: 0, wet: false, doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true, spot: null, speed: 1, paused: false };
+  const S = { hitWait: 0, wet: false, time: 0, doll: null, ropes: [], env: null, acc: 0, last: 0, grab: -1, tx: 0, ty: 0, level: 0, elastic: true, spot: null, speed: 1, paused: false };
 
   function resize() {
     view.dpr = Math.min(root.devicePixelRatio || 1, 2);
@@ -32,7 +32,7 @@
   function setLevel(i) {
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
-    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; view.mounts = lv.mounts || null; S.spot = null;
+    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; view.mounts = lv.mounts || null; view.hangs = lv.hangs || null; S.spot = null;
     level = lv; resize(); reset(); updateCamera(true);
   }
 
@@ -71,7 +71,7 @@
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
     ropes[0].on = ropes[1].on = false;
     const at = S.spot || level.start, d = new BR.Ragdoll(MASS, at.x, at.y - BR.PHYS.SOLE);
-    S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0;
+    S.doll = d; S.ropes = ropes; S.grab = -1; S.acc = 0; S.time = 0;
     const tg = BR.skel.makeTargets();
     S.env = {
       ropes, events, shatter, sand, polys: solids, soft, surfaceAt, wadeAt, wet, floorKeep: BR.materials[view.floorMat].floorKeep, left: () => view.left, right: () => view.right, floor: () => view.floorY, ceiling: view.ceiling,
@@ -131,7 +131,7 @@
 
   /** Aim the loose end at (x, y): the aim is blocked if the mount layer has nothing there to hold it or an obstacle is in the way. */
   function aimAt(x, y) {
-    const d = S.doll, h = view.aim.hold, at = BR.mounts.anchor(level, view.floorY, x, y);
+    const d = S.doll, h = view.aim.hold, at = BR.mounts.anchor(level, view.floorY, x, y, S.time);
     view.aim.x = at ? at.x : x; view.aim.y = at ? at.y : y;
     view.aim.blocked = !at || BR.rope.blocked(solids, d.x[h], d.y[h], view.aim.x, view.aim.y);
   }
@@ -143,7 +143,9 @@
     const d = S.doll, k = view.aim.slot, hold = S.ropes[k].hold, x = view.aim.x, y = view.aim.y;
     const L = Math.max(ROPE_MIN, Math.hypot(x - d.x[hold], y - d.y[hold]));
     const rope = BR.makeRope(x, y, L, S.elastic ? ROPE_K.elastic : ROPE_K.normal, MASS, hold);
-    rope.elastic = S.elastic; S.ropes[k] = rope; view.aim.on = false; updateHud();
+    rope.elastic = S.elastic; S.ropes[k] = rope;
+    const on = BR.mounts.anchor(level, view.floorY, x, y, S.time); // on a swinging load the anchor moves with it
+    if (on && on.hang) { rope.hang = on.hang; rope.u = on.u; rope.v = on.v; } view.aim.on = false; updateHud();
   }
 
   /** Attach: start aiming from the first free hand; while aiming: cancel. */
@@ -203,10 +205,11 @@
   /** One physics sub-step of the whole game. */
   function tick() {
     const d = S.doll;
+    S.time += SUB;
     if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
       const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
     }
-    for (let k = 0; k < S.ropes.length; k++) BR.rope.wrap(S.ropes[k], d, solids);
+    for (let k = 0; k < S.ropes.length; k++) { BR.mounts.follow(S.ropes[k], S.time); BR.rope.wrap(S.ropes[k], d, solids); }
     BR.reelIn(S.ropes, d, MASS, SUB, BR.control.stuck());
     BR.control.update(d, S.env, SUB);
     d.step(SUB, S.env);
@@ -235,6 +238,7 @@
   function playEvent(kind, mat, strength, x) { BR.audio.play(mat, kind, strength, (x - view.camX) / (view.w / view.ppm / 2)); }
 
   function draw(context, of) {
+    of.time = S.time;
     BR.drawScene(context, of, S.doll, S.ropes, shapes);
     mud.draw(context); // lies over whatever is in it
     sand.draw(context, BR.materials.sand.color, BR.PAL.c20, BR.PAL.c4);

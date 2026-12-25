@@ -55,6 +55,8 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 - A rope is anchored only on the drawn pieces of the mount layer (and house fronts), exactly where one clicks, without grid; not on obstacles, walls, floor or plate — **done** (`BR.mounts.anchor`).
 - Three distance layers with parallax across and up, built on their own coarser grids — **done** (first version); tuning speeds, colours and content by playing — **open**.
 - Readable at a glance: obstacles solid, mounts as lattice in a muted colour, distance fading into the sky — **done** (first version).
+- Cranes are slim: thin lattice whose zigzag ends exactly at an upright, a short counter arm, cables off the grid and behind the steel, a cab with a slanted front, a foot — **done** (`mounts.js`, `crane` in `levels.js`).
+- Cranes are put together from height, arm lengths and a trolley with cable and load; cable and load swing, behind the obstacles (no collision); ropes of both types hold on hooks and loads and their anchor swings along; loads have their own colours — **done** (`crane` in `levels.js`, `drawHangs` in `mounts.js`).
 - Mounts drawn as a richer kit (brackets, crane hooks, scaffold bays) — **open**.
 
 ## Materials, sound and construction site

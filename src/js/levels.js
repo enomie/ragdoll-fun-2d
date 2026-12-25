@@ -60,47 +60,56 @@
   const mount = (kind, x0, x1, h0, h1) => Object.assign(box(x0, x1, h0, h1), { kind });
   const post = (x, h0, h1) => mount('post', x, x + 2 * BR.GRID, h0, h1); // a steel post
   const chain = (x, h0, h1) => mount('chain', x, x + BR.GRID, h0, h1);
-  const mast = (x, height) => mount('lattice', x, x + 4 * BR.GRID, 0, height);
-  /** A tower crane: the mast at x, the jib (underside at `height`) from `from` to `to`. Mast and jib meet in a slewing ring and a solid
-   *  head; above it a peak with a tie to each arm, a cab below the longer arm, a weight under the end of the shorter one. An arm is at least
-   *  ARM long, so a mast at an end of its jib gets a counter arm. */
+  const mast = (x, height) => mount('lattice', x, x + 3 * BR.GRID, 0, height);
+  const hangs = []; // crane() collects what hangs on a cable from a jib: { x, y (underside of the jib), drop, load }
+
+  /** A tower crane: the mast at x on its foot, the jib (underside at `height`) from `from` to `to`. Mast and jib meet in a slewing ring
+   *  and a solid head; above it a peak with a cable to each arm, a cab below the longer arm, a weight at the end of the shorter one. An
+   *  arm is at least ARM long, so a mast at an end of its jib gets a counter arm. The cables come first: they are drawn behind the steel.
+   *  `hang`: a trolley at `at` on the jib with a cable `drop` long and a `load` on it (a LOADS name of mounts.js); it swings. */
   const ARM = 3;
-  function crane(x, from, to, height) {
-    const G = BR.GRID, right = x + 4 * G, top = height + 3 * G, tip = top + 6 * G;
+  function crane(x, from, to, height, hang) {
+    const G = BR.GRID, right = x + 3 * G, mid = x + 1.5 * G, top = height + 2 * G, tip = top + 8 * G;
     from = Math.min(from, x - ARM); to = Math.max(to, right + ARM);
     const longRight = to - right >= x - from, part = (kind, x0, x1, h0, h1, flip) => Object.assign(mount(kind, x0, x1, h0, h1), { flip });
-    const reach = (arm) => Math.round((arm * 2) / 3 / G) * G; // where a tie meets its arm
-    const side = longRight ? right : x - 4 * G;
+    if (hang) hangs.push({ x: LEFT + hang.at, y: GROUND - height, drop: hang.drop, load: hang.load || 'hook' });
+    const reach = (arm) => Math.round((arm * 2) / 3 / G) * G; // where a cable meets its arm
+    const cab = longRight ? [right, right + 4 * G] : [x - 4 * G, x], inset = longRight ? [right + G, right + 3 * G] : [x - 3 * G, x - G];
     return [
+      part('tie', x - reach(x - from), mid, top - G / 2, tip, false), part('tie', mid, right + reach(to - right), top - G / 2, tip, true),
       mast(x, height - G),
+      part('foot', x - 2 * G, right + 2 * G, 0, G),
       part('ring', x - G, right + G, height - G, height),
       part('head', x, right, height, top),
-      part('lattice', from, x, height, top, true), part('lattice', right, to, height, top, false),
+      part('lattice', from, x, height, top), part('lattice', right, to, height, top),
       part('peak', x, right, top, tip),
-      part('tie', x - reach(x - from), x + 2 * G, top, tip, false), part('tie', x + 2 * G, right + reach(to - right), top, tip, true),
-      part('cab', side, side + 4 * G, height - 5 * G, height - G),
-      part('window', side + G, side + 3 * G, height - 4 * G, height - 2 * G),
-      longRight ? part('weight', from, from + 6 * G, height - 4 * G, height) : part('weight', to - 6 * G, to, height - 4 * G, height),
+      part('cab', cab[0], cab[1], height - 5 * G, height - G, !longRight),
+      part('window', inset[0], inset[1], height - 4 * G, height - 2 * G, !longRight),
+      longRight ? part('weight', from, from + 6 * G, height - 2 * G, top) : part('weight', to - 6 * G, to, height - 2 * G, top),
     ];
   }
 
   const mounts = [
-    // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station
-    ...crane(5, 5, 40, 8), ...crane(50, 42, 72, 8), ...crane(76, 76, 108, 8), ...crane(121, 110, 132, 8), ...crane(139, 134, 166, 9),
-    ...crane(169, 169, 200, 10), ...crane(215, 202, 232, 8), ...crane(240, 234, 254, 8),
+    // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station, each crane a different one
+    ...crane(8, 5, 26, 8, { at: 24, drop: 3, load: 'crate' }), ...crane(31, 28, 46, 9.5, { at: 41, drop: 5.5 }),
+    ...crane(51, 48, 66, 7.5, { at: 57, drop: 2.5, load: 'pipes' }), ...crane(73, 70, 88, 11, { at: 84, drop: 5, load: 'bucket' }),
+    ...crane(93, 90, 108, 9, { at: 98, drop: 2, load: 'beam' }), ...crane(113, 110, 128, 7, { at: 122, drop: 2.5 }),
+    ...crane(134, 131, 148, 10, { at: 140, drop: 3, load: 'crate' }), ...crane(153, 150, 168, 9), ...crane(171, 169, 187, 11.5, { at: 180, drop: 4.5, load: 'pipes' }),
+    ...crane(190, 188, 201, 10, { at: 200, drop: 2 }), ...crane(206, 203, 220, 8.5, { at: 214, drop: 3, load: 'bucket' }),
+    ...crane(225, 222, 238, 10.5, { at: 236, drop: 4, load: 'beam' }), ...crane(241, 239, 254, 8, { at: 251, drop: 2.5, load: 'crate' }),
     // the hopper hangs on the first jib, the scaffold and the slab stand on posts
     ...crane(258, 255, 268, 12), chain(263, 7, 12), chain(264.75, 7, 12),
     ...crane(268, 268, 282, 8.5), post(272.5, 0, 6.25), post(277, 0, 6.25), post(282.5, 0, 9.75), post(287, 0, 9.75),
-    ...crane(290, 289, 312, 8.5), post(294.5, 0, 5), post(307, 0, 5),
+    ...crane(290, 289, 308, 8.5), post(294.5, 0, 5), post(307, 0, 5),
     mast(312.5, 11), mast(324.5, 11),
     // anchors for the ropes, on chains
-    ...crane(344, 328, 362, 10), chain(332.25, 8, 10), chain(340.25, 8, 10),
+    ...crane(328, 327, 343, 10), chain(332.25, 8, 10), chain(340.25, 8, 10), ...crane(346, 345, 362, 10),
     // glass: a post under every holder
-    post(365.5, 0, 3.75), post(369, 0, 3.75), post(371.5, 0, 7.75), post(378, 0, 7.75), ...crane(383, 364, 392, 11),
+    post(365.5, 0, 3.75), post(369, 0, 3.75), post(371.5, 0, 7.75), post(378, 0, 7.75), ...crane(367, 364, 382, 11),
     // town
-    ...crane(393, 380, 399, 8),
+    ...crane(393, 380, 399, 8, { at: 385, drop: 3.5, load: 'pipes' }),
     // up into the sky: a tower crane per platform, the highest one hangs on the plate
-    ...crane(428, 412, 446, 34), ...crane(442, 434, 458, 42), ...crane(459, 446, 470, 50), ...crane(471, 460, 484, 57), ...crane(483, 472, 496, 64),
+    ...crane(428, 425, 446, 34, { at: 436, drop: 6, load: 'crate' }), ...crane(442, 439, 458, 42), ...crane(459, 456, 470, 50, { at: 468, drop: 4 }), ...crane(471, 468, 484, 57), ...crane(483, 480, 496, 64),
     chain(493, 68, SKY), chain(500.75, 68, SKY),
   ];
 
@@ -111,7 +120,7 @@
     {
       w: WIDTH, h: BR.LEVEL_H, floor: 'earth', start: at(2, 0),
       facades: [facade(400, 410, 10), facade(418, 425, 4)],
-      mounts,
+      mounts, hangs,
       // a heap of sand and a container with a hopper above it (click its flap)
       sand: [bed(256, 261.75, [[256, 0.25], [259, 1.75], [261.5, 0]]), bed(262, 266, [[262, 0.75], [266, 0.75]])],
       hoppers: [{ x: LEFT + 264, y: GROUND - 5, bed: 1, amount: 4 }],
