@@ -20,6 +20,7 @@ html, body { margin: 0; height: 100%; background: var(--g10); overflow: hidden; 
 /* one colour per hand, as its rope is drawn (render.js) */
 #hud #btn-cut-right, #hud #btn-attach-right { background: var(--c1); }
 #hud #btn-cut-left, #hud #btn-attach-left { background: var(--c12); }
+#hud #btn-crane[aria-pressed="true"] { background: var(--c3); color: var(--g10); }
 /* rope type: a radio group drawn as one segmented control */
 #rope-type { pointer-events: auto; display: flex; gap: 2px; margin: 0; padding: 2px; border: 0; border-radius: 10px; background: var(--g9); }
 #rope-type label { position: relative; display: flex; cursor: pointer; }

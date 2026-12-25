@@ -68,6 +68,7 @@
 
   function reset() {
     view.aim.on = false;
+    BR.craneControl.reset(level.hangs); // before the decks are shaped
     shapes = BR.shapesOf(level).concat(BR.sand.hopperShapes(level)); solids = BR.solidsOf(shapes); walk = solids.concat(BR.mounts.decks(level.hangs)); soft = BR.softOf(shapes); // anew: broken glass is whole again
     injuries.reset(); sand = BR.sand.make(level); mud = BR.mud.make(soft, solids); struck = 0;
     shards = BR.shards.make();
@@ -95,9 +96,13 @@
   const LEAD_AT = 0.3, LEAD_FROM = 7, LEAD_FULL = 16; // where on the screen it falls (share from the top); m/s of falling where looking ahead starts / is complete
   const LEAD_RATE = 3; // 1/s, how fast it starts and ends looking ahead
   const fall = { y: 0, lead: 0 }; // last height of the ragdoll; 0..1, how far the camera looks ahead
+  let followed = null; // the crane the camera follows
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   function updateCamera(snap, dt) {
-    const half = view.w / view.ppm / 2, tall = view.h / view.ppm, c = S.doll ? S.doll.com() : { x: 0, y: 0 };
+    const half = view.w / view.ppm / 2, tall = view.h / view.ppm, driven = BR.craneControl.active();
+    // driving a crane the camera follows what hangs there
+    const c = driven ? BR.mounts.place(driven, 0, driven.drop + 0.7) : S.doll ? S.doll.com() : { x: 0, y: 0 };
+    if (driven !== followed) { followed = driven; fall.y = c.y; fall.lead = 0; }
     if (view.zoom > 1) { view.camX = c.x; view.camY = c.y - tall / 2; return; }
     const lim = view.levelW / 2 + BR.scenery.WALL - half, bottom = view.levelH - tall, dz = half * DEAD_X;
     let tx = view.camX, ty = view.camY, speed = 0;
@@ -214,12 +219,26 @@
   root.addEventListener('keydown', function (e) {
     if (e.key === 'm' || e.key === 'M') toggleSound();
     if (e.key === 'r' || e.key === 'R') reset();
+    // at the foot of a crane C takes its control, elsewhere it attaches a rope
+    if ((e.key === 'c' || e.key === 'C') && !e.repeat && !view.aim.on && toggleCrane()) return;
+    if (e.key === 'Escape') BR.craneControl.off();
     if (e.key === 'c' || e.key === 'C') { const k = view.aim.on ? view.aim.slot : freeHand(); if (k >= 0) toggleRope(k); } // the first free hand
     if (e.key === 't' || e.key === 'T') setElastic(!S.elastic);
     if (e.key === 'x' || e.key === 'X') cutRope(0);
     if (e.key === 'z' || e.key === 'Z') cutRope(1);
     if (e.key === 'Escape' && view.aim.on) toggleRope(view.aim.slot);
   });
+  document.getElementById('btn-crane').addEventListener('click', function () { toggleCrane(); this.blur(); });
+  function toggleCrane() { return BR.craneControl.toggle(level.hangs, S.doll, view.floorY); }
+  let craneShown = ''; // state of the crane button
+  function updateCraneButton() {
+    const on = !!BR.craneControl.active(), state = on ? 'on' : BR.craneControl.near(level.hangs, S.doll, view.floorY) ? 'near' : 'away';
+    if (state === craneShown) return;
+    craneShown = state;
+    const b = document.getElementById('btn-crane');
+    b.hidden = state === 'away'; b.setAttribute('aria-pressed', on);
+    label(b, on ? 'hud.craneOff' : 'hud.craneOn');
+  }
   root.addEventListener('resize', resize);
 
   const KNOCK_SPEED = 1.2; // m/s, a hook or load coming at the standing figure this fast knocks it over
@@ -253,14 +272,14 @@
       const h = rider.state, a = BR.mounts.turn(rider), dx = at.x - h.x0, dy = at.y - h.y0;
       u = dx * Math.cos(a) + dy * Math.sin(a); v = dy * Math.cos(a) - dx * Math.sin(a);
     }
-    BR.mounts.step(level.hangs, S.ropes, SUB);
+    BR.mounts.step(level.hangs, S.ropes, SUB, S.env);
     if (rider) { const p = BR.mounts.place(rider, u, v, true); BR.control.carry(d, p.x - at.x, p.y - at.y); }
     if (S.grab >= 0) { // pull the grabbed part towards the pointer (Verlet turns the position change into velocity)
       const g = S.grab; d.x[g] += (S.tx - d.x[g]) * 0.04; d.y[g] += (S.ty - d.y[g]) * 0.04;
     }
     for (let k = 0; k < S.ropes.length; k++) { BR.mounts.follow(S.ropes[k], SUB); BR.rope.wrap(S.ropes[k], d, solids); }
     BR.reelIn(S.ropes, d, MASS, SUB, BR.control.stuck());
-    BR.control.update(d, S.env, SUB);
+    BR.craneControl.update(level.hangs, d, S.env, SUB);
     d.step(SUB, S.env);
     BR.mounts.load(d, rider, level.hangs, SUB);
     if (BR.mounts.collide(level.hangs, d, S.ropes, SUB, S.env.posed, rider || snag.hang) > KNOCK_SPEED) BR.control.knock();
@@ -312,6 +331,7 @@
     events.drain(playEvent);
     const hopper = sand.hoppers[0];
     BR.audio.pour(sand.poured() / 4, hopper ? (hopper.x - view.camX) / (view.w / view.ppm / 2) : 0);
+    updateCraneButton();
     updateCamera(false, dt);
     draw(ctx, view);
   }

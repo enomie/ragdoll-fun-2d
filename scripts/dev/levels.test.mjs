@@ -141,3 +141,11 @@ test('every glass pane in the air is held by steel on the left and on the right'
     assert.ok(steel(p.x0 + 0.1, past) && steel(p.x1 - 0.1, past), 'pane at x ' + p.x0 + ' is not in the notch');
   }
 });
+
+test('the foot of every crane stands free: no obstacle and no sand in front of it', () => {
+  for (const f of level.mounts.filter((m) => m.kind === 'foot')) {
+    const x = (f.x0 + level.w / 2).toFixed(2), over = (s) => s.x0 < f.x1 && s.x1 > f.x0;
+    assert.ok(!shapes.some((s) => over(s) && s.y1 > floorY - 3 && s.y0 < floorY), 'obstacle before the foot at ' + x);
+    assert.ok(!level.sand.some(over), 'sand before the foot at ' + x);
+  }
+});

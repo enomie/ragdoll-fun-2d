@@ -71,8 +71,8 @@
   }
   const stateOf = (h) => h.state || rest(h);
 
-  // the loads one can stand on and hold on to the edges of, and their material
-  const DECKS = { crate: 'wood', beam: 'metal' };
+  // the loads one can stand on and hold on to the edges of
+  const DECKS = { crate: true, beam: true };
   const CORNERS = [[-1, 0], [1, 0], [1, 1], [-1, 1]]; // side of the load, upper or lower
   /** Move the obstacle of a deck to where its load is. */
   function shape(h, moved) {
@@ -93,8 +93,9 @@
   function decks(hangs) {
     const list = [];
     for (let i = 0; hangs && i < hangs.length; i++) {
-      const h = hangs[i], mat = DECKS[h.load];
-      if (!mat) continue;
+      const h = hangs[i];
+      if (!DECKS[h.load]) continue;
+      const mat = LOADS[h.load].mat;
       const m = BR.materials[mat];
       h.deck = BR.polygon.make([0, 0, 0, 0], [0, 0, 0, 0]);
       Object.assign(h.deck, { mat, friction: m.friction, bounce: m.bounce, hang: h });
@@ -165,12 +166,62 @@
     return placed;
   }
 
+  /** Point (u, v) of the load is `depth` inside something, (nx, ny) leads out. The load is rigid: the pivot (0) and the centre of mass (1)
+   *  give way so that the point gets out and, seen from their masses, turns the load as little or as much as it should. A bare hook is one point. */
+  function give(s, u, v, cos, sin, nx, ny, depth) {
+    const k = s.m1 ? (nx * (-u * sin - v * cos) + ny * (u * cos - v * sin)) / s.com : 0;
+    const g1x = -k * cos, g1y = -k * sin, g0x = nx - g1x, g0y = ny - g1y, w0 = 1 / s.m0, w1 = s.m1 ? 1 / s.m1 : 0;
+    const sum = w0 * (g0x * g0x + g0y * g0y) + w1 * (g1x * g1x + g1y * g1y);
+    if (!(sum > 0)) return;
+    // what closes in on it is stopped; the push out itself gives no speed
+    const near = g0x * (s.x0 - s.px0) + g0y * (s.y0 - s.py0) + (s.m1 ? g1x * (s.x1 - s.px1) + g1y * (s.y1 - s.py1) : 0);
+    const out = depth / sum, stop = Math.max(0, -near) / sum, a0 = w0 * out, a1 = w1 * out, b0 = w0 * (out - stop), b1 = w1 * (out - stop);
+    s.x0 += g0x * a0; s.y0 += g0y * a0; s.px0 += g0x * b0; s.py0 += g0y * b0;
+    if (s.m1) { s.x1 += g1x * a1; s.y1 += g1y * a1; s.px1 += g1x * b1; s.py1 += g1y * b1; }
+    s.touch = true;
+  }
+
+  const SPACE = 0.125; // m between the points along a load's sides that are kept out of everything
+  /** Keep what hangs out of the obstacles, the floor and the sand: points along its sides against them, their corners against its box. */
+  function solid(h, s, env) {
+    const L = h.load === 'hook' ? HOOK : LOADS[h.load], up = h.load === 'hook' ? PIVOT : 0, top = L.top - up, bottom = L.h - up;
+    const floor = env.floor(), polys = env.polys, far = L.w + bottom + 0.1;
+    let a = s.m1 ? turn(h) : swing(h), cos = Math.cos(a), sin = Math.sin(a);
+    const across = Math.ceil((2 * L.w) / SPACE), down = Math.ceil((bottom - top) / SPACE);
+    for (let i = 0; i <= across; i++) {
+      for (let j = 0; j <= down; j += i === 0 || i === across ? 1 : down) {
+        const u = -L.w + (2 * L.w * i) / across, v = top + ((bottom - top) * j) / down;
+        const x = s.x0 + u * cos - v * sin, y = s.y0 + u * sin + v * cos;
+        let ground = floor;
+        if (env.sand) ground = Math.min(ground, env.sand.surface(x, h.y));
+        if (y > ground) give(s, u, v, cos, sin, 0, -1, y - ground);
+        for (let k = 0; k < polys.length; k++) {
+          const p = polys[k];
+          if (p !== h.deck && BR.polygon.push(p, x, y, 0, pushed)) give(s, u, v, cos, sin, pushed.nx, pushed.ny, Math.hypot(pushed.x - x, pushed.y - y));
+        }
+      }
+    }
+    for (let k = 0; k < polys.length; k++) { // a corner that pokes between two of those points
+      const p = polys[k];
+      if (p === h.deck || p.x0 > s.x0 + far || p.x1 < s.x0 - far || p.y0 > s.y0 + far || p.y1 < s.y0 - far) continue;
+      for (let c = 0; c < p.n; c++) {
+        const dx = p.x[c] - s.x0, dy = p.y[c] - s.y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin;
+        const left = u + L.w, right = L.w - u, above = v - top, below = bottom - v, m = Math.min(left, right, above, below);
+        if (m <= 0) continue;
+        // the load backs off through the side the corner is nearest to
+        const nu = m === left ? 1 : m === right ? -1 : 0, nv = nu ? 0 : m === above ? 1 : -1;
+        give(s, u, v, cos, sin, nu * cos - nv * sin, nu * sin + nv * cos, m);
+      }
+    }
+  }
+
   /** One sub-step of every hang: gravity, the air that lets it die down, what the ropes anchored on it pull with (rope.fx, rope.fy, N),
-   *  then the cable (which holds but does not push) and the load's fixed distance to the pivot. */
-  function step(hangs, ropes, dt) {
+   *  then the cable (which holds but does not push) and the load's fixed distance to the pivot. With `env` (polys, floor(), sand) it is
+   *  kept out of everything solid. */
+  function step(hangs, ropes, dt, env) {
     const keep = Math.exp((-2 * dt) / FADE);
     for (let i = 0; hangs && i < hangs.length; i++) {
-      const h = hangs[i], s = stateOf(h);
+      const h = hangs[i], s = stateOf(h), left = s.touch ? Math.exp((-2 * dt) / SETTLE) : keep; // it rubs on something
       let fx0 = 0, fy0 = 0, fx1 = 0, fy1 = 0;
       for (let r = 0; ropes && r < ropes.length; r++) {
         const rope = ropes[r];
@@ -180,10 +231,10 @@
         fx0 += rope.fx * (1 - low); fy0 += rope.fy * (1 - low); fx1 += rope.fx * low; fy1 += rope.fy * low;
       }
       let x = s.x0, y = s.y0;
-      s.x0 += (x - s.px0) * keep + (fx0 / s.m0) * dt * dt; s.y0 += (y - s.py0) * keep + (PULL + fy0 / s.m0) * dt * dt; s.px0 = x; s.py0 = y;
+      s.x0 += (x - s.px0) * left + (fx0 / s.m0) * dt * dt; s.y0 += (y - s.py0) * left + (PULL + fy0 / s.m0) * dt * dt; s.px0 = x; s.py0 = y;
       if (s.m1) {
         x = s.x1; y = s.y1;
-        s.x1 += (x - s.px1) * keep + (fx1 / s.m1) * dt * dt; s.y1 += (y - s.py1) * keep + (PULL + fy1 / s.m1) * dt * dt; s.px1 = x; s.py1 = y;
+        s.x1 += (x - s.px1) * left + (fx1 / s.m1) * dt * dt; s.y1 += (y - s.py1) * left + (PULL + fy1 / s.m1) * dt * dt; s.px1 = x; s.py1 = y;
       }
       const w0 = 1 / s.m0, w1 = s.m1 ? 1 / s.m1 : 0;
       for (let n = 0; n < 4; n++) {
@@ -194,6 +245,8 @@
         const k = (d - s.com) / d / (w0 + w1);
         s.x0 += dx * k * w0; s.y0 += dy * k * w0; s.x1 -= dx * k * w1; s.y1 -= dy * k * w1;
       }
+      s.touch = false;
+      if (env) solid(h, s, env);
       shape(h, true);
     }
   }
@@ -241,7 +294,7 @@
           const J = near < 0 ? (-near / (wp + wh)) * dt : 0;
           // for the sounds (injuries.js, game.js): a hit by something hanging counts like one against an obstacle
           if (d.hitV && -near > d.hitV[p]) { d.hitV[p] = -near; d.hitNX[p] = nx; d.hitNY[p] = ny; }
-          if (-near > d.loadV && p !== BR.PHYS.I.HNA && p !== BR.PHYS.I.HNB) { d.loadV = -near; d.loadX = d.x[p]; d.loadMat = h.load === 'crate' ? 'wood' : 'metal'; }
+          if (-near > d.loadV && p !== BR.PHYS.I.HNA && p !== BR.PHYS.I.HNB) { d.loadV = -near; d.loadX = d.x[p]; d.loadMat = LOADS[h.load].mat; }
           // positions move without giving speed, the speed comes from the impulse alone
           const share = posed ? depth / ((1 - low) * (1 - low) + low * low) : depth / (wp + wh);
           const m0 = posed ? (1 - low) * share : w0 * share, m1 = posed ? low * share : w1 * share;
@@ -324,13 +377,14 @@
     return out;
   }
 
-  // what a crane's cable carries, around the pivot in the hook's bowl, y down: half its width, its upper and lower side below the pivot, its kg
-  const LOADS = { hook: { w: 0, top: 0, h: 0, mass: 0 }, crate: { w: 0.6, top: 0.6, h: 1.5, mass: 450 }, pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750 }, beam: { w: 1.5, top: 0.75, h: 1, mass: 320 }, bucket: { w: 0.45, top: 0.5, h: 1.3, mass: 1100 } };
+  // what a crane's cable carries, around the pivot in the hook's bowl, y down: half its width, its upper and lower side below the pivot, its kg, its material
+  const LOADS = { hook: { w: 0, top: 0, h: 0, mass: 0, mat: 'metal' }, crate: { w: 0.6, top: 0.6, h: 1.5, mass: 450, mat: 'wood' }, pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750, mat: 'metal' }, beam: { w: 1.5, top: 0.75, h: 1, mass: 320, mat: 'metal' }, bucket: { w: 0.45, top: 0.5, h: 1.3, mass: 1100, mat: 'metal' } };
   const HOOK = { w: 0.19, top: -0.05, h: 0.71 }, PIVOT = 0.62; // the hook below the cable's end; how far below it a load hangs
   const HOOK_MASS = 80, CABLE_MASS = 2.5; // kg of the hook block; kg per m of cable
   const SWAY = 0.3, PULL = 9.81, CABLE = 0.05, SLING = 0.06; // m a cable's end is pushed to a side; m/s2 of gravity; m thick
   const TOP = -0.02, BEND = 0.09; // m: the sling's highest point from the pivot; the radius it bends with over the hook
   const FADE = 7; // s in which a swing dies down to 1/e
+  const SETTLE = 0.8; // s, the same for what touches something
 
   /** Pipes seen end on, three below and two in their gaps, in a sling that runs from the hook around the whole bundle. */
   function pipes(ctx, colors) {
@@ -366,7 +420,8 @@
       ctx.fillStyle = colors.crate; ctx.fillRect(-l.w, upper, 2 * l.w, l.h - upper);
       ctx.fillStyle = colors.lath; ctx.fillRect(-l.w, upper + 0.2, 2 * l.w, 0.08); ctx.fillRect(-l.w, l.h - 0.28, 2 * l.w, 0.08);
     } else if (kind === 'beam') {
-      ctx.fillStyle = colors.beam; ctx.fillRect(-l.w, upper, 2 * l.w, 0.08); ctx.fillRect(-l.w, l.h - 0.08, 2 * l.w, 0.08); ctx.fillRect(-l.w, upper + 0.08, 2 * l.w, l.h - upper - 0.16);
+      ctx.fillStyle = colors.beam; ctx.fillRect(-l.w, upper, 2 * l.w, 0.08); ctx.fillRect(-l.w, l.h - 0.08, 2 * l.w, 0.08); 
+      ctx.fillStyle = colors.web; ctx.fillRect(-l.w, upper + 0.08, 2 * l.w, l.h - upper - 0.16);
     } else { // a concrete bucket
       ctx.fillStyle = colors.bucket; ctx.beginPath();
       ctx.moveTo(-l.w, upper); ctx.lineTo(l.w, upper); ctx.lineTo(l.w * 0.4, l.h); ctx.lineTo(-l.w * 0.4, l.h); ctx.closePath(); ctx.fill();

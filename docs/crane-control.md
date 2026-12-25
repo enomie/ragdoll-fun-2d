@@ -1,0 +1,81 @@
+# Crane control
+
+How the player drives a crane. It describes and points; values (speeds, sizes, limits) belong in the code.
+
+## Idea
+
+Standing at the foot of a crane, the player takes over its trolley and cable: moves what hangs there along the jib, lets it down and takes it up again.
+
+## Which cranes
+
+Every crane with a trolley (`hangs` in `levels.js`) gets a control box and can be driven. Cranes without a trolley stay as they are.
+
+## Controls
+
+| Input | Effect |
+|---|---|
+| `C` at the crane foot | crane control on / off |
+| `C` anywhere else | attach a rope, as before (the rope buttons work everywhere) |
+| `Escape` | crane control off |
+| Arrow Up / Down | take the cable in / let it out |
+| Arrow Left / Right | trolley along the jib |
+| on-screen button, shown at the crane foot | crane control on / off (touch) |
+
+Driving by touch is not part of this step; it comes with the open touch controls for walking.
+
+## Control mode
+
+- **On** only when the figure stands (state `stand`) with its hips above the foot of the crane.
+- While on, the arrow keys drive the crane only: the figure does not walk, crouch or jump. Ropes on the hands stay attached.
+- **Off** by `C`, `Escape`, the button or a reset, and at once when the figure leaves `stand` (knocked over, roped off its feet) or the pointer grabs it.
+- The camera follows the load while control is on, so it stays visible at the far end of the jib, and returns to the figure afterwards.
+
+## Movement
+
+- Trolley and cable speed up and slow down gently. The load stays the same damped double pendulum (`mounts.js`), so it swings from being moved.
+- The trolley stays on the jib.
+- The cable ends short of the trolley at the top.
+- What hangs has a real collider (`mounts.js`): it is kept out of obstacles, floor and sand however it gets there (driven, swinging, pulled by a rope), and tips and slides on what it touches. There are no special rules for driving.
+- The cable tells the control: hanging loose, the load stands on something and no more is let out; drawn longer than it is, the load is stuck and trolley and winch stop pulling that way.
+- Riding a crate or beam: not while driving, since the figure has to stand at the foot. Ropes anchored on a hang keep moving with it, also after control is off.
+- A reset puts trolley and cable back where the level has them.
+
+## Control box
+
+- A yellow box on the mast, above the foot, built of flat geometric shapes on the grid, with a few controls on its front. Its yellow is brighter than the crane yellow, so it stands out against the mast.
+- A lamp on top and a small one on the front: red; both green while the figure stands in the crane's zone and could take over. While the player has control the upper one blinks orange (red in between) and the front one stays green. The blinking is drawing only, from the game's clock.
+- It never collides; like the other drawn pieces of a mount it takes rope anchors.
+
+## Sound
+
+None in this step.
+
+## In the code
+
+| Part | File |
+|---|---|
+| Mode, key handling for the crane, moving trolley and cable per sub-step | `src/js/crane-control.js` (new) |
+| Control box as mounts of a crane, range of its trolley | `levels.js` (`crane`) |
+| Drawing of the box's front and lamp | `crane-control.js`, colours in `scenery.js` |
+| Collider of what hangs | `mounts.js` |
+| Wiring, camera, button | `game.js`, `index.html`, `style.css`, `src/locales/` |
+| Holding the figure still while driving | `crane-control.js` hands `BR.control.update` released keys |
+
+The rules of the game apply: fixed sub-steps, key state only, no allocations per frame.
+
+## Tests
+
+`scripts/dev/crane-control.test.mjs`:
+
+- control switches on only at the crane foot, and off when the figure is knocked over
+- the figure stays put while the arrow keys drive
+- the trolley stays on the jib
+- lowering stops with the load standing on the floor and on an obstacle
+- no load gets into an obstacle
+- a reset restores the level's positions
+- the same input gives the same run
+
+## Open
+
+- Driving by touch.
+- Sound of winch and trolley.

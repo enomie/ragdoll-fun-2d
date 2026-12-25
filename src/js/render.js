@@ -119,9 +119,10 @@
     ctx.globalAlpha = 1;
   }
 
-  /** A steel beam from the side: the web lies back between the two flanges, so it is shaded. */
+  /** The web of a steel beam, the part between the two flanges, is shaded. From the side it runs the whole length, end on it is narrower. */
   function web(ctx, s) {
-    ctx.globalAlpha = 0.3; ctx.fillStyle = P.g10; ctx.fillRect(s.x0, s.y0 + BR.GRID, s.x1 - s.x0, s.y1 - s.y0 - 2 * BR.GRID);
+    const inset = s.girder ? BR.GRID : 0;
+    ctx.globalAlpha = 0.3; ctx.fillStyle = P.g10; ctx.fillRect(s.x0 + inset, s.y0 + BR.GRID, s.x1 - s.x0 - 2 * inset, s.y1 - s.y0 - 2 * BR.GRID);
     ctx.globalAlpha = 1;
   }
 
@@ -133,7 +134,7 @@
       ctx.beginPath(); ctx.moveTo(s.x[0], s.y[0]);
       for (let i = 1; i < s.n; i++) ctx.lineTo(s.x[i], s.y[i]);
       ctx.closePath(); fillMaterial(ctx, m);
-      if (s.beam) web(ctx, s);
+      if (s.beam || s.girder) web(ctx, s);
     }
   }
 
@@ -145,6 +146,7 @@
     // scenery and ground (flat fills, no outline)
     BR.scenery.draw(ctx, view); // sky, clouds, stars, the distance, house fronts, walls and the ceiling plate
     BR.mounts.draw(ctx, view.mounts, view, BR.scenery.MOUNT); // cranes, posts and chains behind the obstacles
+    if (BR.craneControl) BR.craneControl.draw(ctx, view.hangs, view, BR.scenery.MOUNT); // controls and lamps of the control boxes
     BR.mounts.drawHangs(ctx, view.hangs, view, BR.scenery.MOUNT); // the swinging cables and loads
     const under = 1 / view.ppm; // the floor reaches one pixel up behind what stands on it, or the sky shows through the joint
     ctx.beginPath(); ctx.rect(view.left, view.floorY - under, view.right - view.left, view.levelH - view.floorY + under);
@@ -156,7 +158,7 @@
       if (rope.on) ropeLine(ctx, doll, rope, rope.ax, rope.ay, rope.elastic, true, rope.L, false);
     }
     if (view.aim.on) ropeLine(ctx, doll, (aimRope.hold = view.aim.hold, aimRope), view.aim.x, view.aim.y, view.aim.elastic, false, 0, view.aim.blocked);
-    const helmet = P.c2, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
+    const helmet = BR.materials.plastic.flat, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
     leg(ctx, doll, I.HIPB, I.KNB, BR.PHYS.FEET[1], suitB, out);
     limb(ctx, doll, I.SHB, I.ELB, I.HNB, 0.11, suitB, out);

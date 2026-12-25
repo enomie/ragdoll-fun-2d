@@ -16,6 +16,8 @@
     'hud.normal': 'Normal rope',
     'hud.soundOn': 'Sound on',
     'hud.soundOff': 'Sound off',
+    'hud.craneOn': 'Crane control on',
+    'hud.craneOff': 'Crane control off',
     'hud.aim': 'Click on a crane, post, chain or house to anchor the rope',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

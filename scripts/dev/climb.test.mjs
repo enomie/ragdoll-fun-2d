@@ -14,9 +14,9 @@ import '../../src/js/control.js';
 const BR = globalThis.BR, { SUB, I, SOLE, N, G } = BR.PHYS, keys = BR.control.keys;
 const level = BR.levels[0], shapes = BR.shapesOf(level), floorY = level.h - BR.FLOOR, MASS = 70;
 
-function setup(at) {
+function setup(at, polys = shapes) {
   const d = new BR.Ragdoll(MASS, at.x, at.y - SOLE), t = BR.skel.makeTargets();
-  const env = { polys: shapes, ropes: [], ceiling: BR.CEILING, left: () => -level.w / 2, right: () => level.w / 2, floor: () => floorY, tx: t.tx, ty: t.ty, mus: new Float64Array(N), groundAt: (x, y) => BR.groundUnder(shapes, floorY, x, y) };
+  const env = { polys, ropes: [], ceiling: BR.CEILING, left: () => -level.w / 2, right: () => level.w / 2, floor: () => floorY, tx: t.tx, ty: t.ty, mus: new Float64Array(N), groundAt: (x, y) => BR.groundUnder(polys, floorY, x, y) };
   keys.left = keys.right = keys.run = keys.up = keys.down = false;
   BR.control.reset(d, env);
   const modes = new Set();
@@ -125,7 +125,8 @@ test('the same climb twice gives the same result', () => {
 const block = (h) => [BR.polygon.box({ x0: 0, y0: floorY - h, x1: 8, y1: floorY })];
 /** Walk towards a block of height h from `dist` before its face, jump with the direction held. Returns whether one ends up on top, and the worst bone. */
 function jumpAt(h, dist, run) {
-  const a = setup({ x: -dist, y: floorY }); a.env.polys = block(h); a.env.groundAt = (x, y) => BR.groundUnder(a.env.polys, floorY, x, y);
+  const a = setup({ x: -dist, y: floorY }, []); // none of the level: set up in open space, then the block alone
+  a.env.polys = block(h); a.env.groundAt = (x, y) => BR.groundUnder(a.env.polys, floorY, x, y);
   a.run(0.1); keys.right = true; keys.run = !!run; a.run(0.15); BR.control.jump();
   let top = false, torn = 0;
   a.run(4, () => {

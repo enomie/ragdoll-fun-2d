@@ -8,12 +8,7 @@
 
   const WALL = 1.5; // m, how wide the walls outside the level are drawn (the camera can see them)
 
-  /** A mix of two palette colours, t = share of the second. */
-  function mix(a, b, t) {
-    const u = parseInt(a.slice(1), 16), v = parseInt(b.slice(1), 16);
-    const part = (shift) => Math.round(((u >> shift) & 255) * (1 - t) + ((v >> shift) & 255) * t);
-    return '#' + ((1 << 24) | (part(16) << 16) | (part(8) << 8) | part(0)).toString(16).slice(1);
-  }
+  const mix = BR.mix;
 
   // the sky: [height above the ground, colour]
   const SKY = [
@@ -228,8 +223,20 @@
     for (let x = view.left; x < view.right; x += PAD_EVERY) if (x + PAD_W > x0 && x < x1) ctx.fillRect(x + (PAD_EVERY - PAD_W) / 2, view.ceiling - BR.GRID, PAD_W, BR.GRID);
   }
 
-  const STEEL = mix(P.c3, P.g6, 0.3);
-  const MOUNT = { lattice: STEEL, head: STEEL, peak: STEEL, cab: STEEL, tie: P.g7, foot: P.g6, post: mix(P.c3, P.g7, 0.45), chain: P.g7, ring: P.g7, weight: P.g6, window: mix(P.c11, BR.materials.glass.color, BR.materials.glass.alpha), hook: STEEL, sling: P.g9, crate: mix(P.c8, P.g5, 0.2), lath: mix(P.c8, P.g8, 0.4), pipes: mix(P.c9, P.g5, 0.2), bore: mix(P.c9, P.g8, 0.55), beam: mix(P.c16, P.g5, 0.25), bucket: mix(P.c15, P.g5, 0.3) }; // none in a rope's colour
+  // what stands behind the action is its material, a little paler than what one can touch (BEHIND)
+  const BEHIND = 0.2, M = BR.materials;
+  const metal = mix(M.metal.flat, P.g3, BEHIND), darkMetal = mix(M.metal.flat, P.g10, 0.3), concrete = mix(M.concrete.flat, P.g3, BEHIND);
+  // the exception: the steel of the cranes keeps its crane yellow, it is behind the action anyway
+  const crane = mix(P.c3, P.g6, 0.3);
+  // loads hang in front of the mounts and can be touched: the material as it is. sling and bore: a darker shade of the same
+  const MOUNT = {
+    lattice: crane, head: crane, peak: crane, cab: crane, post: metal, chain: metal, tie: darkMetal, ring: darkMetal,
+    foot: mix(crane, M.concrete.flat, 0.5), weight: concrete, window: mix(P.c11, M.glass.flat, M.glass.alpha),
+    // the control box stands out against the mast (crane-control.js draws what is on it)
+    console: P.c4, panel: darkMetal, knob: P.g3, stop: P.c1, lampOff: P.c1, ready: P.c7, lampOn: P.c3,
+    hook: crane, sling: darkMetal, crate: M.wood.flat, lath: mix(M.wood.flat, P.g10, 0.3),
+    pipes: M.metal.flat, bore: darkMetal, beam: M.metal.flat, web: mix(M.metal.flat, P.g10, 0.3), bucket: M.metal.flat,
+  };
 
   BR.scenery = { draw, WALL, MOUNT };
 })(typeof window !== 'undefined' ? window : globalThis);

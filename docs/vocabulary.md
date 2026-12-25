@@ -17,6 +17,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | hang / load | what a crane's trolley carries on its swinging cable (hook alone, crate, pipes, beam, bucket; `hangs` in `levels.js`) | cargo, pendant |
 | deck | a load one can stand on and hang from (crate, beam): a moving obstacle for the body, not for ropes (`BR.mounts.decks`) | platform (that is a static box) |
 | trolley | the carriage under a jib from which the cable hangs | cat |
+| crane control | the mode in which the arrow keys drive a crane's trolley and cable (`docs/crane-control.md`) | remote, crane mode |
+| control box | the box on a crane mast, with a lamp, that belongs to crane control | console, panel |
 | piece | one flat polygon of a mount, drawn and taking rope anchors (`mounts.js`) | face (that is the climbable surface) |
 | distance layer | one of the silhouettes behind the level that move slower than the camera (`LAYERS` in `scenery.js`) | backdrop, parallax background |
 | hold | the particle a rope hangs on (`rope.hold`): hand A or hand B; one rope per hold | grip, attach point |
@@ -41,7 +43,9 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope pull | the force of a rope as a share of the body weight (`Ragdoll.pull`, smoothed) | tension, load |
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
 | helmet | the orange hard hat on the head; the longer front of its brim shows where the ragdoll faces | cap, hat, nose tip |
-| material | what an obstacle or the floor is made of: `concrete`, `metal`, `wood`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
+| material | what an obstacle or the floor is made of: `concrete`, `metal`, `wood`, `plastic`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
+| material palette | all materials with their look and behaviour (`BR.materials`) | colour set |
+| material tests | the patches and blocks of every material in a row at the start of the level | material yard |
 | soft | a material that is no obstacle but a volume to wade in (mud): slows and holds | liquid, fluid |
 | print | the dent a part of the ragdoll leaves in the surface of mud (`mud.js`); the swell is the displaced mud beside it | crater, hole (the deep mud hole is a place) |
 | rest shape | the height profile mud flows back to (`bed.rest`) | default, original |

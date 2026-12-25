@@ -15,6 +15,8 @@
       // under a foot a thin steel sheet: a hollow "tong", lower than glass and ringing where wood is dead
       foot: { thump: [95, 0.04, 0.7], noise: ['band', 1200, 0.9, 0.01, 0.4], modes: [[223, 0.07, 0.3], [347, 0.065, 0.3], [359, 0.065, 0.25], [911, 0.04, 0.18], [1381, 0.03, 0.12]] } },
     wood: { thump: [115, 0.028, 0.7], noise: ['band', 750, 1.1, 0.012, 0.8], modes: [[187, 0.045, 0.4], [268, 0.038, 0.35], [437, 0.03, 0.25], [611, 0.022, 0.15]] },
+    // hollow and short: a dry "tock" with few low partials that die at once, no crumbs
+    plastic: { thump: [180, 0.018, 0.6], noise: ['band', 1500, 1.6, 0.007, 0.7], modes: [[392, 0.028, 0.45], [617, 0.022, 0.3], [1046, 0.014, 0.16]] },
     glass: { thump: [140, 0.015, 0.3], noise: ['high', 4000, 0.7, 0.004, 0.55], modes: [[2130, 0.07, 0.3], [3370, 0.055, 0.22], [5210, 0.04, 0.14], [7460, 0.025, 0.07]] },
     earth: { thump: [75, 0.045, 0.9], noise: ['low', 700, 0.7, 0.04, 0.8], grains: [24, 0.11, 1800, 1.2, 0.12] },
     mud: { thump: [65, 0.05, 0.6], noise: ['low', 900, 0.8, 0.05, 0.5], squelch: [220, 1100, 0.09, 0.9], grains: [12, 0.14, 900, 1.2, 0.2],
@@ -128,7 +130,7 @@
     kneePop: { length: 0.35, gain: 0.85, thumps: [[210, 0.025, 1]], cracks: [[0.006, 1300, 0.004, 0.5], [0.06, 600, 0.008, 0.4]] },
     limbSnap: { length: 0.3, gain: 0.85, cracks: [[0, 2500, 0.004, 1], [0.008, 1600, 0.008, 0.6]] },
     faceSmack: { length: 0.3, gain: 0.85, noises: [[0, 'band', 1700, 0.8, 0.022, 1], [0.012, 'low', 800, 0.8, 0.03, 0.6]], cracks: [[0.004, 2200, 0.003, 0.35]], thumps: [[130, 0.025, 0.5]] },
-    helmetClonk: { length: 0.4, gain: 0.85, noises: [[0, 'band', 2600, 1.2, 0.004, 0.6], [0.07, 'band', 2200, 1.2, 0.003, 0.25]], modes: [[410, 0.05, 0.5], [640, 0.035, 0.35], [1270, 0.02, 0.15]], thumps: [[150, 0.02, 0.4]] },
+    helmetClonk: { length: 0.4, gain: 0.85, noises: [[0, 'band', 1500, 1.6, 0.006, 0.7], [0.07, 'band', 1350, 1.6, 0.004, 0.25]], modes: [[392, 0.035, 0.5], [617, 0.028, 0.35], [1046, 0.018, 0.18]], thumps: [[180, 0.018, 0.5]] }, // a plastic hard hat: the material plastic, a little longer
     winded: { length: 0.45, gain: 0.7, thumps: [[62, 0.07, 1]], noises: [[0.03, 'band', 480, 1.6, 0.09, 0.7]] },
   };
   const INJURY_VARIANTS = 3;

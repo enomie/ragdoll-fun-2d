@@ -713,7 +713,7 @@
     /** True from sinking deep into something soft until the body is out of it again. */
     stuck: function () { return S.stuck; },
     /** Request a jump; it happens as soon as a foot is on the ground (within a short buffer). */
-    jump: function () { S.jumpBuffer = JUMP_BUFFER; },
+    jump: function (buffer) { S.jumpBuffer = buffer === undefined ? JUMP_BUFFER : buffer; }, // 0 takes the request back
     /** The pointer holds a body part: the muscles let go while it does. */
     setHold: function (on) { S.hold = on; },
     /** Start over: standing on whatever the feet touch. */

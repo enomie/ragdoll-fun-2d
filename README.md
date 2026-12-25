@@ -24,7 +24,8 @@ npm run backup # copy key files into .backups/
 - Glass breaks when something falls or is thrown onto it hard enough; `R` makes it whole again. `?spot=drop` shows it.
 - Sand (at the loose-ground station): click the flap under the hopper to pour. Feet sink in; under enough sand you are buried until a rope pulls you out. `?spot=container` starts under the hopper.
 - Sound: starts with the first click or key press (browsers require it); the speaker icon at the top right or `M`.
-- `R` or the reset icon at the top left: new ragdoll. The ragdoll starts on the ground without a rope. *Attach right rope* or *Attach left rope* (`C`: the first free hand, the one turned to the screen first) starts a rope at the yellow dot of that hand and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it holds only on the drawn pieces of the layer behind the action (crane, hook and load hanging from it, post, chain, house front) and cannot be attached through an obstacle (otherwise the aim line is grey and dashed). Each hand takes one rope, in either order; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). The rope type choice (`T` switches): normal rope or elastic rope for the next attach. Each hand has its own colour, for its rope and its buttons (red right, blue left); a normal rope is a smooth line, an elastic one is waved, and stretching it makes the waves longer and flatter. `?lang=de|en`: language (default: browser language).
+- Crane control: standing at the foot of a crane with a trolley, `C` (or the crane button) takes it over: Arrow up / down take the cable in and out, Arrow left / right drive the trolley, `C` or `Esc` gives it back. See `docs/crane-control.md`.
+- `R` or the reset icon at the top left: new ragdoll. The ragdoll starts on the ground without a rope. *Attach right rope* or *Attach left rope* (`C`: the first free hand, the one turned to the screen first; at a crane foot `C` takes the crane instead) starts a rope at the yellow dot of that hand and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it holds only on the drawn pieces of the layer behind the action (crane, hook and load hanging from it, post, chain, house front) and cannot be attached through an obstacle (otherwise the aim line is grey and dashed). Each hand takes one rope, in either order; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). The rope type choice (`T` switches): normal rope or elastic rope for the next attach. Each hand has its own colour, for its rope and its buttons (red right, blue left); a normal rope is a smooth line, an elastic one is waved, and stretching it makes the waves longer and flatter. `?lang=de|en`: language (default: browser language).
 
 ## World
 
@@ -32,7 +33,7 @@ One level, a construction site far higher than the screen: the ground with crane
 
 ## Test tools
 
-The level is the test ground: the ragdoll starts at the left wall, and to the right follow the stations from floors over slopes, a ladder of ever higher blocks, drops, loose ground, rope places, glass and town up into the sky. Its test spots are listed in `src/js/levels.js`. `?spot=<name>` starts there, `?storeys=<n>` sets how many storeys of height the screen shows, `?zoom=<n>` magnifies and follows the ragdoll, `?slow=<n>` runs slower. In the console `BR.dev.film({ spot, right: true, ... })` shows moments of a scripted run side by side (options in `src/js/dev.js`, a click closes it).
+The level is the test ground: the ragdoll starts at the left wall, and to the right follow the stations from the material tests and the low passage over slopes, a ladder of ever higher blocks, drops, loose ground, rope places, glass and town up into the sky. Its test spots are listed in `src/js/levels.js`. `?spot=<name>` starts there, `?storeys=<n>` sets how many storeys of height the screen shows, `?zoom=<n>` magnifies and follows the ragdoll, `?slow=<n>` runs slower. In the console `BR.dev.film({ spot, right: true, ... })` shows moments of a scripted run side by side (options in `src/js/dev.js`, a click closes it).
 
 ## Layout
 
@@ -46,10 +47,11 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
 - `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up).
 - `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
+- `src/js/crane-control.js` — driving a crane's trolley and cable, its control box.
 - `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (swinging, colliding, decks); where a rope can be anchored.
 - `src/js/scenery.js` — sky by height, clouds, stars, distance layers, house fronts, walls and ceiling plate.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
-- `src/js/materials.js` — the materials of obstacles and floors, one entry per material. The level has a station for trying them.
+- `src/js/materials.js` — the material palette, one entry per material: look and behaviour of everything made of it. The level has stations for trying them.
 - `src/js/sound-events.js` — what the simulation reports as audible. `src/js/sound-bank.js` — synthesizes every sound per material and kind. `src/js/audio.js` — Web Audio engine.
 - `src/js/injuries.js` — which crack a hard impact of the loose body makes (sound only).
 - `src/js/shards.js` — the pieces of broken glass, drawn only.
@@ -58,5 +60,6 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
 - `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.
+- `docs/crane-control.md` — how crane control works.
 - `docs/active-ragdoll.md` — how the character works (states, animation, muscles); kept in sync with the code.
 - `docs/vocabulary.md` — agreed names for concepts. [REQUIREMENTS.md](REQUIREMENTS.md) — target state and status.

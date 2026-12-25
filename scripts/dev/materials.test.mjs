@@ -47,11 +47,16 @@ function setup(name) {
 }
 
 test('each patch can be walked onto from the earth next to it', () => {
-  for (const name of ['concrete', 'metal', 'glass', 'earth', 'mud', 'ice', 'wood']) {
+  for (const name of ['concrete', 'metal', 'glass', 'earth', 'mud', 'ice', 'wood', 'plastic']) {
     const r = setup(name); r.run(2, { right: true });
     assert.equal(BR.control.mode(), 'stand', name);
     assert.ok(r.d.x[I.HIPA] > r.at.x + 1.4, name + ' x ' + r.d.x[I.HIPA].toFixed(2));
   }
+});
+
+test('the plastic slope is climbed and left over its end', () => {
+  const r = setup('chute'); r.run(10, { right: true });
+  assert.ok(r.modes.has('scramble') && r.d.x[I.HIPA] > r.at.x + 9.5, [...r.modes].join(' ') + ' x ' + (r.d.x[I.HIPA] - r.at.x).toFixed(2));
 });
 
 test('mud slows the walk', () => {

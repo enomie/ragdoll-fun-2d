@@ -31,8 +31,8 @@ test('the mounts are built on the grid, cables aside', () => {
 test('a rope holds on the drawn pieces of the layer, just where one clicks, and nowhere else', () => {
   const at = anchor(20.13, 8.1); // the lower chord of a jib
   assert.ok(at && Math.abs(at.x - left - 20.13) < 1e-9 && Math.abs(floorY - at.y - 8.1) < 1e-9);
-  assert.ok(anchor(405.3, 10.2), 'a house front');
-  for (const [x, height, what] of [[20, 4, 'open air'], [315, 11.5, 'an obstacle'], [100, 200, 'above the plate'], [20, 0, 'the floor']]) assert.equal(anchor(x, height), null, what);
+  assert.ok(anchor(451.3, 10.2), 'a house front');
+  for (const [x, height, what] of [[20, 4, 'open air'], [361, 11.5, 'an obstacle'], [100, 200, 'above the plate'], [20, 0, 'the floor']]) assert.equal(anchor(x, height), null, what);
   assert.equal(anchor(5.5, 3.25), null, 'the gap inside a mast');
 });
 

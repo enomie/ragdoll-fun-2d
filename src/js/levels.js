@@ -21,7 +21,7 @@
   const SKY = 70;   // m from the ground up to the ceiling plate
   BR.LEVEL_H = SKY + BR.CEILING + BR.FLOOR;
   const GROUND = BR.LEVEL_H - BR.FLOOR; // y of the floor
-  const WIDTH = 508, LEFT = -WIDTH / 2; // m; LEFT: x of the left wall, where the stations are counted from
+  const WIDTH = 554, LEFT = -WIDTH / 2; // m; LEFT: x of the left wall, where the stations are counted from
 
   const box = (x0, x1, h0, h1, mat) => ({ x0: LEFT + x0, y0: GROUND - h1, x1: LEFT + x1, y1: GROUND - h0, mat });
   const poly = (x, heights, mat) => ({ x: x.map((v) => LEFT + v), y: heights.map((h) => GROUND - h), mat });
@@ -34,7 +34,7 @@
   /** A steel beam seen from its end: an I of one section, its lower left corner at (x, height). */
   function girder(x, height) {
     const g = BR.GRID, w = BR.BEAM;
-    return poly([0, w, w, w - g, w - g, w, w, 0, 0, g, g, 0].map((v) => x + v), [w, w, w - g, w - g, g, g, 0, 0, g, g, w - g, w - g].map((v) => height + v), 'metal');
+    return Object.assign(poly([0, w, w, w - g, w - g, w, w, 0, 0, g, g, 0].map((v) => x + v), [w, w, w - g, w - g, g, g, 0, 0, g, g, w - g, w - g].map((v) => height + v), 'metal'), { girder: true });
   }
 
   // A glass pane in the air sits in the notches of two girders: as high as their web, from web to web. x0, x1 = the faces of the webs.
@@ -54,7 +54,7 @@
   }
 
   const balconyHolders = []; // house() collects the girders of its glass balconies here (polys, not boxes)
-  const houses = [...house(400, 410, 10, balconyHolders), ...house(418, 425, 4, balconyHolders)];
+  const houses = [...house(446, 456, 10, balconyHolders), ...house(464, 471, 4, balconyHolders)];
 
   // mounts (mounts.js): what holds the obstacles and takes rope anchors. Heights are those of the lower and upper side.
   const mount = (kind, x0, x1, h0, h1) => Object.assign(box(x0, x1, h0, h1), { kind });
@@ -72,10 +72,12 @@
     const G = BR.GRID, right = x + 3 * G, mid = x + 1.5 * G, top = height + 2 * G, tip = top + 8 * G;
     from = Math.min(from, x - ARM); to = Math.max(to, right + ARM);
     const longRight = to - right >= x - from, part = (kind, x0, x1, h0, h1, flip) => Object.assign(mount(kind, x0, x1, h0, h1), { flip });
-    if (hang) hangs.push({ x: LEFT + hang.at, y: GROUND - height, drop: hang.drop, load: hang.load || 'hook' });
     const reach = (arm) => Math.round((arm * 2) / 3 / G) * G; // where a cable meets its arm
     const cab = longRight ? [right, right + 4 * G] : [x - 4 * G, x], inset = longRight ? [right + G, right + 3 * G] : [x - 3 * G, x - G];
-    return [
+    // a crane with a trolley is driven from its foot (crane-control.js): a control box on the mast
+    const box = hang && part('console', x, right, 5 * G, 8 * G);
+    if (hang) hangs.push({ x: LEFT + hang.at, y: GROUND - height, drop: hang.drop, load: hang.load || 'hook', jib: [LEFT + from, LEFT + to], foot: [LEFT + x - 2 * G, LEFT + right + 2 * G], box });
+    const parts = [
       part('tie', x - reach(x - from), mid, top - G / 2, tip, false), part('tie', mid, right + reach(to - right), top - G / 2, tip, true),
       mast(x, height - G),
       part('foot', x - 2 * G, right + 2 * G, 0, G),
@@ -87,122 +89,129 @@
       part('window', inset[0], inset[1], height - 4 * G, height - 2 * G, !longRight),
       longRight ? part('weight', from, from + 6 * G, height - 2 * G, top) : part('weight', to - 6 * G, to, height - 2 * G, top),
     ];
+    if (box) parts.push(box);
+    return parts;
   }
 
+  // material tests at the start: a patch of every material to walk over, then a block of every solid one to climb onto; equal lengths and gaps
+  const PATCHES = ['concrete', 'metal', 'wood', 'plastic', 'glass', 'ice', 'mud'], BLOCKS = ['concrete', 'metal', 'wood', 'plastic', 'glass', 'ice', 'earth'];
+  const patches = PATCHES.map((mat, i) => box(8 + 8 * i, 14 + 8 * i, 0, 0.25, mat));
+  const samples = BLOCKS.map((mat, i) => box(68 + 4 * i, 70 + 4 * i, 0, 1, mat));
+  const patchSpots = Object.fromEntries(PATCHES.map((mat, i) => [mat, at(7.5 + 8 * i, 0)])); // right: onto the patch from the earth before it
+
   const mounts = [
-    post(4, 0, 2), post(7.5, 0, 2), // the low passage
+    // over the material tests and the low passage
+    ...crane(14.5, 5, 32, 8, { at: 23, drop: 3, load: 'crate' }), ...crane(38.5, 32, 56, 9.5, { at: 50, drop: 5.5 }),
+    ...crane(62.5, 56, 80, 8, { at: 74, drop: 2.5, load: 'pipes' }), ...crane(95, 84, 104, 11, { at: 89, drop: 5, load: 'bucket' }),
+    post(100, 0, 2), post(103.5, 0, 2), // the low passage
     // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station, each crane a different one
-    ...crane(8, 5, 26, 8, { at: 24, drop: 3, load: 'crate' }), ...crane(31, 28, 46, 9.5, { at: 41, drop: 5.5 }),
-    ...crane(51, 48, 66, 7.5, { at: 57, drop: 2.5, load: 'pipes' }), ...crane(73, 70, 88, 11, { at: 84, drop: 5, load: 'bucket' }),
-    ...crane(93, 90, 108, 9, { at: 98, drop: 2, load: 'beam' }), ...crane(113, 110, 128, 7, { at: 122, drop: 2.5 }),
-    ...crane(134, 131, 148, 10, { at: 140, drop: 3, load: 'crate' }), ...crane(153, 150, 168, 9), ...crane(171, 169, 187, 11.5, { at: 180, drop: 4.5, load: 'pipes' }),
-    ...crane(190, 188, 201, 10, { at: 200, drop: 2 }), ...crane(206, 203, 220, 8.5, { at: 214, drop: 3, load: 'bucket' }),
-    ...crane(225, 222, 238, 10.5, { at: 236, drop: 4, load: 'beam' }), ...crane(241, 239, 254, 8, { at: 251, drop: 2.5, load: 'crate' }),
+    ...crane(112, 106, 124, 11, { at: 120, drop: 5, load: 'bucket' }),
+    ...crane(124.5, 126, 144, 9, { at: 134, drop: 2, load: 'beam' }), ...crane(159.75, 156, 174, 7, { at: 168, drop: 2.5 }),
+    ...crane(179.5, 177, 194, 10, { at: 186, drop: 3, load: 'crate' }), ...crane(197.5, 196, 214, 9), ...crane(216.5, 215, 233, 11.5, { at: 226, drop: 4.5, load: 'pipes' }),
+    ...crane(236, 234, 247, 10, { at: 246, drop: 2 }), ...crane(249.5, 249, 266, 8.5, { at: 260, drop: 3, load: 'bucket' }),
+    ...crane(271, 268, 284, 10.5, { at: 282, drop: 4, load: 'beam' }), ...crane(287, 285, 300, 8, { at: 297, drop: 2.5, load: 'crate' }),
     // the hopper hangs on the first jib, the scaffold and the slab stand on posts
-    ...crane(258, 255, 268, 12), chain(263, 7, 12), chain(264.75, 7, 12),
-    ...crane(268, 268, 282, 8.5), post(272.5, 0, 6.25), post(277, 0, 6.25), post(282.5, 0, 9.75), post(287, 0, 9.75),
-    ...crane(290, 289, 308, 8.5), post(294.5, 0, 5), post(307, 0, 5),
-    mast(312.5, 11), mast(324.5, 11),
+    ...crane(300.5, 301, 314, 12), chain(309, 7, 12), chain(310.75, 7, 12),
+    ...crane(314, 314, 328, 8.5), post(318.5, 0, 6.25), post(323, 0, 6.25), post(328.5, 0, 9.75), post(333, 0, 9.75),
+    ...crane(336, 335, 354, 8.5), post(340.5, 0, 5), post(353, 0, 5),
+    mast(358.5, 11), mast(370.5, 11),
     // anchors for the ropes, on chains
-    ...crane(328, 327, 343, 10), chain(332.25, 8, 10), chain(340.25, 8, 10), ...crane(346, 345, 362, 10),
+    ...crane(374, 373, 389, 10), chain(378.25, 8, 10), chain(386.25, 8, 10), ...crane(392, 391, 408, 10),
     // glass: a post under every holder
-    post(365.5, 0, 3.75), post(369, 0, 3.75), post(371.5, 0, 7.75), post(378, 0, 7.75), ...crane(367, 364, 382, 11),
+    post(411.5, 0, 3.75), post(415, 0, 3.75), post(417.5, 0, 7.75), post(424, 0, 7.75), ...crane(413, 410, 428, 11),
     // town
-    ...crane(393, 380, 399, 8, { at: 385, drop: 3.5, load: 'pipes' }),
+    ...crane(439, 426, 445, 8, { at: 431, drop: 3.5, load: 'pipes' }),
     // up into the sky: a tower crane per platform, the highest one hangs on the plate
-    ...crane(428, 425, 446, 34, { at: 436, drop: 6, load: 'crate' }), ...crane(442, 439, 458, 42), ...crane(459, 456, 470, 50, { at: 468, drop: 4 }), ...crane(471, 468, 484, 57), ...crane(483, 480, 496, 64),
-    chain(493, 68, SKY), chain(500.75, 68, SKY),
+    ...crane(474, 471, 492, 34, { at: 482, drop: 6, load: 'crate' }), ...crane(488, 485, 504, 42), ...crane(505, 502, 516, 50, { at: 514, drop: 4 }), ...crane(517, 514, 530, 57), ...crane(529, 526, 542, 64),
+    chain(539, 68, SKY), chain(546.75, 68, SKY),
   ];
 
   // The one level, the test ground: every situation the character has to cope with has a station and a spot next to it.
-  // Start at the left wall, the stations follow to the right, from walking to the rope: floors, slopes, height ladder, falls, loose ground,
+  // Start at the left wall, the stations follow to the right: materials, the low passage, then from walking to the rope: slopes, height ladder, falls, loose ground,
   // rope, glass, town, sky and space.
   BR.levels = [
     {
       w: WIDTH, h: BR.LEVEL_H, floor: 'earth', start: at(2, 0),
-      facades: [facade(400, 410, 10), facade(418, 425, 4)],
+      facades: [facade(446, 456, 10), facade(464, 471, 4)],
       mounts, hangs,
       // a heap of sand and a container with a hopper above it (click its flap)
-      sand: [bed(256, 261.75, [[256, 0.25], [259, 1.75], [261.5, 0]]), bed(262, 266, [[262, 0.75], [266, 0.75]])],
-      hoppers: [{ x: LEFT + 264, y: GROUND - 5, bed: 1, amount: 4 }],
+      sand: [bed(302, 307.75, [[302, 0.25], [305, 1.75], [307.5, 0]]), bed(308, 312, [[308, 0.75], [312, 0.75]])],
+      hoppers: [{ x: LEFT + 310, y: GROUND - 5, bed: 1, amount: 4 }],
       boxes: [
-        // crouch: a low passage, too low to walk through upright
-        box(4, 8, 1.5, 2, 'wood'),
-        // floors: patches to walk over
-        box(12, 18, 0, 0.25), box(22, 28, 0, 0.25, 'metal'), box(32, 38, 0, 0.25, 'glass'), box(44, 51, 0, 0.25, 'mud'), box(55, 64, 0, 0.25, 'ice'), box(66, 69, 0, 0.25, 'wood'),
+        ...patches, ...samples,
+        // crouch: a low passage, too low to walk through upright and too high above to get onto
+        box(100, 104, 1.5, 6, 'wood'),
         // slopes: stairs
-        box(70, 70.75, 0, 0.25), box(70.75, 71.5, 0, 0.5),
+        box(106, 106.75, 0, 0.25), box(106.75, 107.5, 0, 0.5),
         // height ladder (starts with the girder, see polys): the post, then blocks up to one that is too high
-        box(119, 119.5, 0, 1.5), block(126, 2, 3), block(135, 2.5, 3), block(144, 3, 3), block(153, 3.75, 3), block(162, 4.5, 3),
+        box(165, 165.5, 0, 1.5), block(172, 2, 3), block(181, 2.5, 3), block(190, 3, 3), block(199, 3.75, 3), block(208, 4.5, 3),
         // falls: walk off to the right
-        block(172, 2, 4), block(184, 3, 4), block(196, 5, 4),
+        block(218, 2, 4), block(230, 3, 4), block(242, 5, 4),
         // loose ground: the block at the end of the ice ramp, the deep mud hole (only the rope gets one out), the sand container
-        block(233, 2, 5),
-        box(247, 250, 0, 1, 'mud'), box(250, 252, 0, 1, 'earth'),
-        box(261.75, 262, 0, 1.25, 'metal'), box(266, 266.25, 0, 1.25, 'metal'),
+        block(279, 2, 5),
+        box(293, 296, 0, 1, 'mud'), box(296, 298, 0, 1, 'earth'),
+        box(307.75, 308, 0, 1.25, 'metal'), box(312, 312.25, 0, 1.25, 'metal'),
         // rope: scaffold to climb onto, a floor slab the rope bends around, a crane beam, a mud pit to swing across
-        slab(272, 280, 6.5, 'metal'), slab(282, 288, 10, 'metal'),
-        box(294, 308, 5, 5.5), beam(312, 326, 11),
-        box(351, 359, 0, 1, 'mud'), box(359, 361, 0, 1, 'earth'),
+        slab(318, 326, 6.5, 'metal'), slab(328, 334, 10, 'metal'),
+        box(340, 354, 5, 5.5), beam(358, 372, 11),
+        box(397, 405, 0, 1, 'mud'), box(405, 407, 0, 1, 'earth'),
         // glass
-        pane(366, 369, 4.5), pane(372, 378, 8.5),
+        pane(412, 415, 4.5), pane(418, 424, 8.5),
         // town
         ...houses,
-        beam(410, 418, 17), // between the two houses
+        beam(456, 464, 17), // between the two houses
         // up in the sky and in space
-        slab(440, 452, 37, 'metal'), slab(456, 464, 45, 'metal'), slab(468, 476, 52, 'metal'), slab(480, 488, 58, 'metal'), slab(492, 502, 68, 'metal'),
+        slab(486, 498, 37, 'metal'), slab(502, 510, 45, 'metal'), slab(514, 522, 52, 'metal'), slab(526, 534, 58, 'metal'), slab(538, 548, 68, 'metal'),
       ],
       polys: [
-        poly([71.5, 72.25, 75.25, 71.5], [0.75, 0.75, 0, 0]), // top stair and a gentle way down
-        poly([79, 85, 85], [0, 0, 3.25]), // slope
-        poly([90, 96, 96, 93], [0, 0, 2.75, 2.75]), // steep ramp with a plateau
-        poly([101, 106, 103.5], [0, 0, 4]), // spike: too steep to stand on, climbed over on all fours
-        girder(112, 0), // a steel beam end on: the lowest step of the ladder
-        poly([205, 208, 209, 211], [0, 3.5, 3.5, 0], 'earth'), // steep bank of earth, climbed on all fours
-        poly([212, 216, 217.5, 222], [0, 1.75, 1.75, 0], 'earth'), // heap of excavated earth
-        poly([228, 233, 233], [0, 2, 0], 'ice'), // ice ramp
-        poly([244, 246, 247, 247], [0, 1, 1, 0], 'earth'), // the near bank of the hole
-        girder(332, 7), girder(340, 7), // two anchors for two ropes
-        poly([348, 350, 351, 351], [0, 1, 1, 0], 'earth'), girder(354.5, 9), // the near bank of the pit and the anchor above it
-        ...holders(366, 369, 4.5), ...holders(372, 378, 8.5), ...balconyHolders,
+        poly([107.5, 108.25, 111.25, 107.5], [0.75, 0.75, 0, 0]), // top stair and a gentle way down
+        poly([115, 121, 121], [0, 0, 3.25]), // slope
+        poly([126, 132, 132, 129], [0, 0, 2.75, 2.75]), // steep ramp with a plateau
+        poly([137, 142, 139.5], [0, 0, 4]), // spike: too steep to stand on, climbed over on all fours
+        girder(158, 0), // a steel beam end on: the lowest step of the ladder
+        poly([251, 254, 255, 257], [0, 3.5, 3.5, 0], 'earth'), // steep bank of earth, climbed on all fours
+        poly([258, 262, 263.5, 268], [0, 1.75, 1.75, 0], 'earth'), // heap of excavated earth
+        poly([274, 279, 279], [0, 2, 0], 'ice'), // ice ramp
+        poly([290, 292, 293, 293], [0, 1, 1, 0], 'earth'), // the near bank of the hole
+        poly([145, 150, 153, 153], [0, 3, 3, 0], 'plastic'), // plastic slope with a plateau, off its end
+        girder(378, 7), girder(386, 7), // two anchors for two ropes
+        poly([394, 396, 397, 397], [0, 1, 1, 0], 'earth'), girder(400.5, 9), // the near bank of the pit and the anchor above it
+        ...holders(412, 415, 4.5), ...holders(418, 424, 8.5), ...balconyHolders,
       ],
       spots: {
-        crouch: at(3, 0), // right and down: crouch through the low passage
-        concrete: at(10.5, 0), // right: onto each patch from the earth next to it
-        metal: at(20.5, 0),
-        glass: at(30.5, 0),
-        earth: at(40, 0),
-        mud: at(43, 0),
-        ice: at(54.5, 0),
-        wood: at(65, 0),
-        stairs: at(69.5, 0), // right: up the stairs and down the gentle side
-        slope: at(78, 0), // right: up the slope and off its end
-        ramp: at(89.25, 0), // right: up the steep ramp onto the plateau
-        spike: at(104.25, 6.5), // falls onto the flank of the spike
-        girder: at(110.5, 0), // right: against the steel beam
-        post: at(117.5, 0), // right: against the post
-        wall: at(124.5, 0), // right and jump: catch the edge of the block and pull up
-        block25: at(133.75, 0),
-        block3: at(142.75, 0),
-        block375: at(151.75, 0), // the highest edge a jump catches
-        tooHigh: at(160.75, 0),
-        ledge: at(174, 2), // right: off the edge, onto the feet
-        fall3: at(186, 3),
-        fall5: at(198, 5), // right: off the edge, goes limp
-        bank: at(203.75, 0), // right: up the steep earth on all fours
-        hole: at(246.5, 1), // right: off the bank into the deep mud
-        sand: at(257.5, 0.8), // on the heap
-        container: at(264, 0.6), // in the sand under the hopper
-        rope: at(280.75, 0), // hang a rope above the scaffold's edge and climb up (Arrow Up)
-        wrap: at(291, 0), // a rope over the floor slab bends around its corners
-        twoRopes: at(336.5, 0),
-        swing: at(349.5, 1), // swing across the pit
-        drop: at(375, 13.4), // falls onto the glass platform and breaks it
-        tower: at(395, 0), // at the foot of the high-rise
-        roof: at(405, 30.5),
-        sky: at(446, 37),
-        space: at(472, 52),
-        ceiling: at(497, 68), // jump: the plate throws one back
+        ...patchSpots,
+        earth: at(63.5, 0),
+        samples: at(66.5, 0), // right and jump: block by block
+        crouch: at(99, 0), // right and down: crouch through the low passage
+        chute: at(143.5, 0), // right: up the plastic slope on all fours and off its end
+        stairs: at(105.5, 0), // right: up the stairs and down the gentle side
+        slope: at(114, 0), // right: up the slope and off its end
+        ramp: at(125.25, 0), // right: up the steep ramp onto the plateau
+        spike: at(140.25, 6.5), // falls onto the flank of the spike
+        girder: at(156.5, 0), // right: against the steel beam
+        post: at(163.5, 0), // right: against the post
+        wall: at(170.5, 0), // right and jump: catch the edge of the block and pull up
+        block25: at(179.75, 0),
+        block3: at(188.75, 0),
+        block375: at(197.75, 0), // the highest edge a jump catches
+        tooHigh: at(206.75, 0),
+        ledge: at(220, 2), // right: off the edge, onto the feet
+        fall3: at(232, 3),
+        fall5: at(244, 5), // right: off the edge, goes limp
+        bank: at(249.75, 0), // right: up the steep earth on all fours
+        hole: at(292.5, 1), // right: off the bank into the deep mud
+        sand: at(303.5, 0.8), // on the heap
+        container: at(310, 0.6), // in the sand under the hopper
+        rope: at(326.75, 0), // hang a rope above the scaffold's edge and climb up (Arrow Up)
+        wrap: at(337, 0), // a rope over the floor slab bends around its corners
+        twoRopes: at(382.5, 0),
+        swing: at(395.5, 1), // swing across the pit
+        drop: at(421, 13.4), // falls onto the glass platform and breaks it
+        tower: at(441, 0), // at the foot of the high-rise
+        roof: at(451, 30.5),
+        sky: at(492, 37),
+        space: at(518, 52),
+        ceiling: at(543, 68), // jump: the plate throws one back
       },
     },
   ];
@@ -211,7 +220,7 @@
   BR.shapesOf = function (level) {
     const shape = (polygon, source) => {
       const m = BR.materials[(polygon.mat = source.mat || 'concrete')];
-      polygon.beam = !!source.beam;
+      polygon.beam = !!source.beam; polygon.girder = !!source.girder;
       if (m.soft) polygon.drag = m.drag; else { polygon.friction = m.friction; polygon.bounce = m.bounce; polygon.breakSpeed = m.breakSpeed || 0; }
       return polygon;
     };
