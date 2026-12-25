@@ -14,7 +14,7 @@
 
   BR.GRID = 0.25;   // m, the measure everything solid is built in
   BR.BEAM = 4 * BR.GRID; // m, height and width of a steel beam's section; flanges one grid step, web two
-  BR.FLOOR = 2 * BR.GRID; // m, thickness of the floor at the bottom of every level
+  BR.FLOOR = 4 * BR.GRID; // m, thickness of the floor at the bottom of every level
   BR.CEILING = 2;   // m, thickness of the plate at the top
   BR.STOREY = 3;    // m, one storey of a house
   BR.VIEW_H = 4.5 * BR.STOREY; // m of height the screen shows: the one place that sets how big everything looks

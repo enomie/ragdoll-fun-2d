@@ -149,7 +149,7 @@
     if (BR.craneControl) BR.craneControl.draw(ctx, view.hangs, view, BR.scenery.MOUNT); // controls and lamps of the control boxes
     BR.mounts.drawHangs(ctx, view.hangs, view, BR.scenery.MOUNT); // the swinging cables and loads
     const under = 1 / view.ppm; // the floor reaches one pixel up behind what stands on it, or the sky shows through the joint
-    ctx.beginPath(); ctx.rect(view.left, view.floorY - under, view.right - view.left, view.levelH - view.floorY + under);
+    ctx.beginPath(); ctx.rect(view.left - BR.scenery.WALL, view.floorY - under, view.right - view.left + 2 * BR.scenery.WALL, view.levelH - view.floorY + under); // under the walls too
     fillMaterial(ctx, BR.materials[view.floorMat]);
     drawShapes(ctx, shapes); // obstacles: flat fills by material
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)

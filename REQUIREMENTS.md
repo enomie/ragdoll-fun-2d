@@ -97,7 +97,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
 - Touch controls for walk, run and jump (mobile) — **open**.
 - Drawing shapes with the pointer (ink) — **open**.
-- Top bar: reset at the top left and sound on / off and fullscreen at the top right as SVG icons without background, the rope buttons centred (left hand on the left, right hand on the right), the rope type as a button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).
+- Top bar: reset at the top left and sound on / off and fullscreen at the top right as SVG icons without background, the rope buttons centred at the bottom (left hand on the left, right hand on the right), the rope type as a button group of icons (straight or waved rope) — **done** (`index.html`, `style.css`).
 
 ## Platform
 
