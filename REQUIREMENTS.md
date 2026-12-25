@@ -18,7 +18,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - Rope placement: *Attach right rope* / *Attach left rope* starts the rope at the yellow dot of that hand and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` radio group, key `T`).
 - Right and left rope have their own colour (red, blue), ropes and buttons alike; an elastic rope is waved and its waves stretch with it — **done** (`ropeLine` in `render.js`).
-- Look of the ragdoll: black outlines only, head with a cap (brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
+- Look of the ragdoll: black outlines only, head with an orange hard hat (the longer front brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
 - Feet with a flat sole and toes: they lie on slopes (foot IK) and roll from heel to toes when walking — **done** (`FOOT` in `physics.js`, `control.js`).
 - The player draws shapes with limited ink — **open**.
 - Blood stays — **open**.
@@ -72,6 +72,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Mud looks like a soft, rounded mass; feet and body leave prints pressed down more than pushed aside (only a small swell) that slowly flow shut — **done** (`src/js/mud.js`). Mud sticking to the figure and leaving marks — not for now.
 - Glass breaks on a hard impact; collision, rope pivots and standing follow at once; shards are only drawn, they do not collide — **done** (`breakSpeed` in `materials.js`, `shatter` in `physics.js`, `shards.js`); walking, running and jumping on a pane leave it whole; a reset makes it whole again.
 - Footstep, landing and impact sounds per material, depending on speed; synthesized in code into buffers prepared before use, no audio files; extensible for further materials and sound types (Web Audio) — **done** (`sound-bank.js`, `audio.js`; sound on / off button, key `M`). Fine-tuning by ear and continuous sounds (sliding, rope) — **open**.
+- Injury sounds (nobody dies, nothing is remembered): neck, spine, ribs, knee, limb, face, helmet and winded, by the body part, the side and the speed of the impact; one per impact, over the material's sound — **done** (`injuries.js`, `sound-bank.js`).
 - Sand: hills that slide when too steep, containers with a flap, falling sand; a height profile with falling grains, no tunnels; the ragdoll sinks in, can be buried and pulls itself out with the rope; the rope passes through sand; own sounds — **done** (`sand.js`; one hopper with a clickable flap over a container, a heap; falling sand knocks the standing figure over). Sand on platforms, draining containers and chutes — **open**.
 - Shapes drawn by the player carry a material too (choosing it comes later) — **open**.
 - Moving machines (crane, tipper, conveyor) come later; first only static containers and chutes — **open**.

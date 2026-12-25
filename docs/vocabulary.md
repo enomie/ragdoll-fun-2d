@@ -40,7 +40,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | pivot | a corner of an obstacle the rope is currently bent around (`rope.px`, `rope.py`); the last pivot is the active one | bend, knot |
 | rope pull | the force of a rope as a share of the body weight (`Ragdoll.pull`, smoothed) | tension, load |
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
-| cap | the hat on the head; its brim shows where the ragdoll faces | hat, nose tip |
+| helmet | the orange hard hat on the head; the longer front of its brim shows where the ragdoll faces | cap, hat, nose tip |
 | material | what an obstacle or the floor is made of: `concrete`, `metal`, `wood`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
 | soft | a material that is no obstacle but a volume to wade in (mud): slows and holds | liquid, fluid |
 | print | the dent a part of the ragdoll leaves in the surface of mud (`mud.js`); the swell is the displaced mud beside it | crater, hole (the deep mud hole is a place) |
@@ -53,6 +53,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | sound event | something audible that happened in the simulation: kind, material, strength, x (`BR.soundEvents`) | trigger, message |
 | sound kind | `step` (heel), `toe`, `lift`, `land`, `hit` (body), `slip`, `shatter` | sound type |
 | sound bank | the synthesized buffers per material and kind, several variants each (`BR.soundBank`) | sample set, library |
+| injury | what a hard impact of the loose body sounds like it did (`neckSnap`, `spineCrack`, `ribCrunch`, `kneePop`, `limbSnap`, `faceSmack`, `helmetClonk`, `winded`; `BR.injuries`); sound only, nothing is remembered | damage, wound |
 | voice | one of the fixed playback chains in the audio engine | channel, track |
 | shatter | a breakable shape hit hard is taken out of the level at once | destroy, crack |
 | pane | a breakable glass shape | window |

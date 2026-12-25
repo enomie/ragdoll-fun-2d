@@ -51,6 +51,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
 - `src/js/materials.js` — the materials of obstacles and floors, one entry per material. The level has a station for trying them.
 - `src/js/sound-events.js` — what the simulation reports as audible. `src/js/sound-bank.js` — synthesizes every sound per material and kind. `src/js/audio.js` — Web Audio engine.
+- `src/js/injuries.js` — which crack a hard impact of the loose body makes (sound only).
 - `src/js/shards.js` — the pieces of broken glass, drawn only.
 - `src/js/sand.js` — sand beds (height profiles that slide), hoppers and falling grains.
 - `src/js/mud.js` — the surface of mud: a rounded height profile that keeps prints and flows back.

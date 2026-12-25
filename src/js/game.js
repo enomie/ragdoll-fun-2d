@@ -19,6 +19,7 @@
   let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
   let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
   const events = BR.soundEvents.make();
+  const injuries = BR.injuries.make();
   let shards = null, sand = null, mud = null;
   let struck = 0; // grains that hit the ragdoll lately
   const KNOCK = 12; // that many at once knock it over
@@ -68,7 +69,7 @@
   function reset() {
     view.aim.on = false;
     shapes = BR.shapesOf(level).concat(BR.sand.hopperShapes(level)); solids = BR.solidsOf(shapes); walk = solids.concat(BR.mounts.decks(level.hangs)); soft = BR.softOf(shapes); // anew: broken glass is whole again
-    sand = BR.sand.make(level); mud = BR.mud.make(soft, solids); struck = 0;
+    injuries.reset(); sand = BR.sand.make(level); mud = BR.mud.make(soft, solids); struck = 0;
     shards = BR.shards.make();
     // one rope slot per hand; the ragdoll starts standing on its platform without ropes, they are attached on demand
     const ropes = [BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNA), BR.makeRope(0, 0, 1, ROPE_K.elastic, MASS, I.HNB)];
@@ -272,15 +273,17 @@
 
   /** Sound events of the body itself (footsteps and landings come from control.js): hits while limp or in the air, and dropping into something soft. */
   function listen(d) {
-    const wet = BR.wet(soft, d), mode = BR.control.mode();
+    const wet = BR.wet(soft, d), mode = BR.control.mode(), hurt = injuries.step(d, mode, SUB);
+    if (hurt) events.push(hurt.name, 'injury', hurt.strength, hurt.x); // on top of the sound of what was hit
     if (wet && !S.wet && soft.length) { const speed = d.comSpeed(SUB); if (speed > HIT_SPEED[0]) events.push('land', soft[0].mat, speed / HIT_SPEED[1], d.x[I.HIPA]); }
     S.wet = wet;
     S.hitWait = Math.max(0, S.hitWait - SUB);
     if (S.hitWait > 0 || (mode !== 'limp' && mode !== 'air')) return;
     if (d.bounceSpeed > HIT_SPEED[0]) { events.push('hit', 'metal', d.bounceSpeed / HIT_SPEED[1], d.x[I.HEAD]); S.hitWait = HIT_PAUSE; return; }
-    const speed = Math.max(d.impactBody, d.impactWall, mode === 'limp' ? d.impactFoot : 0);
-    if (speed < HIT_SPEED[0]) return;
-    events.push('hit', d.hitMat || view.floorMat, speed / HIT_SPEED[1], d.hitX);
+    const speed = Math.max(d.impactBody, d.impactWall, mode === 'limp' ? d.impactFoot : 0), load = d.loadV || 0;
+    if (Math.max(speed, load) < HIT_SPEED[0]) return;
+    if (load > speed) events.push('hit', d.loadMat, load / HIT_SPEED[1], d.loadX);
+    else events.push('hit', d.hitMat || view.floorMat, speed / HIT_SPEED[1], d.hitX);
     S.hitWait = HIT_PAUSE;
   }
 

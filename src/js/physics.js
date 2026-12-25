@@ -135,7 +135,7 @@
       this.vN = new Float64Array(N * 2); // [0..N) wall speed, [N..2N) floor speed
       this.mx = new Float64Array(N); this.my = new Float64Array(N); // scratch: muscle displacement
       // contact with polygon obstacles (env.polys): flag, outward normal, velocity (displacement per step) at the first contact of the step
-      this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pfr = new Float64Array(N); this.pbn = new Float64Array(N); this.pmat = new Array(N).fill(''); this.pshape = new Array(N).fill(null); this.hitMat = ''; this.hitX = 0; this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
+      this.hitP = new Uint8Array(N); this.pnx = new Float64Array(N); this.pny = new Float64Array(N); this.pvx = new Float64Array(N); this.pvy = new Float64Array(N); this.pfr = new Float64Array(N); this.pbn = new Float64Array(N); this.pmat = new Array(N).fill(''); this.pshape = new Array(N).fill(null); this.hitMat = ''; this.hitX = 0; this.hitV = new Float64Array(N); this.hitNX = new Float64Array(N); this.hitNY = new Float64Array(N); this.pc = { x: 0, y: 0, nx: 0, ny: 0 };
       this.surf = new Float64Array(N); // y of the floor a particle rests on this step
       this.face = 1; // 1 = looks right, -1 = looks left
       this.impactFoot = 0; this.impactBody = 0; this.impactWall = 0; // hardest hit of the last step (m/s): feet and knees / rest of the body / walls; hands never count
@@ -449,8 +449,11 @@
         }
       }
       for (let i = 0; i < N; i++) {
+        this.hitV[i] = 0;
         if (!this.hitP[i] && !this.hitF[i] && !this.hitW[i]) continue;
         const v = this.hitP[i] ? -(this.pvx[i] * this.pnx[i] + this.pvy[i] * this.pny[i]) / h : this.hitF[i] ? this.vN[i + N] : this.vN[i];
+        // every particle's own impact and the way the surface faces (injuries.js)
+        this.hitV[i] = v; this.hitNX[i] = this.hitP[i] ? this.pnx[i] : this.hitF[i] ? 0 : -this.hitW[i]; this.hitNY[i] = this.hitP[i] ? this.pny[i] : this.hitF[i] ? -1 : 0;
         if (v > hardest && i !== I.HNA && i !== I.HNB) { hardest = v; this.hitMat = this.hitP[i] ? this.pmat[i] : ''; this.hitX = x[i]; }
       }
       if (touch || this.sandTouch) this.contactAge = 0; else this.contactAge += h;

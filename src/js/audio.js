@@ -31,6 +31,18 @@
     }
   }
 
+  /** The injuries are played like one more material: buffers.injury[name]. */
+  function buildInjuries() {
+    const of = (buffers.injury = {});
+    for (const name of BR.soundBank.injuries) {
+      of[name] = [];
+      for (let v = 0; v < BR.soundBank.injuryVariants; v++) {
+        const data = BR.soundBank.renderInjury(name, v, ctx.sampleRate), buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
+        buffer.getChannelData(0).set(data); of[name].push(buffer);
+      }
+    }
+  }
+
   function start() {
     const Context = root.AudioContext || root.webkitAudioContext;
     if (!Context) return;
@@ -54,6 +66,7 @@
     if (streamPan) { stream.connect(streamPan); streamPan.connect(loops); } else stream.connect(loops);
     source.start();
     BR.soundBank.materials.forEach((material, i) => root.setTimeout(() => build(material), i * 10));
+    root.setTimeout(buildInjuries, BR.soundBank.materials.length * 10);
   }
 
   /** Browsers start audio only on a user gesture, and may interrupt it later (phone call, other tab). */

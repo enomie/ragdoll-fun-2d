@@ -205,6 +205,7 @@
   function collide(hangs, d, ropes, dt, posed, rider) {
     let hit = 0;
     const R = BR.PHYS.RADIUS;
+    d.loadV = 0; // the hardest knock of this sub-step, where and on what
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i], s = stateOf(h);
       if (h === rider) continue;
@@ -238,6 +239,9 @@
           const near = ((d.x[p] - d.ox[p] - vx) * nx + (d.y[p] - d.oy[p] - vy) * ny) / dt; // below 0: coming closer
           if (posed) hit = Math.max(hit, (vx * nx + vy * ny) / dt);
           const J = near < 0 ? (-near / (wp + wh)) * dt : 0;
+          // for the sounds (injuries.js, game.js): a hit by something hanging counts like one against an obstacle
+          if (d.hitV && -near > d.hitV[p]) { d.hitV[p] = -near; d.hitNX[p] = nx; d.hitNY[p] = ny; }
+          if (-near > d.loadV && p !== BR.PHYS.I.HNA && p !== BR.PHYS.I.HNB) { d.loadV = -near; d.loadX = d.x[p]; d.loadMat = h.load === 'crate' ? 'wood' : 'metal'; }
           // positions move without giving speed, the speed comes from the impulse alone
           const share = posed ? depth / ((1 - low) * (1 - low) + low * low) : depth / (wp + wh);
           const m0 = posed ? (1 - low) * share : w0 * share, m1 = posed ? low * share : w1 * share;

@@ -79,6 +79,8 @@ What the figure stands on changes how it moves (`materials.js`; the controller a
 
 The controller reports what the feet do to `env.events` (`sound-events.js`): heel when a swinging foot comes down, toe when the sole rolls down, lift out of mud, landing by fall speed, pushing off for a jump, slip, and on all fours every hand and foot that takes hold, up, down or sliding. The material is what is under that foot; in mud it is mud. Hits of a limp or flying body and dropping into mud are reported by `game.js` from the physics readings (`hitMat`, `hitX`). Events change nothing in the simulation.
 
+Hard impacts of the loose body (limp, air, climb) also make an **injury** sound (`injuries.js`): the physics keeps every particle's impact speed and the facing of the surface (`hitV`, `hitNX`, `hitNY`), and the body part, the side that met the surface and the speed decide which one. The posed figure never gets hurt. Thresholds live in `injuries.js`.
+
 ## Feet
 
 A foot is four particles: ankle, heel, ball and toe (`FOOT`, `FEET` in `physics.js`). Ankle, heel and ball are rigid; the toe hinges at the ball.
@@ -103,7 +105,7 @@ Arrow left / right walk, `Shift` runs and hurries everything else one steers (cr
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a cap whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. The toe is drawn bent against the sole only within its joint range, even where the physics has its particle further round for a moment. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front; the player chooses which hand gets a rope; colours and waves are look only, see `ropeLine`). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a rope that carries the body does (the hardest pull of any rope counts).
+`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a hard hat whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. The toe is drawn bent against the sole only within its joint range, even where the physics has its particle further round for a moment. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front; the player chooses which hand gets a rope; colours and waves are look only, see `ropeLine`). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a rope that carries the body does (the hardest pull of any rope counts).
 
 ## Adding or changing things
 

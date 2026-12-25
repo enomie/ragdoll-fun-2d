@@ -119,6 +119,40 @@
     return out;
   }
 
+  /* Injuries, the same on every material. thumps: [Hz, decay s, gain]. cracks: [at s, Hz, decay s, gain] a dry snap (a click of band noise
+   * with a short wooden tone). noises: [at s, filter, Hz, q, decay s, gain]. modes: [Hz, decay s, gain]. */
+  const INJURIES = {
+    neckSnap: { length: 0.3, gain: 1, cracks: [[0, 1900, 0.006, 1], [0.014, 1100, 0.01, 0.8]], thumps: [[95, 0.03, 0.4]] },
+    spineCrack: { length: 0.5, gain: 1, cracks: [[0, 800, 0.009, 1], [0.05, 650, 0.008, 0.7], [0.085, 950, 0.007, 0.6], [0.15, 520, 0.014, 0.9]], thumps: [[70, 0.06, 0.6]] },
+    ribCrunch: { length: 0.35, gain: 0.9, cracks: [[0, 1400, 0.005, 0.8], [0.018, 1000, 0.006, 0.7], [0.031, 1700, 0.004, 0.6], [0.052, 900, 0.008, 0.7], [0.066, 1500, 0.004, 0.5]], thumps: [[80, 0.04, 0.7]] },
+    kneePop: { length: 0.35, gain: 0.85, thumps: [[210, 0.025, 1]], cracks: [[0.006, 1300, 0.004, 0.5], [0.06, 600, 0.008, 0.4]] },
+    limbSnap: { length: 0.3, gain: 0.85, cracks: [[0, 2500, 0.004, 1], [0.008, 1600, 0.008, 0.6]] },
+    faceSmack: { length: 0.3, gain: 0.85, noises: [[0, 'band', 1700, 0.8, 0.022, 1], [0.012, 'low', 800, 0.8, 0.03, 0.6]], cracks: [[0.004, 2200, 0.003, 0.35]], thumps: [[130, 0.025, 0.5]] },
+    helmetClonk: { length: 0.4, gain: 0.85, noises: [[0, 'band', 2600, 1.2, 0.004, 0.6], [0.07, 'band', 2200, 1.2, 0.003, 0.25]], modes: [[410, 0.05, 0.5], [640, 0.035, 0.35], [1270, 0.02, 0.15]], thumps: [[150, 0.02, 0.4]] },
+    winded: { length: 0.45, gain: 0.7, thumps: [[62, 0.07, 1]], noises: [[0.03, 'band', 480, 1.6, 0.09, 0.7]] },
+  };
+  const INJURY_VARIANTS = 3;
+
+  /** One injury as samples at `rate`. */
+  function renderInjury(name, variant, rate) {
+    const r = INJURIES[name], rnd = random(9000 + Object.keys(INJURIES).indexOf(name) * 100 + variant), vary = () => 0.9 + rnd() * 0.2;
+    const out = new Float32Array(Math.round(r.length * rate));
+    for (const [hz, decay, gain] of r.thumps || []) { const f = hz * vary(); sine(out, rate, f * 1.7, f, decay, gain); }
+    for (const [at, filter, hz, q, decay, gain] of r.noises || []) noise(out, rate, rnd, Math.round(at * rate), filter, hz * vary(), q, decay * vary(), gain);
+    for (const [hz, decay, gain] of r.modes || []) { const f = hz * vary(); sine(out, rate, f, f, decay, gain); }
+    for (const [at, hz, decay, gain] of r.cracks || []) {
+      const from = Math.round(at * vary() * rate), f = hz * vary(), fall = Math.exp(-1 / (decay * rate));
+      noise(out, rate, rnd, from, 'band', f * 1.6, 1.4, decay * 0.6, gain * 2);
+      let env = gain * 0.6;
+      for (let i = from; i < out.length && env > 1e-4; i++, env *= fall) out[i] += env * Math.sin((2 * Math.PI * f * (i - from)) / rate);
+    }
+    let peak = 1e-9;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    const k = r.gain / peak, fadeIn = Math.round(rate * 0.001), fadeOut = Math.round(rate * 0.03);
+    for (let i = 0; i < out.length; i++) out[i] *= k * Math.min(1, i / fadeIn, (out.length - 1 - i) / fadeOut);
+    return out;
+  }
+
   /** One second of pouring sand that loops without a seam. */
   function pour(rate) {
     const length = rate, fade = Math.round(rate * 0.1), raw = new Float32Array(length + fade), rnd = random(5), out = new Float32Array(length);
@@ -130,5 +164,5 @@
     return out;
   }
 
-  BR.soundBank = { pour, materials: Object.keys(RECIPES), variants: (kind) => SHAPES[kind].variants, render, random };
+  BR.soundBank = { pour, injuries: Object.keys(INJURIES), injuryVariants: INJURY_VARIANTS, renderInjury, materials: Object.keys(RECIPES), variants: (kind) => SHAPES[kind].variants, render, random };
 })(typeof window !== 'undefined' ? window : globalThis);
