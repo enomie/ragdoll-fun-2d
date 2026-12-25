@@ -15,7 +15,7 @@
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
   const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, mounts: null, hangs: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   let level = levels[0];
-  let walk = []; // what the body stands on and runs into: the obstacles and the decks of the cranes, which ropes pass
+  let walk = []; // what the body stands on and runs into: the obstacles, and the weights and decks of the cranes, which ropes pass
   let shapes = []; // everything of the level as polygons (BR.shapesOf), for drawing
   let solids = [], soft = []; // the obstacles the ragdoll and the rope collide with; the volumes to wade in (mud)
   const events = BR.soundEvents.make();
@@ -72,7 +72,7 @@
   function reset() {
     view.aim.on = false;
     BR.craneControl.reset(level.hangs); // before the decks are shaped
-    shapes = BR.shapesOf(level).concat(BR.sand.hopperShapes(level)); solids = BR.solidsOf(shapes); walk = solids.concat(BR.mounts.decks(level.hangs)); soft = BR.softOf(shapes); // anew: broken glass is whole again
+    shapes = BR.shapesOf(level).concat(BR.sand.hopperShapes(level)); solids = BR.solidsOf(shapes); walk = solids.concat(BR.mounts.weights(level.mounts), BR.mounts.decks(level.hangs)); soft = BR.softOf(shapes); // anew: broken glass is whole again
     injuries.reset(); sand = BR.sand.make(level); mud = BR.mud.make(soft, solids); struck = 0;
     shards = BR.shards.make();
     // one rope slot per hand; the ragdoll starts standing on its platform without ropes, they are attached on demand

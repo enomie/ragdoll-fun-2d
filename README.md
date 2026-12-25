@@ -41,7 +41,7 @@ A web page cannot block system gestures (home, control centre, notifications) or
 
 ## World
 
-One level, a construction site far higher than the screen: the ground with cranes and a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The cranes differ in height and reach, and on some a load swings from the cable at the start and comes to rest; pull on it with a rope and it gives way as far as its weight lets it. Crates, beams and a portable toilet can be stood on and climbed. The camera scrolls in both directions and looks ahead when you fall fast.
+One level, a construction site far higher than the screen: the ground with cranes and a high-rise, above it sky, clouds and space, and at the top a plate that bounces you off. The cranes differ in height and reach, and from each a load swings from the cable at the start and comes to rest; pull on it with a rope and it gives way as far as its weight lets it. Most loads can be stood on and climbed. The camera scrolls in both directions and looks ahead when you fall fast.
 
 ## Test tools
 
@@ -60,7 +60,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up).
 - `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
 - `src/js/crane-control.js` — driving a crane's trolley and cable, its control box.
-- `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (swinging, colliding, decks); where a rope can be anchored.
+- `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (the loads in `LOADS`; swinging, colliding, decks), the colliding counterweights; where a rope can be anchored.
 - `src/js/scenery.js` — sky by height, clouds, stars, distance layers, house fronts, walls and ceiling plate.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
 - `src/js/materials.js` — the material palette, one entry per material: look and behaviour of everything made of it. The level has stations for trying them.

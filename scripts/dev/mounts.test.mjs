@@ -9,6 +9,8 @@ import '../../src/js/physics.js';
 import '../../src/js/sand.js';
 import '../../src/js/levels.js';
 import '../../src/js/mounts.js';
+import '../../src/js/skeleton.js';
+import '../../src/js/ledge.js';
 const BR = globalThis.BR;
 const level = BR.levels[0], floorY = level.h - BR.FLOOR, left = -level.w / 2;
 const shapes = BR.solidsOf(BR.shapesOf(level).concat(BR.sand.hopperShapes(level)));
@@ -21,6 +23,15 @@ test('nothing floats: every obstacle and mount leads down to the floor, a house,
   const held = rest.filter((s) => s.y1 >= floorY - 0.01 || s.y0 <= BR.CEILING + 0.01 || houses.some((h) => touch(s, h)));
   for (let i = 0; i < held.length; i++) for (const s of rest) if (!held.includes(s) && touch(s, held[i])) held.push(s);
   assert.deepEqual(rest.filter((s) => !held.includes(s)).map((s) => 'x ' + (s.x0 - left) + ' height ' + (floorY - s.y1)), []);
+});
+
+test('the weights of the cranes are obstacles of concrete, the only mounts that are', () => {
+  const weights = BR.mounts.weights(level.mounts), drawn = level.mounts.filter((m) => m.kind === 'weight');
+  assert.ok(drawn.length > 0 && weights.length === drawn.length);
+  weights.forEach((w, i) => {
+    assert.deepEqual([w.x0, w.y0, w.x1, w.y1, w.mat], [drawn[i].x0, drawn[i].y0, drawn[i].x1, drawn[i].y1, 'concrete']);
+    assert.ok(w.friction > 0 && BR.polygon.push(w, (w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, 0, {}));
+  });
 });
 
 test('the mounts are built on the grid, cables aside', () => {
@@ -40,7 +51,7 @@ const DT = 1 / 480;
 const run = (seconds, ropes) => { for (let t = 0; t < seconds; t += DT) BR.mounts.step(level.hangs, ropes, DT); };
 
 test('every load hangs under a jib, clear of the floor, and gets a push at the start that dies down', () => {
-  assert.ok(level.hangs.length > 8 && new Set(level.hangs.map((h) => h.load)).size === Object.keys(BR.mounts.LOADS).length);
+  assert.ok(level.hangs.length > 8 && new Set(level.hangs.map((h) => h.load)).size === Object.keys(BR.mounts.LOADS).length - 1, 'every load but the bare hook');
   for (const h of level.hangs) {
     assert.ok(level.mounts.some((m) => m.kind === 'lattice' && h.x > m.x0 && h.x < m.x1 && Math.abs(m.y1 - h.y) < 1e-9), 'no jib at x ' + (h.x - left));
     assert.ok(h.y + h.drop + BR.mounts.PIVOT + BR.mounts.LOADS[h.load].h < floorY - 0.5, 'on the floor at x ' + (h.x - left));
@@ -56,6 +67,20 @@ test('every load hangs under a jib, clear of the floor, and gets a push at the s
   for (const h of level.hangs) assert.ok(Math.abs(BR.mounts.swing(h)) < 2e-3 && Math.abs(BR.mounts.turn(h)) < 5e-3, 'still swinging');
 });
 
+test('every crane is driven and has something on its hook, hanging clear of obstacles and floor', () => {
+  assert.equal(level.hangs.length, level.mounts.filter((m) => m.kind === 'foot').length);
+  BR.mounts.reset(level.hangs, 0);
+  for (const h of level.hangs) {
+    const l = BR.mounts.LOADS[h.load];
+    assert.ok(h.box && h.load !== 'hook', 'at x ' + (h.x - left));
+    assert.ok(h.x > h.jib[0] && h.x < h.jib[1], 'off its jib at x ' + (h.x - left));
+    for (let u = -l.w; u <= l.w; u += l.w / 8) for (let v = l.top; v <= l.h; v += 0.125) {
+      const p = BR.mounts.place(h, u, v, true), x = p.x, y = p.y;
+      assert.ok(y < floorY && !shapes.some((s) => BR.polygon.push(s, x, y, 0.1, {})), h.load + ' in an obstacle at x ' + (h.x - left));
+    }
+  }
+});
+
 test('a pull moves a light hang further than a heavy one', () => {
   const lean = (load) => {
     const h = level.hangs.find((o) => o.load === load);
@@ -63,7 +88,7 @@ test('a pull moves a light hang further than a heavy one', () => {
     run(30, [{ on: true, hang: h, onLoad: false, u: 0, v: h.drop, fx: 700, fy: 0 }]);
     return -BR.mounts.swing(h);
   };
-  assert.ok(lean('hook') > 0.4, 'the hook gives way');
+  assert.ok(lean('toilet') > 2 * lean('bucket'), 'a light load gives way');
   assert.ok(lean('bucket') > 0 && lean('bucket') < 0.1, 'a full bucket hardly does');
 });
 
@@ -72,7 +97,7 @@ test('a rope holds on a load and on a hook and moves with them', () => {
     BR.mounts.reset(level.hangs, DT);
     run(1);
     const l = BR.mounts.LOADS[h.load], bare = h.load === 'hook';
-    const p = bare ? BR.mounts.place(h, 0, h.drop + 0.1) : BR.mounts.place(h, 0, l.h - 0.05, true), x = p.x, y = p.y;
+    const p = bare ? BR.mounts.place(h, 0, h.drop + 0.1) : BR.mounts.place(h, 0, (l.points ? l.points.reduce((sum, q) => sum + q[1], 0) / l.points.length : l.h - 0.05), true), x = p.x, y = p.y;
     const on = BR.mounts.anchor(level, floorY, x, y);
     assert.ok(on && on.hang === h, h.load + ' at ' + (h.x - left));
     const rope = BR.makeRope(x, y, 3, 1000, 70);
@@ -99,7 +124,7 @@ test('a load and the body push each other by their weights and keep the momentum
 
 test('a crate, a beam and a toilet can be stood on: their obstacle moves with them and gives way to weight', () => {
   const decks = BR.mounts.decks(level.hangs);
-  assert.ok(decks.length > 1 && decks.every((o) => ['crate', 'beam', 'toilet'].includes(o.hang.load) && BR.materials[o.mat]));
+  assert.ok(decks.length > 1 && decks.every((o) => ['crate', 'beam', 'toilet', 'container', 'pallet', 'platform', 'slab', 'drum'].includes(o.hang.load) && BR.materials[o.mat]));
   const o = decks[0], h = o.hang;
   BR.mounts.reset(level.hangs, DT);
   const x = o.x[0];
@@ -110,4 +135,19 @@ test('a crate, a beam and a toilet can be stood on: their obstacle moves with th
   const y = o.y[0];
   for (let t = 0; t < 1; t += DT) { BR.mounts.load({ x: [], mass: 75 }, h, level.hangs, DT); BR.mounts.step(level.hangs, [], DT); }
   assert.ok(o.y[0] >= y - 1e-6, 'a rider never lifts it');
+});
+
+test('one holds on to upper edges only, and to nothing round', () => {
+  const decks = BR.mounts.decks(level.hangs);
+  BR.mounts.reset(level.hangs, 0);
+  const env = { polys: decks, floor: () => floorY, groundAt: (x, y) => BR.groundUnder(decks, floorY, x, y) };
+  for (const d of decks) {
+    let held = 0;
+    for (let i = 0; i < d.n; i++) for (const s of [-1, 1]) {
+      if (!BR.ledge.is(env, d.x[i], d.y[i], s)) continue;
+      held++;
+      assert.ok(d.y[i] < BR.polygon.surfaceY(d, d.x[i] + s * 0.08, -Infinity) + 0.1, d.hang.load + ': a lower edge');
+    }
+    assert.equal(held > 0, !d.round, d.hang.load + ': ' + held + ' edges');
+  }
 });

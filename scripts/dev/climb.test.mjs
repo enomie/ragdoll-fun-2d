@@ -154,3 +154,13 @@ for (const [run, heights, dists] of [[false, [0.75, 1.5, 2, 2.5], [0.3, 0.5, 0.8
 test('an edge out of reach stays out of reach', () => {
   for (const dist of [0.3, 0.8, 1.5]) assert.equal(jumpAt(4.5, dist).top, false, 'from ' + dist);
 });
+
+test('beside the girder on its post the figure neither flickers between standing and limp nor hangs in the notch', () => {
+  const x = -level.w / 2 + 412.15, a = setup({ x, y: floorY - 3.98 }); // the legs below the top of the girder, the hips above it
+  hangRope(a, -level.w / 2 + 413.65, 11, 0);
+  let last = BR.control.mode(), changes = 0;
+  a.run(3, () => { if (BR.control.mode() !== last) { changes++; last = BR.control.mode(); } });
+  assert.ok(changes < 8, changes + ' changes of state');
+  assert.equal(BR.ledge.is(a.env, -level.w / 2 + 411.25, floorY - 4, 1), false, 'the notch');
+  assert.equal(BR.ledge.is(a.env, -level.w / 2 + 411.25, floorY - 4.75, 1), true, 'the top');
+});

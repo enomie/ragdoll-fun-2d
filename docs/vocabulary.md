@@ -11,11 +11,11 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope type | `normal` (does not stretch) or `elastic` (rubber), chosen before the rope is attached | rope mode, rubber |
 | wave | one bend of the drawn line of an elastic rope; longer and flatter the more it is stretched | ripple, coil |
 | anchor | the fixed rope end, set by the player with a click in the level | hook, pivot |
-| mount | a part of the structure right behind the obstacles (lattice, post, chain; `mounts` in `levels.js`): holds them, takes rope anchors, nothing collides with it | support, hanger |
+| mount | a part of the structure right behind the obstacles (lattice, post, chain; `mounts` in `levels.js`): holds them, takes rope anchors; only the weights of the cranes collide, with the body | support, hanger |
 | lattice / post / chain | the kinds of mounts: a truss (crane mast or jib), a thin upright, links hanging from above | truss, strut, cable |
 | crane | mounts that make a tower crane: mast, slewing ring, head, jib with its two arms, peak with ties, cab, weight (`crane` in `levels.js`) | - |
 | hang / load | what a crane's trolley carries on its swinging cable (hook alone, crate, pipes, beam, bucket; `hangs` in `levels.js`) | cargo, pendant |
-| deck | a load one can stand on and hang from (crate, beam): a moving obstacle for the body, not for ropes (`BR.mounts.decks`) | platform (that is a static box) |
+| deck | a load one can stand on and hang from (crate, beam, toilet, container, pallet, platform, drum, slab): a moving obstacle for the body, not for ropes (`BR.mounts.decks`) | platform (that is a static box) |
 | trolley | the carriage under a jib from which the cable hangs | cat |
 | crane control | the mode in which the arrow keys drive a crane's trolley and cable (`docs/crane-control.md`) | remote, crane mode |
 | control box | the box on a crane mast, with a lamp, that belongs to crane control | console, panel |
@@ -31,7 +31,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | pitch / roll | angle of a sole (toes up positive) / the extra turn around heel or ball while stepping | tilt |
 | brace | standing against the sideways pull of a rope: leaning away, a foot set towards the anchor | resist, counter-lean |
 | rope arm | the arm whose hand a rope hangs on; standing and getting up it reaches for the anchor (`reachForRopes`) | grip arm |
-| ledge | a corner of an obstacle with a surface to one side and a drop to the other: one can hang on it (`ledge.js`) | edge grip, corner |
+| ledge | a corner on the upper side of an obstacle that is not round, with a surface to one side and a drop to the other: one can hang on it (`ledge.js`) | edge grip, corner |
 | climb | taking a rope in (and letting it out) with the hands on it, Arrow Up / Down | reel in (that is the slack rope) |
 | crouch | standing low in the knees with the torso forward (Arrow Down), walking included (code: `duck`, how far down) | squat, sneak |
 | hang | holding a ledge with both hands, feet free | dangle, cling |

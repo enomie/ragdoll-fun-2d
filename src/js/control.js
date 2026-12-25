@@ -183,7 +183,8 @@
   /** Hanging on a rope with the feet on the ground under an upright torso, low enough to simply stand. */
   function footed(d, env, x, y) {
     return d.onGround && Math.abs(tilt(d, x, y)) < LAND_TILT && Math.min(d.y[I.ANKA], d.y[I.ANKB]) - y > 0.5 * BR.PHYS.LEG
-      && env.groundAt(x, y) - (y + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, x, y + 0.5) && reachable(env, x, y);
+      && env.groundAt(x, y) - (y + LEG_STAND * BR.PHYS.LEG) <= DROP && Math.min(d.y[I.ANKA], d.y[I.ANKB]) - env.groundAt(x, y) <= DROP // the feet are not below that surface
+      && !steep(env, x, y + 0.5) && reachable(env, x, y);
   }
 
   /** Foot IK: the height of the ankle of a flat or sloped foot at x whose ankle is now at height y, facing f. Leaves the pitch of the sole and

@@ -236,6 +236,7 @@
     console: P.c4, panel: darkMetal, knob: P.g3, stop: P.c1, lampOff: P.c1, ready: P.c7, lampOn: P.c3,
     hook: crane, sling: darkMetal, crate: M.wood.flat, lath: mix(M.wood.flat, P.g10, 0.3),
     pipes: M.metal.flat, bore: darkMetal, beam: M.metal.flat, web: mix(M.metal.flat, P.g10, 0.3), bucket: M.metal.flat,
+    container: M.metal.flat, rib: mix(M.metal.flat, P.g10, 0.3), brick: M.concrete.flat, rail: darkMetal, deck: M.metal.flat, ball: darkMetal,
     toilet: M.plastic.flat, door: mix(M.plastic.flat, P.g10, 0.15), roof: mix(M.plastic.flat, P.g10, 0.35),
   };
 

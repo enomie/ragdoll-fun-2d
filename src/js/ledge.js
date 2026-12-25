@@ -1,5 +1,5 @@
 /* Ragdoll Fun — ledges: the corners of obstacles one can hang on and pull oneself up, and the poses for that.
- * A ledge is a corner with a surface to stand on to one side (s = 1: to the right of it) and a drop to the other. Found anew from env.polys and
+ * A ledge is a corner of an upper side with a surface to stand on to one side (s = 1: to the right of it) and a drop to the other. Found anew from env.polys and
  * env.groundAt each time, so broken glass is gone at once. Poses write targets for every particle into env.tx / env.ty; control.js places them.
  * No allocations while stepping. */
 (function (root) {
@@ -17,6 +17,7 @@
   const HANG_HEIGHT = 1.45; // m from the ledge down to the soles of a hanging body
   const ROOM = [0.2, 0.55, 0.95, 1.35, 1.6]; // m above the ledge that must be free to stand up there
   const ROOM_R = 0.1;
+  const HAND_ROOM = 0.55;  // m above the ledge that must be free for the hands to be of any use: not the notch of a girder
   const STAND_IN = [0.32, 0.2, 0.12]; // m from the edge inwards where one can end up standing (narrow tops: nearer)
 
   const found = { x: 0, y: 0, s: 1 };
@@ -26,11 +27,23 @@
     return false;
   };
 
+  /** Is (x, y) on the upper side of some shape, seen towards s? A lower edge is none, however the shape is tilted, and nothing on a round
+   *  thing (`round`) holds. */
+  function upper(env, x, y, s) {
+    for (let k = 0; k < env.polys.length; k++) {
+      const p = env.polys[k];
+      if (!p.round && Math.abs(BR.polygon.surfaceY(p, x + s * SIDE, -Infinity) - y) <= LEVEL) return true;
+    }
+    return false;
+  }
+
   /** Is (x, y) a ledge with the surface towards s? */
   function is(env, x, y, s) {
+    if (!upper(env, x, y, s)) return false;
     if (Math.abs(env.groundAt(x + s * SIDE, y + 0.3) - y) > LEVEL) return false;
     if (env.groundAt(x - s * SIDE, y + 0.3) - y < DROP) return false;
     if (!blocked(env, x + s * SIDE, y + SIDE, 0.02) && y < env.floor(x) - SIDE) return false; // the underside of something is no ledge
+    if (blocked(env, x + s * SIDE, y - HAND_ROOM, 0.02)) return false;
     return !blocked(env, x - s * SIDE, y - SIDE, 0.04);
   }
 

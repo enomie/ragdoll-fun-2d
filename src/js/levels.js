@@ -5,7 +5,7 @@
  * so nothing is thinner than one grid step. A steel beam is seen from the side (beam) or from its end (girder, an I).
  * start = where the ragdoll stands (feet), boxes = platforms { x0, y0, x1, y1 }, polys = any other polygon { x: [], y: [] },
  * facades = house fronts behind everything { x0, x1, storeys }, nothing collides with them.
- * mounts = cranes, posts and chains right behind the action { x0, y0, x1, y1, kind }: no collision, they take rope anchors (mounts.js).
+ * mounts = cranes, posts and chains right behind the action { x0, y0, x1, y1, kind }: they take rope anchors; only the weights of the cranes collide (mounts.js).
  * Every box and poly may name its material (`mat`, materials.js; default concrete), a level the material of its floor (`floor`, default earth).
  * spots = test spots { name: { x, y } } besides start: `?spot=<name>` or BR.dev.film starts the ragdoll there (dev.js). */
 (function (root) {
@@ -65,12 +65,14 @@
 
   /** A tower crane: the mast at x on its foot, the jib (underside at `height`) from `from` to `to`. Mast and jib meet in a slewing ring
    *  and a solid head; above it a peak with a cable to each arm, a cab below the longer arm, a weight at the end of the shorter one. An
-   *  arm is at least ARM long, so a mast at an end of its jib gets a counter arm. The cables come first: they are drawn behind the steel.
+   *  arm is at least ARM long, so a mast at an end of its jib gets a counter arm, and arms are cut to COUNTER and JIB. The cables come first: they are drawn behind the steel.
    *  `hang`: a trolley at `at` on the jib with a cable `drop` long and a `load` on it (a LOADS name of mounts.js); it swings. */
-  const ARM = 3;
+  const ARM = 3, COUNTER = 5, JIB = 14; // m: every arm at least ARM; the shorter one at most COUNTER, the longer one at most JIB
   function crane(x, from, to, height, hang) {
     const G = BR.GRID, right = x + 3 * G, mid = x + 1.5 * G, top = height + 2 * G, tip = top + 8 * G;
     from = Math.min(from, x - ARM); to = Math.max(to, right + ARM);
+    const rightLonger = to - right >= x - from;
+    from = Math.max(from, x - (rightLonger ? COUNTER : JIB)); to = Math.min(to, right + (rightLonger ? JIB : COUNTER));
     const longRight = to - right >= x - from, part = (kind, x0, x1, h0, h1, flip) => Object.assign(mount(kind, x0, x1, h0, h1), { flip });
     const reach = (arm) => Math.round((arm * 2) / 3 / G) * G; // where a cable meets its arm
     const cab = longRight ? [right, right + 4 * G] : [x - 4 * G, x], inset = longRight ? [right + G, right + 3 * G] : [x - 3 * G, x - G];
@@ -101,28 +103,28 @@
 
   const mounts = [
     // over the material tests and the low passage
-    ...crane(14.5, 5, 32, 8, { at: 23, drop: 3, load: 'crate' }), ...crane(38.5, 32, 56, 9.5, { at: 50, drop: 5.5 }),
+    ...crane(14.5, 5, 32, 8, { at: 23, drop: 3, load: 'crate' }), ...crane(38.5, 32, 56, 9.5, { at: 50, drop: 2.5, load: 'container' }),
     ...crane(62.5, 56, 80, 8, { at: 74, drop: 2.5, load: 'pipes' }), ...crane(95, 84, 104, 11, { at: 89, drop: 5, load: 'bucket' }),
     post(100, 0, 2), post(103.5, 0, 2), // the low passage
     // floors, slopes, height ladder, falls, loose ground: a jib to hang a rope on over every station, each crane a different one
     ...crane(112, 106, 124, 11, { at: 120, drop: 5, load: 'bucket' }),
-    ...crane(124.5, 126, 144, 9, { at: 134, drop: 2, load: 'beam' }), ...crane(159.75, 156, 174, 7, { at: 168, drop: 2.5 }),
+    ...crane(124.5, 126, 144, 9, { at: 134, drop: 2, load: 'beam' }), ...crane(159.75, 156, 174, 7, { at: 168, drop: 1.5, load: 'drum' }),
     ...crane(179.5, 177, 194, 10, { at: 186, drop: 3, load: 'crate' }), ...crane(197.5, 196, 214, 9, { at: 205, drop: 3, load: 'toilet' }), ...crane(216.5, 215, 233, 11.5, { at: 226, drop: 4.5, load: 'pipes' }),
-    ...crane(236, 234, 247, 10, { at: 246, drop: 2 }), ...crane(249.5, 249, 266, 8.5, { at: 260, drop: 3, load: 'bucket' }),
+    ...crane(236, 234, 247, 10, { at: 246, drop: 1.5, load: 'pallet' }), ...crane(249.5, 249, 266, 8.5, { at: 260, drop: 3, load: 'bucket' }),
     ...crane(271, 268, 284, 10.5, { at: 282, drop: 4, load: 'beam' }), ...crane(287, 285, 300, 8, { at: 297, drop: 2.5, load: 'crate' }),
     // the hopper hangs on the first jib, the scaffold and the slab stand on posts
-    ...crane(300.5, 301, 314, 12), chain(309, 7, 12), chain(310.75, 7, 12),
-    ...crane(314, 314, 328, 8.5), post(318.5, 0, 6.25), post(323, 0, 6.25), post(328.5, 0, 9.75), post(333, 0, 9.75),
-    ...crane(336, 335, 354, 8.5), post(340.5, 0, 5), post(353, 0, 5),
+    ...crane(300.5, 301, 314, 12, { at: 304, drop: 4, load: 'platform' }), chain(309, 7, 12), chain(310.75, 7, 12),
+    ...crane(314, 314, 328, 8.5, { at: 316, drop: 2, load: 'pallet' }), post(318.5, 0, 6.25), post(323, 0, 6.25), post(328.5, 0, 9.75), post(333, 0, 9.75),
+    ...crane(336, 335, 354, 8.5, { at: 338, drop: 1, load: 'platform' }), post(340.5, 0, 5), post(353, 0, 5),
     mast(358.5, 11), mast(370.5, 11),
     // anchors for the ropes, on chains
-    ...crane(374, 373, 389, 10), chain(378.25, 8, 10), chain(386.25, 8, 10), ...crane(392, 391, 408, 10),
+    ...crane(374, 373, 389, 10, { at: 382.5, drop: 1.5, load: 'slab' }), chain(378.25, 8, 10), chain(386.25, 8, 10), ...crane(392, 391, 408, 10, { at: 395, drop: 3, load: 'ball' }),
     // glass: a post under every holder
-    post(411.5, 0, 3.75), post(415, 0, 3.75), post(417.5, 0, 7.75), post(424, 0, 7.75), ...crane(413, 410, 428, 11),
+    post(411.5, 0, 3.75), post(415, 0, 3.75), post(417.5, 0, 7.75), post(424, 0, 7.75), ...crane(413, 410, 428, 11, { at: 426.25, drop: 2, load: 'container' }),
     // town
     ...crane(439, 426, 445, 8, { at: 431, drop: 3.5, load: 'pipes' }),
     // up into the sky: a tower crane per platform, the highest one hangs on the plate
-    ...crane(474, 471, 492, 34, { at: 482, drop: 6, load: 'crate' }), ...crane(488, 485, 504, 42), ...crane(505, 502, 516, 50, { at: 514, drop: 4 }), ...crane(517, 514, 530, 57), ...crane(529, 526, 542, 64),
+    ...crane(474, 471, 492, 34, { at: 482, drop: 6, load: 'crate' }), ...crane(488, 485, 504, 42, { at: 500, drop: 3, load: 'pallet' }), ...crane(505, 502, 516, 50, { at: 512, drop: 2, load: 'ball' }), ...crane(517, 514, 530, 57, { at: 524, drop: 2, load: 'drum' }), ...crane(529, 526, 542, 64, { at: 536, drop: 2, load: 'slab' }),
     chain(539, 68, SKY), chain(546.75, 68, SKY),
   ];
 

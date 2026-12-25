@@ -8,7 +8,7 @@ Standing at the foot of a crane, the player takes over its trolley and cable: mo
 
 ## Which cranes
 
-Every crane with a trolley (`hangs` in `levels.js`) gets a control box and can be driven. Cranes without a trolley stay as they are.
+Every crane of the level has a trolley with something on its hook (`hangs` in `levels.js`), a control box and can be driven.
 
 ## Controls
 
