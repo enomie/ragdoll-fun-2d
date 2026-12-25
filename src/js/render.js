@@ -46,15 +46,19 @@
   function disc(ctx, x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
   function handDot(ctx, d, i, col, out) { disc(ctx, d.x[i], d.y[i], DOT_R + OUT, out); disc(ctx, d.x[i], d.y[i], DOT_R, col); }
 
-  /** Cap over the upper head with the brim pointing forward (unit head: radius 1, x forward, y down).
-   *  The crown never runs inside the head circle, so head and cap share one outline. */
-  function capPath(ctx) {
-    ctx.beginPath(); ctx.moveTo(-1.02, -0.38);
-    ctx.bezierCurveTo(-1.08, -0.9, -0.66, -1.27, 0, -1.27);
-    ctx.bezierCurveTo(0.56, -1.27, 0.86, -1.06, 1.0, -0.72);
-    ctx.lineTo(1.6, -0.63);
-    ctx.quadraticCurveTo(1.82, -0.59, 1.79, -0.48);
-    ctx.quadraticCurveTo(1.76, -0.38, 1.6, -0.38);
+  /** Hard hat: a high shell with a ridge on top and a narrow brim, a little longer in front (unit head: radius 1, x forward, y down).
+   *  It never runs inside the head circle, so head and helmet share one outline. */
+  function helmetPath(ctx) {
+    ctx.beginPath(); ctx.moveTo(-1.28, -0.34);
+    ctx.quadraticCurveTo(-1.3, -0.54, -1.12, -0.56); // back brim
+    ctx.bezierCurveTo(-1.12, -1.08, -0.82, -1.37, -0.36, -1.45); // shell
+    ctx.quadraticCurveTo(-0.32, -1.6, -0.16, -1.6); // ridge
+    ctx.lineTo(0.22, -1.6);
+    ctx.quadraticCurveTo(0.38, -1.6, 0.42, -1.45);
+    ctx.bezierCurveTo(0.9, -1.36, 1.15, -1.04, 1.16, -0.6);
+    ctx.lineTo(1.45, -0.56); // front brim
+    ctx.quadraticCurveTo(1.62, -0.52, 1.6, -0.42);
+    ctx.quadraticCurveTo(1.58, -0.33, 1.44, -0.34);
     ctx.closePath();
   }
 
@@ -152,7 +156,7 @@
       if (rope.on) ropeLine(ctx, doll, rope, rope.ax, rope.ay, rope.elastic, true, rope.L, false);
     }
     if (view.aim.on) ropeLine(ctx, doll, (aimRope.hold = view.aim.hold, aimRope), view.aim.x, view.aim.y, view.aim.elastic, false, 0, view.aim.blocked);
-    const cap = P.c17, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
+    const helmet = P.c2, suit = P.c12, suitB = P.c13, out = P.g10, dot = P.c4; // out = darkest palette grey: the black outline
     // back limbs, torso, front limbs, head
     leg(ctx, doll, I.HIPB, I.KNB, BR.PHYS.FEET[1], suitB, out);
     limb(ctx, doll, I.SHB, I.ELB, I.HNB, 0.11, suitB, out);
@@ -166,7 +170,7 @@
     leg(ctx, doll, I.HIPA, I.KNA, BR.PHYS.FEET[0], suit, out);
     limb(ctx, doll, I.SHA, I.ELA, I.HNA, 0.11, suit, out);
     handDot(ctx, doll, I.HNA, dot, out);
-    // head with cap: local frame with x = forward and y = down, in head radii (forward = neck direction turned towards the facing)
+    // head with helmet: local frame with x = forward and y = down, in head radii (forward = neck direction turned towards the facing)
     const hx = doll.x[I.HEAD], hy = doll.y[I.HEAD], r = R[I.HEAD];
     let nx = hx - (doll.x[I.SHA] + doll.x[I.SHB]) / 2, ny = hy - (doll.y[I.SHA] + doll.y[I.SHB]) / 2;
     const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
@@ -175,9 +179,9 @@
     ctx.transform(fx * r, fy * r, -nx * r, -ny * r, hx, hy);
     disc(ctx, 0, 0, 1 + OUT / r, out);
     disc(ctx, 0, 0, 1, suit);
-    capPath(ctx);
+    helmetPath(ctx);
     ctx.lineJoin = 'round'; ctx.strokeStyle = out; ctx.lineWidth = 2 * OUT / r; ctx.stroke();
-    ctx.fillStyle = cap; ctx.fill();
+    ctx.fillStyle = helmet; ctx.fill();
     ctx.restore();
   };
 })(typeof window !== 'undefined' ? window : globalThis);
