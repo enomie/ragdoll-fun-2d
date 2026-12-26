@@ -557,5 +557,5 @@
     if (color) ctx.fill();
   }
 
-  BR.mounts = { anchor, mounted, follow, place, reset, step, collide, weights, decks, deckAt, load, snagged, draw, drawHangs, swing, turn, LOADS, PIVOT };
+  BR.mounts = { anchor, follow, place, reset, step, collide, weights, decks, deckAt, load, snagged, draw, drawHangs, swing, turn, LOADS, PIVOT };
 })(typeof window !== 'undefined' ? window : globalThis);

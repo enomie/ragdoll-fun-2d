@@ -42,7 +42,7 @@
     if (!upper(env, x, y, s)) return false;
     if (Math.abs(env.groundAt(x + s * SIDE, y + 0.3) - y) > LEVEL) return false;
     if (env.groundAt(x - s * SIDE, y + 0.3) - y < DROP) return false;
-    if (!blocked(env, x + s * SIDE, y + SIDE, 0.02) && y < env.floor(x) - SIDE) return false; // the underside of something is no ledge
+    if (!blocked(env, x + s * SIDE, y + SIDE, 0.02) && y < env.floor() - SIDE) return false; // the underside of something is no ledge
     if (blocked(env, x + s * SIDE, y - HAND_ROOM, 0.02)) return false;
     return !blocked(env, x - s * SIDE, y - SIDE, 0.04);
   }
@@ -95,7 +95,7 @@
     for (let k = 0; k < 2; k++) {
       const hip = k ? I.HIPB : I.HIPA, ankle = FEET[k][0];
       let fx = k ? bx : ax, fy = k ? by : ay;
-      fy = Math.min(fy, env.floor(fx) - SOLE); // never into the floor
+      fy = Math.min(fy, env.floor() - SOLE); // never into the floor
       const dx = fx - env.tx[hip], dy = fy - env.ty[hip], d = Math.hypot(dx, dy), most = SK.THIGH + SK.SHIN - 1e-3;
       if (d > most) { fx = env.tx[hip] + (dx * most) / d; fy = env.ty[hip] + (dy * most) / d; }
       env.tx[ankle] = fx; env.ty[ankle] = fy;

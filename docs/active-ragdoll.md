@@ -1,6 +1,6 @@
 # Active ragdoll
 
-How the player character works. **Keep this file in sync with the code**: any change to `src/js/control.js`, `src/js/skeleton.js` or the muscle / impact parts of `src/js/physics.js` updates this doc in the same commit. It describes and points; values (speeds, thresholds, times) live in the code, see the constants at the top of `control.js`.
+How the player character works. **Keep this file in sync with the code**: any change to `src/js/control.js`, `src/js/ledge.js`, `src/js/skeleton.js` or the muscle / impact parts of `src/js/physics.js` updates this doc in the same commit. It describes and points; values (speeds, thresholds, times) live in the code, see the constants at the top of `control.js`.
 
 ## Idea
 
@@ -36,6 +36,10 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
    │  └────────── getup ◄──────── limp ◄── pointer holds a part, rope pulling,
    │              lying still            body or wall hit
    └──────────────────────────────────► (same triggers from stand)
+
+ stand, limp ──► scramble ──► stand          on all fours on a steep face
+ any ──► climb ──► limp, stand               Arrow Up / Down on a rope that leads up
+ air, climb ──► hang ──► pullup ──► stand    hands on an edge; hang lets go to limp
 ```
 
 - **stand** — idle, walk, run. Root motion: the hip centre glides at the target speed. Gait: each foot steps around its own hip (`HIP_X`), else the two legs walk unalike; a foot that falls behind swings to land ahead, straight from step to step and never below the ground on the way; the other foot stays planted; the swing time is shortened so the planted leg never over-stretches. Knees come from IK, arms swing against each other, the torso leans more when running. Lean and arm angles ease towards their target (`POSE_RATE`), because a jump of the hard-placed torso whips the soft head and arms like a rubber band. Obstacles that are too high to step on block the root motion (probes ahead of the body in `control.js`), and a swinging foot does not land inside them: the animation places the body exactly, so physics collision alone would not stop it. The posed hips, knees and shoulders are also kept out of walls and the level edges (a crouch pushes the knees forward), else the physics throws the body out; a jump against a wall goes straight up. Turning mirrors the figure (`flip`). Every getup runs straight into a silent curse at the sky (`curse`, `throwHeadBack`, `CURSE_*`): while the body still straightens, the front fist starts up, the face with it and the other arm stiff behind; the back foot steps back, the fist is shaken twice and sinks again. Walking or jumping cuts it off.
@@ -101,7 +105,7 @@ Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per le
 
 ## Input
 
-Arrow left / right walk, `Shift` runs and hurries everything else one steers (crawling, sliding down a face, climbing a rope, pulling up; `HASTE`), `Space` or Arrow up jumps (with a direction held it jumps that way; a jump pressed just before landing still counts). On a rope that leads up Arrow up / down climbs and lets out; on a ledge Arrow up or `Space` pulls up and Arrow down lets go; standing, Arrow down crouches. Touch controls are open.
+Arrow left / right walk, `Shift` runs and hurries everything else one steers (crawling, sliding down a face, climbing a rope, pulling up; `HASTE`), `Space` or Arrow up jumps (with a direction held it jumps that way; a jump pressed just before landing still counts). On a rope that leads up Arrow up / down climbs and lets out; on a ledge Arrow up or `Space` pulls up and Arrow down lets go; standing, Arrow down crouches. On touch screens the arrow buttons do the same as the arrow keys (`BR.control.press`); running by touch is open.
 
 ## Look
 
@@ -123,5 +127,5 @@ Crates and beams on a crane are obstacles that move (`BR.mounts.decks`, `mounts.
 1. Muscle strength and state machine — **done**.
 2. Skeleton, IK legs, clips for idle, walk, run, jump, landing — **done** (first version).
 3. Getup and cursing at the sky — **done** (first version).
-4. Open: smoother getup from any lying pose, balance and stumbling, damage and splat with limbs tearing off, blood, touch controls.
+4. Open: smoother getup from any lying pose, balance and stumbling, damage and splat with limbs tearing off, blood, running by touch.
 5. Open: catching ledges depends strongly on height and take-off place. Jumping while standing against a low edge goes straight up and lands in front of it again; some heights in between are only caught with a run-up; at others the catch is a matter of timing and can end limp. The height ladder of the test level shows it.

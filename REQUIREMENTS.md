@@ -58,7 +58,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 - Readable at a glance: obstacles solid, mounts as lattice in a muted colour, distance fading into the sky in bluish tones only, without cranes that would pass for mounts — **done** (first version).
 - Cranes are slim: thin lattice whose zigzag ends exactly at an upright, a short counter arm, cables off the grid and behind the steel, a cab with a slanted front, a foot that nothing stands in front of — **done** (`mounts.js`, `crane` in `levels.js`).
 - Cranes are put together from height, arm lengths and a trolley with cable and load; cable and load have weight, get a push at the start, swing out and give way to a rope pulling on them, behind the obstacles; hooks and loads collide with the ragdoll (not with ropes) and with obstacles, floor and sand; one can stand on the loads that are decks, hang from their edges and pull up; ropes of both types hold on hooks and loads and their anchor swings along; loads have their own colours; an S-shaped hook, the load on its own pivot in the bowl, a sling looped through it — **done** (`crane` in `levels.js`, `drawHangs` in `mounts.js`).
-- Crane control: at a crane foot `C` takes over trolley and cable with the arrow keys, down until the load stands; a yellow control box on the mast with a lamp that blinks while driving (`docs/crane-control.md`) — **done** (`crane-control.js`); driving by touch, winch sounds and tuning by playing — **open**.
+- Crane control: at a crane foot `C` takes over trolley and cable with the arrow keys, down until the load stands; a yellow control box on the mast with a lamp that blinks while driving (`docs/crane-control.md`) — **done** (`crane-control.js`); winch sounds and tuning by playing — **open**.
 - The concrete weights of the cranes collide with the ragdoll (stand on them, hang from their edges), not with ropes — **done** (`BR.mounts.weights`).
 - One system for all cranes: every crane is driven from its foot and carries something; more loads: site container, pallet, working platform, wrecking ball, cable drum, concrete slab hung askew; overlong arms cut — **done** (`LOADS` in `mounts.js`, `crane` in `levels.js`).
 - One holds on to upper edges only, never to a lower one, and not to round things (wrecking ball, cable drum) — **done** (`upper` in `ledge.js`).
@@ -81,7 +81,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 - Injury sounds (nobody dies, nothing is remembered): neck, spine, ribs, knee, limb, face, helmet and winded, by the body part, the side and the speed of the impact; one per impact, over the material's sound — **done** (`injuries.js`, `sound-bank.js`).
 - Sand: hills that slide when too steep, containers with a flap, falling sand; a height profile with falling grains, no tunnels; the ragdoll sinks in, can be buried and pulls itself out with the rope; the rope passes through sand; own sounds — **done** (`sand.js`; one hopper with a clickable flap over a container, a heap; falling sand knocks the standing figure over). Sand on platforms, draining containers and chutes — **open**.
 - Shapes drawn by the player carry a material too (choosing it comes later) — **open**.
-- Moving machines (crane, tipper, conveyor) come later; first only static containers and chutes — **open**.
+- Moving machines: cranes move and are driven; tipper and conveyor come later — **open**.
 
 ## Controls
 
@@ -107,7 +107,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 
 - Browser, desktop and mobile (mobile first): pointer events, `touch-action: none`, safe-area insets.
 - Plain scripts, no ES module syntax, nothing newer than ES2019 without a fallback; Vite only serves the dev server.
-- Physics is deterministic: fixed sub-steps, seeded RNG.
+- Physics is deterministic: fixed sub-steps; if chance is ever needed, a seeded generator.
 - Colours only from `palette.js`; no black drop shadows; outlines only on the ragdoll; no `shadowBlur` / `ctx.filter`; no per-frame allocations.
 - localStorage always in try/catch.
 

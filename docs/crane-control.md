@@ -21,7 +21,7 @@ Every crane of the level has a trolley with something on its hook (`hangs` in `l
 | Arrow Left / Right | trolley along the jib |
 | on-screen button, shown at the crane foot | crane control on / off (touch) |
 
-Driving by touch is not part of this step; it comes with the open touch controls for walking.
+By touch the arrow buttons drive, as the arrow keys do.
 
 ## Control mode
 
@@ -77,5 +77,4 @@ The rules of the game apply: fixed sub-steps, key state only, no allocations per
 
 ## Open
 
-- Driving by touch.
 - Sound of winch and trolley.

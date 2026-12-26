@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const keep = ['src', 'scripts', 'docs', 'server', 'index.html', 'package.json', 'vite.config.js', 'README.md', 'CLAUDE.md', 'REQUIREMENTS.md', '.claude'];
+const keep = ['src', 'scripts', 'docs', 'index.html', 'package.json', 'vite.config.js', 'README.md', 'CLAUDE.md', 'REQUIREMENTS.md', '.claude'];
 const p = (n) => String(n).padStart(2, '0');
 const d = new Date();
 const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;

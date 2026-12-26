@@ -1,4 +1,4 @@
-/* Ragdoll Fun — physics: Verlet ragdoll + elastic bungee rope.
+/* Ragdoll Fun — physics: Verlet ragdoll + rope (elastic or normal).
  * Units: metres, kilograms, seconds. +y points DOWN (depth). */
 (function (root) {
   'use strict';
@@ -366,9 +366,9 @@
       // --- collision bounds (static during the step)
       const lb = this.lb, rb = this.rb, fl = this.fl;
       for (let i = 0; i < N; i++) {
-        lb[i] = env.left(y[i]) + RADIUS[i];
-        rb[i] = env.right(y[i]) - RADIUS[i];
-        fl[i] = env.floor(x[i]) - RADIUS[i];
+        lb[i] = env.left() + RADIUS[i];
+        rb[i] = env.right() - RADIUS[i];
+        fl[i] = env.floor() - RADIUS[i];
         this.hitF[i] = 0; this.hitW[i] = 0; this.hitP[i] = 0;
       }
       const polys = env.polys, pc = this.pc;
@@ -475,7 +475,7 @@
             const tx = vx - vn * nx, ty = vy - vn * ny, tl = Math.sqrt(tx * tx + ty * ty), cut = this.pfr[i] * (1 + e) * -vn;
             const k = tl > cut ? (tl - cut) / tl : 0, vo = -e * vn;
             ox[i] = x[i] - (tx * k + vo * nx + mx); oy[i] = y[i] - (ty * k + vo * ny + my);
-           
+
           } else { ox[i] = x[i] - vx - mx; oy[i] = y[i] - vy - my; } // moving away: keep the velocity, drop the position correction from it
         }
         if (this.hitF[i]) {

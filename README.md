@@ -7,7 +7,7 @@
 ```bash
 npm install    # once
 npm start      # dev server (port and network access: see vite.config.js)
-npm test       # physics determinism + rope tests
+npm test       # all tests, including the golden run of the whole game
 npm run check:palette
 npm run tree   # regenerate src/src-tree.txt
 npm run backup # copy key files into .backups/
@@ -57,7 +57,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/rope.js` — rope vs. obstacles: the rope bends around the corners of any polygon (boxes are four-corner polygons) and unwraps again.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
-- `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up).
+- `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up, scramble).
 - `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
 - `src/js/crane-control.js` — driving a crane's trolley and cable, its control box.
 - `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (the loads in `LOADS`; swinging, colliding, decks), the colliding counterweights; where a rope can be anchored.
@@ -71,7 +71,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/mud.js` — the surface of mud: a rounded height profile that keeps prints and flows back.
 - `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
-- `scripts/` — palette check, src tree, backup; `scripts/dev/` holds the tests.
+- `scripts/` — palette check, app icons, src tree, backup; `scripts/dev/` holds the tests.
 - `docs/crane-control.md` — how crane control works.
 - `docs/active-ragdoll.md` — how the character works (states, animation, muscles); kept in sync with the code.
 - `docs/vocabulary.md` — agreed names for concepts. [REQUIREMENTS.md](REQUIREMENTS.md) — target state and status.
