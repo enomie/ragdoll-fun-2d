@@ -147,12 +147,12 @@
     BR.scenery.draw(ctx, view); // sky, clouds, stars, the distance, house fronts, walls and the ceiling plate
     BR.mounts.draw(ctx, view.mounts, view, BR.scenery.MOUNT); // cranes, posts and chains behind the obstacles
     BR.craneControl.draw(ctx, view.hangs, view, BR.scenery.MOUNT); // controls and lamps of the control boxes
+    BR.signs.draw(ctx, view.signs); // behind the hanging loads, the floor and the obstacles
     BR.mounts.drawHangs(ctx, view.hangs, view, BR.scenery.MOUNT); // the swinging cables and loads
     const under = 1 / view.ppm; // the floor reaches one pixel up behind what stands on it, or the sky shows through the joint
     ctx.beginPath(); ctx.rect(view.left - BR.scenery.WALL, view.floorY - under, view.right - view.left + 2 * BR.scenery.WALL, Math.max(view.levelH, view.camY + view.h / view.ppm) - view.floorY + under); // under the walls too, down to the screen edge
     fillMaterial(ctx, BR.materials[view.floorMat]);
     drawShapes(ctx, shapes); // obstacles: flat fills by material
-    BR.signs.draw(ctx, view.signs); // in front of what they stand on, behind the ropes and the ragdoll
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];

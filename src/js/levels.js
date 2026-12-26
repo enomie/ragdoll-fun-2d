@@ -34,7 +34,7 @@
   const signs = [
     sign('helmet', 6),
     sign('load', 23),
-    sign('gloves', 67.5),
+    sign('gloves', 67),
     sign('slippery', 271),
     sign('goggles', 276.5),
     sign('mask', 299.5),

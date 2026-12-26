@@ -40,7 +40,7 @@ A sign is placed by its coordinates in `src/js/levels.js`, in one of two ways:
 
 ## Behaviour
 
-Signs are only drawn: nothing collides with them, they take no rope anchor, they do not move. The ragdoll and the ropes are drawn in front of them.
+Signs are only drawn: nothing collides with them, they take no rope anchor, they do not move. Obstacles, hanging loads, the ropes and the ragdoll are drawn in front of them.
 
 ## Administering signs
 
