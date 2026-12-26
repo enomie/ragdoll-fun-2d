@@ -35,6 +35,8 @@
   const ANKLE_UP = 0.58, ANKLE_DOWN = 0.84, TOE_UP = 0.94, TOE_UNDER = -0.06;
   const LEG_STAND = 0.985;
   const STEEP = 1;                      // rise per run of a surface too steep to stand on (45 degrees): the body slides instead
+  const STEEP_GAP = 0.05;              // hysteresis below STEEP: getting onto one's feet asks for a flatter surface than staying on them
+  const STAND_MIN = 0.2;               // hysteresis in time: s on the feet before the figure goes onto all fours again
   const DROP = 0.35;                    // m, the biggest step down; further below there is no ground for a foot
   const LAND_TILT = 0.7;                // rad, most the torso may lean for a landing on the feet
   const ROPE_CARRIES = 0.95; // rope pull as a share of the body weight: from here on a rope carries a body that has no footing (air, stuck)
@@ -49,7 +51,7 @@
   const newFoot = () => ({ pitch: 0, roll: 0, roll0: 0, bend: 0 });
   const sole = { pitch: 0, ground: false }; // result of footOn
   const S = { grade: 0, stride: 0, crawlT: 0, blend: 0, riseT: 0, fresh: false, slip: 0, stuck: false, buried: false, foot: [newFoot(), newFoot()], vy: 0, g0: { pitch: [0, 0], hx: 0, hy: 0, phi: 0, standY: 0, fx: [0, 0], fy: [0, 0], x: new Float64Array(N), y: new Float64Array(N) }, px: new Float64Array(N), py: new Float64Array(N), rx: 0, ry: 0, vx: 0, P: [{ x: 0, y: 0 }, { x: 0, y: 0 }], mode: 'stand', jumpBuffer: 0, hold: false, restT: 0, getT: 0, curseT: 0, airT: 0, landT: 0, landDur: 1, landDip: 0, windup: 0, jumped: false, fallV: 0, lean: 0, phase: 0, swing: [newSwing(), newSwing()], arms: [0, 0, 0, 0], brace: 0,
-    duck: 0, lx: 0, ly: 0, ls: 1, lsx: 0, theta: 0, omega: 0, holdT: 0, pullU: 0, pullT: 0, regrab: 0, upUsed: false, stroke: 0, slide: 0 };
+    duck: 0, lx: 0, ly: 0, ls: 1, lsx: 0, theta: 0, omega: 0, holdT: 0, pullU: 0, pullT: 0, regrab: 0, upUsed: false, stroke: 0, slide: 0, since: 9, was: 'stand' };
   const STUCK_DEPTH = 0.5;  // m, deeper than this in something soft: no walking, no jumping, only the rope helps
   const TOP_AHEAD = 0.6, RISE = 0.4;                 // m over the crest where one stands up, s it takes
 
@@ -73,5 +75,5 @@
     a[0] += (a1 - a[0]) * t; a[1] += (a2 - a[1]) * t; a[2] += (b1 - a[2]) * t; a[3] += (b2 - a[3]) * t;
   }
 
-  BR.controlParts = { WALK, RUN, JUMP_UP, JUMP_BUFFER, WINDUP, WINDUP_DIP, GAIT, UP_SLOW, DOWN_SLOW, SHORT_STEP, UP_LEAN, DOWN_LEAN, STAND_LEAN, SLOPE_DIP, UP_ARM, GRADE_RATE, HIP_X, MUS, MUS_BRAKE, AIR, FALL_SPEED, BODY_HIT, WALL_HIT, AIR_LIMP, REST_SPEED, REST_TIME, GETUP_TIME, CURSE_TIME, CURSE_LEAD, CURSE_UP, CURSE_SHAKING, CURSE_DOWN, CURSE_HEAD, CURSE_LEAN, CURSE_STEP, CURSE_MUS, PITCH_MAX, HEEL_OFF, ANKLE_UP, ANKLE_DOWN, TOE_UP, TOE_UNDER, LEG_STAND, STEEP, DROP, LAND_TILT, ROPE_CARRIES, SUB_H, G_ACC, PLAIN, DRY, HASTE, NONE, FALLBACK, keys, sole, S, STUCK_DEPTH, TOP_AHEAD, RISE, tilt, smooth, stopSteps, takeOff, sound, setArms };
+  BR.controlParts = { WALK, RUN, JUMP_UP, JUMP_BUFFER, WINDUP, WINDUP_DIP, GAIT, UP_SLOW, DOWN_SLOW, SHORT_STEP, UP_LEAN, DOWN_LEAN, STAND_LEAN, SLOPE_DIP, UP_ARM, GRADE_RATE, HIP_X, MUS, MUS_BRAKE, AIR, FALL_SPEED, BODY_HIT, WALL_HIT, AIR_LIMP, REST_SPEED, REST_TIME, GETUP_TIME, CURSE_TIME, CURSE_LEAD, CURSE_UP, CURSE_SHAKING, CURSE_DOWN, CURSE_HEAD, CURSE_LEAN, CURSE_STEP, CURSE_MUS, PITCH_MAX, HEEL_OFF, ANKLE_UP, ANKLE_DOWN, TOE_UP, TOE_UNDER, LEG_STAND, STEEP, STEEP_GAP, STAND_MIN, DROP, LAND_TILT, ROPE_CARRIES, SUB_H, G_ACC, PLAIN, DRY, HASTE, NONE, FALLBACK, keys, sole, S, STUCK_DEPTH, TOP_AHEAD, RISE, tilt, smooth, stopSteps, takeOff, sound, setArms };
 })(typeof window !== 'undefined' ? window : globalThis);

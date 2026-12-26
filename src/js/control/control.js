@@ -9,8 +9,9 @@
   'use strict';
   const BR = (root.BR = root.BR || {});
   const { I, N, SOLE } = BR.PHYS;
-  const { JUMP_BUFFER, MUS_BRAKE, FALL_SPEED, BODY_HIT, WALL_HIT, AIR_LIMP, REST_SPEED, REST_TIME, LEG_STAND, DROP, ROPE_CARRIES, HASTE, keys, S, STUCK_DEPTH, stopSteps, press, releaseKeys, BRACE_GETUP, slacken, roped, footed, steep, holds, enterStand, digIn, scramble, REGRAB, tryGrab, catchLedge, onLedge, STROKE, OVERHEAD, OVERSWING, overhead, winchRopes, climbPose, startGetup, getup, land, airControl, HANG_SPEED, stand } = BR.controlParts;
+  const { STEEP, STEEP_GAP, JUMP_BUFFER, MUS_BRAKE, FALL_SPEED, BODY_HIT, WALL_HIT, AIR_LIMP, REST_SPEED, REST_TIME, LEG_STAND, DROP, ROPE_CARRIES, HASTE, keys, S, STUCK_DEPTH, stopSteps, press, releaseKeys, BRACE_GETUP, slacken, roped, footed, steep, holds, enterStand, digIn, scramble, REGRAB, tryGrab, catchLedge, onLedge, STROKE, OVERHEAD, OVERSWING, overhead, winchRopes, climbPose, startGetup, getup, land, airControl, HANG_SPEED, stand } = BR.controlParts;
 
+  const POSE_SPEED = 8, POSE_RISE = 1.5; // m/s, the fastest a particle of a posed body can be going at all and upwards
   const LIFT_OFF = 0.15, ROPE_HANGS = 0.5; // s without ground before a rope can be climbed; rope pull (share of the weight) that hangs a limp body on it
   const hold = { x: 0, y: 0 };
   /** Deep in something soft or under sand: stuck until out of it again. */
@@ -20,6 +21,17 @@
     S.buried = !!env.sand && env.sand.surface(hx, hy) < hy - 0.15;
     if (S.buried || (depth > STUCK_DEPTH && hy > ground - depth - 0.1)) S.stuck = true; else if (S.stuck && !env.wet(d)) S.stuck = false;
     if (S.buried) BR.control.knock();
+  }
+
+  /** A posed body is put in place, so what its particles seem to move is no real speed where the pose jumps (a knee at the crest of a slope) or
+   *  the physics pushes it out of an obstacle. Cut it down, or going limp from here flings the body away. */
+  function calm(d, h) {
+    const most = POSE_SPEED * h, rise = POSE_RISE * h;
+    for (let i = 0; i < N; i++) {
+      const vx = d.x[i] - d.ox[i], vy = d.y[i] - d.oy[i], v = Math.hypot(vx, vy);
+      if (v > most) { d.ox[i] = d.x[i] - vx * most / v; d.oy[i] = d.y[i] - vy * most / v; }
+      if (d.y[i] - d.oy[i] < -rise) d.oy[i] = d.y[i] + rise; // and it never goes up fast by itself: that would be a push out of a slope
+    }
   }
 
   /** A plain ragdoll: waiting for a chance to stand, get up or dig in. */
@@ -34,7 +46,7 @@
       if (digIn(d, env, hx)) return;
     }
     if (S.restT > REST_TIME && !S.buried && !S.stuck) slacken(d, env, hx, hy); // lying: the rope gives way to getting up
-    if (S.restT > REST_TIME && !S.buried && (S.stuck ? d.pull < ROPE_CARRIES * BRACE_GETUP : holds(d, env, hx, hy, BRACE_GETUP)) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy)) startGetup(d, env, hx, hy);
+    if (S.restT > REST_TIME && !S.buried && (S.stuck ? d.pull < ROPE_CARRIES * BRACE_GETUP : holds(d, env, hx, hy, BRACE_GETUP)) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy, STEEP - STEEP_GAP)) startGetup(d, env, hx, hy);
   }
 
   BR.control = {
@@ -69,7 +81,7 @@
     setHold: function (on) { S.hold = on; },
     /** Start over: standing on whatever the feet touch. */
     reset: function (d, env) {
-      S.restT = S.getT = S.curseT = S.airT = S.landT = S.windup = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = S.upUsed = false; S.regrab = S.stroke = S.phase = 0; S.arms.fill(0); S.brace = 0;
+      S.restT = S.getT = S.curseT = S.airT = S.landT = S.windup = S.jumpBuffer = 0; S.hold = S.stuck = S.buried = S.upUsed = false; S.since = 9; S.was = 'stand'; S.regrab = S.stroke = S.phase = 0; S.arms.fill(0); S.brace = 0;
       enterStand(d, env, (d.x[I.HIPA] + d.x[I.HIPB]) * 0.5, (d.y[I.HIPA] + d.y[I.HIPB]) * 0.5);
     },
 
@@ -82,7 +94,9 @@
       env.posed = S.mode === 'stand' || S.mode === 'getup' || S.mode === 'scramble' || S.mode === 'hang' || S.mode === 'pullup'; // the animation places the body: its moves break no glass
       S.regrab = Math.max(0, S.regrab - h);
       env.placed = false; // set by onLedge
+      if (env.posed && !roped(env)) calm(d, h); // on a rope the speed is real: the rope pulls
       if (!keys.up) S.upUsed = false;
+      if (S.mode !== S.was) { S.was = S.mode; S.since = 0; } else S.since += h;
       mus.fill(0); env.musFree = false; env.musBrake = S.mode === 'stand' || S.mode === 'getup' || S.mode === 'scramble' ? MUS_BRAKE : 0;
 
       let vy = 0; for (let i = 0; i < N; i++) vy += (y[i] - d.oy[i]) * BR.PHYS.MASS_FRAC[i];

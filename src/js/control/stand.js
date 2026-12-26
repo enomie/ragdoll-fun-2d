@@ -3,7 +3,7 @@
   'use strict';
   const BR = (root.BR = root.BR || {});
   const { I } = BR.PHYS;
-  const { WALK, RUN, JUMP_UP, WINDUP, WINDUP_DIP, GAIT, UP_SLOW, DOWN_SLOW, SHORT_STEP, UP_LEAN, DOWN_LEAN, STAND_LEAN, SLOPE_DIP, UP_ARM, GRADE_RATE, HIP_X, MUS, CURSE_TIME, CURSE_DOWN, CURSE_LEAN, CURSE_STEP, CURSE_MUS, HEEL_OFF, LEG_STAND, DROP, G_ACC, PLAIN, DRY, keys, sole, S, STUCK_DEPTH, smooth, stopSteps, takeOff, sound, setArms, BRACE_LEAN, BRACE_FOOT, BRACE_DIP, BRACE_RATE, BRACE_SLOW, WALL_AHEAD, solid, wallAt, headroom, roped, steep, slopeAt, braceFor, liftClear, TOE_DOWN, HEEL_STRIKE, ROLL_RATE, PITCH_RATE, TOE_AHEAD, footDown, poseHard, reachForRopes, startSwing, curse, throwHeadBack, slipOver, FACE_DOWN, faceY, faceAt, enterScramble, digIn, winchRopes } = BR.controlParts;
+  const { STAND_MIN, WALK, RUN, JUMP_UP, WINDUP, WINDUP_DIP, GAIT, UP_SLOW, DOWN_SLOW, SHORT_STEP, UP_LEAN, DOWN_LEAN, STAND_LEAN, SLOPE_DIP, UP_ARM, GRADE_RATE, HIP_X, MUS, CURSE_TIME, CURSE_DOWN, CURSE_LEAN, CURSE_STEP, CURSE_MUS, HEEL_OFF, LEG_STAND, DROP, G_ACC, PLAIN, DRY, keys, sole, S, STUCK_DEPTH, smooth, stopSteps, takeOff, sound, setArms, BRACE_LEAN, BRACE_FOOT, BRACE_DIP, BRACE_RATE, BRACE_SLOW, WALL_AHEAD, solid, wallAt, headroom, roped, steep, slopeAt, braceFor, liftClear, TOE_DOWN, HEEL_STRIKE, ROLL_RATE, PITCH_RATE, TOE_AHEAD, footDown, poseHard, reachForRopes, startSwing, curse, throwHeadBack, slipOver, FACE_DOWN, faceY, faceAt, enterScramble, digIn, winchRopes } = BR.controlParts;
 
   // crouching (Arrow Down while standing): m/s, leg lengths into the knees, rad of torso lean, shorter steps (share), 1/s into and out of it
   const CROUCH_WALK = 1.1, CROUCH_DIP = 0.42, CROUCH_LEAN = 0.65, CROUCH_STEP = 0.35, CROUCH_RATE = 7;
@@ -51,7 +51,7 @@
   /** A steep face ahead (up) or an edge onto one (down, backwards): on all fours. */
   function ontoFace(d, env) {
     const dir = W.dir;
-    if ((dir !== 0 || keys.up) && !S.stuck && S.riseT <= 0 && S.landT <= 0 && S.windup <= 0 && S.duck < 0.2) {
+    if ((dir !== 0 || keys.up) && !S.stuck && S.riseT <= 0 && S.landT <= 0 && S.windup <= 0 && S.duck < 0.2 && S.since >= STAND_MIN) {
       const s = d.face, ref = env.groundAt(S.rx, S.ry + 0.4), face = faceAt(env, S.rx, ref, s);
       if (face > 0) { enterScramble(d, env, s, S.rx, ref); return true; }
       if (face < 0 && dir !== 0) { const x = S.rx + s * FACE_DOWN; enterScramble(d, env, -s, x, faceY(env, x, ref - face * FACE_DOWN)); return true; }

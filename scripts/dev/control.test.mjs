@@ -410,3 +410,18 @@ test('walking off a block, the trailing foot does not whip up behind', () => {
     }
   }
 });
+
+test('jumping onto the crest of the 45° slope does not fling the body up', () => {
+  const L = BR.levels[0], floor = L.h - BR.FLOOR, shapes = BR.shapesOf(L), t = BR.skel.makeTargets();
+  const d = new BR.Ragdoll(70, -152.5, floor - BR.PHYS.SOLE);
+  const env = { polys: shapes, left: () => -L.w / 2, right: () => L.w / 2, floor: () => floor, tx: t.tx, ty: t.ty, mus: new Float64Array(BR.PHYS.N), groundAt: (x, y) => BR.groundUnder(shapes, floor, x, y), surfaceAt: () => BR.materials.concrete };
+  keys.left = keys.right = keys.run = false; BR.control.reset(d, env); keys.right = true;
+  let highest = 0;
+  for (let s = 0; s < 2.5 / SUB; s++) {
+    if (s === Math.round(0.4 / SUB)) BR.control.jump();
+    BR.control.update(d, env, SUB); d.step(SUB, env);
+    highest = Math.max(highest, floor - (d.y[I.HIPA] + d.y[I.HIPB]) / 2);
+  }
+  keys.right = false;
+  assert.ok(highest < 4, 'hips ' + highest.toFixed(2) + ' m up on a 2.75 m block');
+});

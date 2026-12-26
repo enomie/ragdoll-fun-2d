@@ -3,7 +3,7 @@
   'use strict';
   const BR = (root.BR = root.BR || {});
   const { I, N, RADIUS, SOLE } = BR.PHYS, SK = BR.skel;
-  const { LEG_STAND, STEEP, DROP, LAND_TILT, PLAIN, S, tilt } = BR.controlParts;
+  const { LEG_STAND, STEEP, STEEP_GAP, DROP, LAND_TILT, PLAIN, S, tilt } = BR.controlParts;
 
   // bracing against a rope (standing, getup). Shares of the body weight: how much of it a rope may take off the feet, and how much it may pull
   // sideways per weight left on them on a surface of full grip; getting up asks for a reserve (BRACE_GETUP), so the figure does not flip to and fro
@@ -73,13 +73,14 @@
   function footed(d, env, x, y) {
     return d.onGround && Math.abs(tilt(d, x, y)) < LAND_TILT && Math.min(d.y[I.ANKA], d.y[I.ANKB]) - y > 0.5 * BR.PHYS.LEG
       && env.groundAt(x, y) - (y + LEG_STAND * BR.PHYS.LEG) <= DROP && Math.min(d.y[I.ANKA], d.y[I.ANKB]) - env.groundAt(x, y) <= DROP // the feet are not below that surface
-      && !steep(env, x, y + 0.5) && reachable(env, x, y);
+      && !steep(env, x, y + 0.5, STEEP - STEEP_GAP) && reachable(env, x, y);
   }
   const OFF_WALL = [I.HIPA, I.HIPB, I.KNA, I.KNB, I.SHA, I.SHB]; // not the feet: they step up against edges
-  /** Is the ground under x (at about height y) too steep to stand on? Both sides must rise the same way, so a step or an edge does not count. */
-  function steep(env, x, y) {
+  /** Is the ground under x (at about height y) too steep to stand on? Both sides must rise the same way, so a step or an edge does not count.
+   *  limit: rise per run from which on it is; by default that of one already standing. */
+  function steep(env, x, y, limit = STEEP) {
     const e = 0.08, g = env.groundAt(x, y), a = g - env.groundAt(x - e, y), b = env.groundAt(x + e, y) - g;
-    return a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) > e * STEEP && Math.max(Math.abs(a), Math.abs(b)) < DROP;
+    return a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) > e * limit && Math.max(Math.abs(a), Math.abs(b)) < DROP;
   }
   /** How much the ground falls away to the right at x: rise per run of an even slope, 0 on flat ground, steps and edges. */
   function slopeAt(env, x, y) {
