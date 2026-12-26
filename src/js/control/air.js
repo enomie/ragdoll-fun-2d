@@ -6,6 +6,7 @@
   const { MUS, AIR, FALL_SPEED, LEG_STAND, DROP, LAND_TILT, keys, S, tilt, smooth, sound, setArms, steep, enterStand, SEE_REACH } = BR.controlParts;
 
   // landing on the feet, by the downward speed at touchdown: from LAND_SOFT (m/s) on the crouch gets deeper and longer, at FALL_SPEED it is a fall
+  const LAND_HIP = 0.5; // the least height of the hips over the ground to land on the feet, as a share of the leg length
   const LAND_SOFT = 5, LAND_TIME = [0.25, 0.7], LAND_DIP = [0.06, 0.3]; // [soft, hardest]: s, share of the leg length
   /** Jump (wanted): legs tucked and arms forward on the way up, legs reaching for the ground on the way down. Fall: arms up and searching. */
   function airPose(d, env) {
@@ -31,8 +32,9 @@
   function land(d, env, h, hx, hy) {
     S.airT += h;
     S.fallV = Math.max(S.fallV, S.vy); // the speed before the touchdown: the legs have already slowed the body when it is noticed
-    // (only with ground under the hips: a foot left behind on a ledge does not carry a body that is past the edge)
-    if (d.onGround && d.groundAge === 0 && S.airT > 0.1 && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy + 0.5)) {
+    // (only with ground under the hips: a foot left behind on a ledge does not carry a body that is past the edge, and with the hips
+    // well above it: legs still hanging beside an edge would end up inside the obstacle, which throws the figure off it)
+    if (d.onGround && d.groundAge === 0 && S.airT > 0.1 && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && env.groundAt(hx, hy) - hy >= LAND_HIP * BR.PHYS.LEG && !steep(env, hx, hy + 0.5)) {
       if (Math.abs(tilt(d, hx, hy)) > LAND_TILT) { S.mode = 'limp'; S.restT = 0; return true; }
       const hard = Math.max(0, Math.min(1, (S.fallV - LAND_SOFT) / (FALL_SPEED - LAND_SOFT)));
       enterStand(d, env, hx, hy);

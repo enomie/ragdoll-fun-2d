@@ -40,9 +40,9 @@
     "sound": "61fc53003cd8b6bc4b890f00cc4f0d50811b992f"
   },
   "pulled by the pointer": {
-    "sim": "ad8a7b13ab14086ff6d04c2f5b70c85372135e2a",
-    "draw": "c8999664e4b7c9cfd2542b60f7c24c357bc310a9",
-    "sound": "a0f93ff0aa2cfacf7559028c7a7b3502ae407fd2"
+    "sim": "75e6631f93f080483b2f491ea0e3f6e61d702fcd",
+    "draw": "082ecb8c8d68017db4bd3bf0522431a4864abbb4",
+    "sound": "9ecd4d46c01766a3cb81cbe7ea286e267c5fa164"
   },
   "climb a rope over the scaffold": {
     "sim": "2b690a4efbcb740305db84f25c5f3a9551774a96",
@@ -55,8 +55,8 @@
     "sound": "46b878bb11c0fdf5713fa794e5db4bff3e0e4e86"
   },
   "two ropes, aim, cancel, cut": {
-    "sim": "569b57e21fb5c5db257ee5519e0dbf61769f6947",
-    "draw": "10771c548a284c80da88a9c9883cb4facfcd52da",
+    "sim": "52ac7cd73c3a2fbb2c43ded21cc4047bb87d31d7",
+    "draw": "9e187cd1bf18f6c82da8cbc970e8e09fc0b35499",
     "sound": "ac87c22a5910d0202317e5fac807064ba2d1498a"
   },
   "rope around a slab": {
@@ -65,9 +65,9 @@
     "sound": "1a06aae04650c042002b073cbde3ec4e13d23a63"
   },
   "swing over the mud": {
-    "sim": "50b56f51d1f125a542fa6fd04905b7a22a1081b8",
-    "draw": "82e5d7453cb5e3e2c76fc46ccfa463992028846e",
-    "sound": "6ae9595dbae2be68ca67c189a7e05d3a2f3c23df"
+    "sim": "13d2e849e473855e29397f6b911e964aa3727f12",
+    "draw": "2374e161857daabb5160e5f231d15e0dcc77da95",
+    "sound": "1020a34df79b29c1eda8cb8ef3e9140b86b95a1b"
   },
   "drive a crane with a crate": {
     "sim": "42b606a78acedea8f2f2f903731d8425658e676e",
@@ -85,7 +85,7 @@
     "sound": "dbbefbeab7a9358d56956cfb8ec3866cbea636c3"
   },
   "fall through glass": {
-    "sim": "193ca112378e2e946d9646638a8332150a7e6366",
+    "sim": "8348406587b1ed43bab21e2b4d811d566f95e184",
     "draw": "dc60098da63705f11bceef9f273537b0f15a5b60",
     "sound": "66252fd8935a763be2874208dcb5f943f32daf9c"
   },
@@ -95,9 +95,9 @@
     "sound": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
   },
   "the deep mud hole": {
-    "sim": "7eae97eed9034df52751812f8f4193b66b13b7f5",
-    "draw": "1fe5c19c7d9cdb485e1bfae527be8bf318276b2d",
-    "sound": "2a9d963188220c5daa35271867ee484346a46ad7"
+    "sim": "6a0ec967285999b95ea27dd08d9c2072fc3a0fbd",
+    "draw": "519aa2c64d6b52126eae9a13900300ada6a12b12",
+    "sound": "d2b781534c87a56ea7a29b050ac4f72901886edf"
   },
   "up against the ceiling plate": {
     "sim": "0d786656f07f77e5b143cf655e3dcb0c2fc7d2bf",

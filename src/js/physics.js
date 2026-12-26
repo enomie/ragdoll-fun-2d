@@ -105,6 +105,22 @@
     d.ox[c] += sx * share; d.oy[c] += sy * share; d.ox[j] -= sx * (1 - share); d.oy[j] -= sy * (1 - share);
   }
 
+  /** A foot must not turn inside out: the rigid distances of its triangle hold just as well mirrored, and then the collision takes the top
+   *  of the shoe for its sole and draws it around a corner, where the figure hangs. A mirrored ankle goes back across the line from heel to
+   *  ball; shared by mass, and the previous positions move along, so it gives no momentum. */
+  function footSide(d, ankle, heel, ball) {
+    const x = d.x, y = d.y, ex = x[ball] - x[heel], ey = y[ball] - y[heel], l2 = ex * ex + ey * ey || 1e-9;
+    const cross = ex * (y[ankle] - y[heel]) - ey * (x[ankle] - x[heel]); // below 0 for a foot that looks right
+    if (cross * d.face <= 0) return;
+    if (!d.turned) { d.turned = true; d.before = d.angular(); }
+    const dx = (2 * ey * cross) / l2, dy = (-2 * ex * cross) / l2; // twice the way from the ankle to the line
+    const share = d.m[ankle] / (d.m[ankle] + d.m[heel] + d.m[ball]);
+    for (let e = 0; e < 3; e++) {
+      const i = e === 0 ? ankle : e === 1 ? heel : ball, k = e === 0 ? 1 - share : -share;
+      x[i] += dx * k; y[i] += dy * k; d.ox[i] += dx * k; d.oy[i] += dy * k;
+    }
+  }
+
   function limitJoints(d) {
     d.turned = false;
     const x = d.x, y = d.y;
@@ -115,6 +131,7 @@
     joint(d, I.KNB, I.ANKB, x[I.KNB] - x[I.HIPB], y[I.KNB] - y[I.HIPB], LIMIT.knee);
     for (let k = 0; k < 2; k++) {
       const ankle = FEET[k][0], ball = FEET[k][2], toe = FEET[k][3], knee = k ? I.KNB : I.KNA;
+      footSide(d, ankle, FEET[k][1], ball);
       joint(d, ankle, ball, x[ankle] - x[knee], y[ankle] - y[knee], LIMIT.ankle);
       joint(d, ball, toe, x[ball] - x[ankle], y[ball] - y[ankle], LIMIT.toe);
     }
