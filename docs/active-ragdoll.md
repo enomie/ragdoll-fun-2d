@@ -22,7 +22,7 @@ An *active ragdoll* is a physics figure with muscles that can be switched on and
 - **Ledges** — `src/js/ledge.js`. Which corners are ledges, where one can stand after pulling up, two-bone arm IK, the hanging and pull-up poses and the blend into them. No state.
 - **Control** — `src/js/control.js`. Key input, the state machine, gait, getup, and the per-sub-step `update`. Runs before every physics sub-step; it reads only key state and physics state, so the simulation stays deterministic.
 - **Levels** — `src/js/levels.js`. Obstacles, the surface height under a point (`BR.groundUnder`) and the test spots of the level.
-- **Game** — `src/js/game.js`. Builds the env (platforms, `groundAt`, target arrays), tells the controller when the pointer holds a body part (`setHold`) and resets it.
+- **World** — `src/js/world.js`. Builds the env (platforms, `groundAt`, target arrays), tells the controller when the pointer holds a body part (`setHold`) and resets it.
 - **Render** — `src/js/render.js`. Draws the particles; knows nothing about states.
 
 ## States
@@ -81,7 +81,7 @@ What the figure stands on changes how it moves (`materials.js`; the controller a
 
 ## Sounds
 
-The controller reports what the feet do to `env.events` (`sound-events.js`): heel when a swinging foot comes down, toe when the sole rolls down, lift out of mud, landing by fall speed, pushing off for a jump, slip, and on all fours every hand and foot that takes hold, up, down or sliding. The material is what is under that foot; in mud it is mud. Hits of a limp or flying body and dropping into mud are reported by `game.js` from the physics readings (`hitMat`, `hitX`). Events change nothing in the simulation.
+The controller reports what the feet do to `env.events` (`sound-events.js`): heel when a swinging foot comes down, toe when the sole rolls down, lift out of mud, landing by fall speed, pushing off for a jump, slip, and on all fours every hand and foot that takes hold, up, down or sliding. The material is what is under that foot; in mud it is mud. Hits of a limp or flying body and dropping into mud are reported by `world.js` from the physics readings (`hitMat`, `hitX`). Events change nothing in the simulation.
 
 Hard impacts of the loose body (limp, air, climb) also make an **injury** sound (`injuries.js`): the physics keeps every particle's impact speed and the facing of the surface (`hitV`, `hitNX`, `hitNY`), and the body part, the side that met the surface and the speed decide which one. The posed figure never gets hurt. Thresholds live in `injuries.js`.
 
@@ -109,7 +109,7 @@ Arrow left / right walk, `Shift` runs and hurries everything else one steers (cr
 
 ## Look
 
-`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a hard hat whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. The toe is drawn bent against the sole only within its joint range, even where the physics has its particle further round for a moment. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `game.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front; the player chooses which hand gets a rope; colours and waves are look only, see `ropeLine`). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a rope that carries the body does (the hardest pull of any rope counts).
+`render.js` draws the figure with black outlines only (darkest palette grey), a head with a face in the torso colour and a hard hat whose brim follows the neck direction and the facing (`face`), a yellow hand dot at the end of each arm and a shoe on each foot. The toe is drawn bent against the sole only within its joint range, even where the physics has its particle further round for a moment. While one rope pulls, a slack one winds in (`BR.reelIn`, called every sub-step from `world.js`), so with two ropes both arms are pulled. The rope bends around obstacles (`rope.js`), so it is drawn as a polyline through its pivots. A slack rope is drawn hanging down in a curve, a pulling rope straight. Each rope starts at the dot of its hold (hand A is drawn in front; the player chooses which hand gets a rope; colours and waves are look only, see `ropeLine`). Rope placement and type are game input, not character state: attaching alone does not trigger limp, only a rope that carries the body does (the hardest pull of any rope counts).
 
 ## Adding or changing things
 
@@ -120,7 +120,7 @@ Arrow left / right walk, `Shift` runs and hurries everything else one steers (cr
 
 ## Moving footholds
 
-Crates and beams on a crane are obstacles that move (`BR.mounts.decks`, `mounts.js`). Ledges, ground height and wall checks find them like any other obstacle. The posed states (stand, getup, hang, pull-up) work in world coordinates, so `game.js` asks `BR.control.footing` where the figure holds on, and after the pendulum's step moves the body and the controller's memory by the same way (`BR.control.carry`). A new controller field that holds a world position has to be added to `carry`, or the figure jumps on a moving load. Physics carries nothing: a limp body slides or is bumped, and passes its momentum to the load (`BR.mounts.load`). A limp or falling body can get caught on a hook or load; Arrow Down frees it by letting it fall through that one for a moment (`letLoose` in `game.js`). Scramble and climb are not carried.
+Crates and beams on a crane are obstacles that move (`BR.mounts.decks`, `mounts.js`). Ledges, ground height and wall checks find them like any other obstacle. The posed states (stand, getup, hang, pull-up) work in world coordinates, so `world.js` asks `BR.control.footing` where the figure holds on, and after the pendulum's step moves the body and the controller's memory by the same way (`BR.control.carry`). A new controller field that holds a world position has to be added to `carry`, or the figure jumps on a moving load. Physics carries nothing: a limp body slides or is bumped, and passes its momentum to the load (`BR.mounts.load`). A limp or falling body can get caught on a hook or load; Arrow Down frees it by letting it fall through that one for a moment (`letLoose` in `world.js`). Scramble and climb are not carried.
 
 ## Roadmap
 

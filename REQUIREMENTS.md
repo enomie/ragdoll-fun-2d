@@ -15,7 +15,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - A slack rope winds in while another rope pulls, so both arms hang taut — **done** (`BR.reelIn`).
 - Obstacles bend the rope: a rope never passes through an obstacle, it wraps around its corners (pivots) and unwraps when the hand swings back. Works for any polygon (convex or concave), boxes are polygons with four corners — **done** (`src/js/rope.js`). A rope cannot be attached through an obstacle (the aim line turns grey and dashed) — **done**.
 - Obstacle shapes other than boxes (slopes, triangles, any polygon) the ragdoll collides with, slides on, stands on and walks on; the rope bends around them too — **done** (`polys` per level, `src/js/polygon.js`). Corners also collide with limbs, torso and soles between their points — **done** (`physics.js`).
-- Rope placement: *Attach right rope* / *Attach left rope* starts the rope at the yellow dot of that hand and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `game.js`).
+- Rope placement: *Attach right rope* / *Attach left rope* starts the rope at the yellow dot of that hand and it follows the pointer; the next click sets the loose end (anchor) — **done** (`aim` in `world.js`).
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` radio group, key `T`).
 - Right and left rope have their own colour (red, blue), ropes and buttons alike; an elastic rope is waved and its waves stretch with it — **done** (`ropeLine` in `render.js`).
 - Look of the ragdoll: black outlines only, head with an orange hard hat (the longer front brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
@@ -29,7 +29,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - Tall world: every level is equally high, several screens of it, with walls left and right, a floor and a ceiling; width is free — **done** (`BR.LEVEL_H`).
 - One scale for everything: the screen always shows the same height, levels never differ in zoom — **done** (`BR.VIEW_H`). Finding the right value, above all on phones, so the ragdoll is not too small (`?storeys=<n>` to compare) — **open**.
 - The camera scrolls horizontally and vertically, only when the ragdoll would leave the middle of the screen, clamped to the level — **done**.
-- In a fast fall the camera looks ahead, so one sees where one is falling — **done** (`updateCamera` in `game.js`).
+- In a fast fall the camera looks ahead, so one sees where one is falling — **done** (`camera.js`).
 - Sky by height: pale horizon, blue sky, clouds, dark space with stars; compressed like a cartoon, not realistic: a ten-storey high-rise, then clouds, soon space — **done** (`scenery.js`).
 - A plate at the top bounces the ragdoll off — **done**. It takes no rope anchor.
 - How one gets up there (rope, elastic rope, drawn shapes, more anchors) — **open**, to be found by playing.
@@ -60,7 +60,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 - Cranes are put together from height, arm lengths and a trolley with cable and load; cable and load have weight, get a push at the start, swing out and give way to a rope pulling on them, behind the obstacles; hooks and loads collide with the ragdoll (not with ropes) and with obstacles, floor and sand; one can stand on the loads that are decks, hang from their edges and pull up; ropes of both types hold on hooks and loads and their anchor swings along; loads have their own colours; an S-shaped hook, the load on its own pivot in the bowl, a sling looped through it — **done** (`crane` in `levels.js`, `drawHangs` in `mounts.js`).
 - Crane control: at a crane foot `C` takes over trolley and cable with the arrow keys, down until the load stands; a yellow control box on the mast with a lamp that blinks while driving (`docs/crane-control.md`) — **done** (`crane-control.js`); winch sounds and tuning by playing — **open**.
 - The concrete weights of the cranes collide with the ragdoll (stand on them, hang from their edges), not with ropes — **done** (`BR.mounts.weights`).
-- One system for all cranes: every crane is driven from its foot and carries something; more loads: site container, pallet, working platform, wrecking ball, cable drum, concrete slab hung askew; overlong arms cut — **done** (`LOADS` in `mounts.js`, `crane` in `levels.js`).
+- One system for all cranes: every crane is driven from its foot and carries something; more loads: site container, pallet, working platform, wrecking ball, cable drum, concrete slab hung askew; overlong arms cut — **done** (`loads.js`, `crane` in `levels.js`).
 - One holds on to upper edges only, never to a lower one, and not to round things (wrecking ball, cable drum) — **done** (`upper` in `ledge.js`).
 - Mounts drawn as a richer kit (brackets, crane hooks, scaffold bays) — **open**.
 
@@ -69,7 +69,7 @@ Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, laye
 Built in this order, each step playable on its own: materials and test level, physics of the materials, audio, breaking glass, sand.
 
 - Every obstacle and the floor of a level have one material: concrete, metal, wood, plastic, glass, earth, mud or ice (one per obstacle, not per face), each with its own look — **done** (`src/js/materials.js`, `mat` and `floor` in `levels.js`).
-- Material palette: everything made of a material looks like it, in obstacles, floor, mounts, loads and helmet (orange plastic), and sounds like it; exception: the cranes, behind the action, and their hooks are crane yellow, their foot a mix of it and concrete — **done** (`materials.js`, `MOUNT` in `scenery.js`, `LOADS` in `mounts.js`, `sound-bank.js`); fine-tuning colours and sounds by playing — **open**.
+- Material palette: everything made of a material looks like it, in obstacles, floor, mounts, loads and helmet (orange plastic), and sounds like it; exception: the cranes, behind the action, and their hooks are crane yellow, their foot a mix of it and concrete — **done** (`materials.js`, `MOUNT` in `scenery.js`, `loads.js`, `sound-bank.js`); fine-tuning colours and sounds by playing — **open**.
 - Material tests in a row at the start of the level, all equally long: a patch of every material, then a block of every solid one; after them the low passage, too high above to climb onto — **done** (`levels.js`).
 - A testing place for the materials, part of the one level — **done** (stations of the test level; a construction site with machines — **open**) (`levels.js`).
 - Friction and bounce per material for the lying ragdoll — **done** (`materials.js`, `physics.js`).

@@ -63,7 +63,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/crane-control.js` — driving a crane's trolley and cable, its control box.
 - `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (swinging, colliding, decks; the loads themselves in `src/js/loads.js`), the colliding counterweights; where a rope can be anchored.
 - `src/js/scenery.js` — sky by height, clouds, stars, distance layers, house fronts, walls and ceiling plate.
-- `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
+- `src/js/render.js` — canvas drawing. `src/js/world.js` — the simulation of a running level. `src/js/game.js` — the page around it: screen, loop, player actions. `src/js/camera.js`, `src/js/hud.js` (what the buttons show), `src/js/input.js` (keys, pointer, buttons).
 - `src/js/materials.js` — the material palette, one entry per material: look and behaviour of everything made of it. The level has stations for trying them.
 - `src/js/sound-events.js` — what the simulation reports as audible. `src/js/sound-bank.js` — synthesizes every sound per material and kind. `src/js/audio.js` — Web Audio engine.
 - `src/js/injuries.js` — which crack a hard impact of the loose body makes (sound only).

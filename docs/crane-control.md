@@ -58,7 +58,7 @@ None in this step.
 | Control box as mounts of a crane, range of its trolley | `levels.js` (`crane`) |
 | Drawing of the box's front and lamp | `crane-control.js`, colours in `scenery.js` |
 | Collider of what hangs | `mounts.js` |
-| Wiring, camera, button | `game.js`, `index.html`, `style.css`, `src/locales/` |
+| Wiring, camera, button | `world.js`, `camera.js`, `hud.js`, `input.js`, `index.html`, `style.css`, `src/locales/` |
 | Holding the figure still while driving | `crane-control.js` hands `BR.control.update` released keys |
 
 The rules of the game apply: fixed sub-steps, key state only, no allocations per frame.
