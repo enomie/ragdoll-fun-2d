@@ -109,11 +109,11 @@ const scenarios = {
     g.run(0.3); g.attach(0, 441, 9); g.down('ArrowUp'); g.run(6); g.up('ArrowUp'); g.run(2); g.down('ArrowDown'); g.run(5);
   }],
   'two ropes, aim, cancel, cut': ['twoRopes', (g) => {
-    g.run(0.3); g.tap('r'); g.tap('Escape'); g.tap('c'); g.tap('r'); g.attach(0, 378.5, 8); g.attach(1, 386.5, 8); g.down('ArrowUp'); g.run(3); g.up('ArrowUp');
+    g.run(0.3); g.tap('r'); g.tap('Escape'); g.tap('c'); g.tap('r'); g.attach(0, 378.5, 10.05); g.attach(1, 386.5, 10.05); g.down('ArrowUp'); g.run(3); g.up('ArrowUp');
     g.tap('x'); g.run(2); g.tap('t'); g.tap('z'); g.run(3);
   }],
   'rope around a slab': ['wrap', (g) => { g.run(0.3); g.attach(0, 338.5, 8.5); g.down('ArrowRight'); g.run(4); assert.ok(S.ropes[0].n > 0, 'the rope bends around the slab'); g.up('ArrowRight'); g.run(3); }],
-  'swing over the mud': ['swing', (g) => { g.run(0.3); g.attach(0, 400.5, 8.5); g.down('ArrowUp'); g.run(2); g.up('ArrowUp'); g.down('ArrowRight'); g.run(5); g.tap('x'); g.run(3); }],
+  'swing over the mud': ['swing', (g) => { g.run(0.3); g.attach(0, 400.5, 10.05); g.down('ArrowUp'); g.run(2); g.up('ArrowUp'); g.down('ArrowRight'); g.run(5); g.tap('x'); g.run(3); }],
   'drive a crane with a crate': [[14.5, 0], (g) => {
     g.run(0.3); g.tap('c'); g.down('ArrowRight'); g.run(2); g.up('ArrowRight'); g.down('ArrowDown'); g.run(5); g.up('ArrowDown');
     assert.ok(level.hangs[0].x > left + 24 && level.hangs[0].drop > 3, 'the crane was driven');

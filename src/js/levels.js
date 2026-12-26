@@ -133,8 +133,7 @@
     ...crane(314, 314, 328, 8.5, { at: 316.25, drop: 2, load: 'pallet' }), post(318.5, 0, 6.25), post(323, 0, 6.25), post(328.5, 0, 9.75), post(333, 0, 9.75),
     ...crane(336, 335, 354, 8.5, { at: 338.25, drop: 1, load: 'platform' }), post(340.5, 0, 5), post(353, 0, 5),
     mast(358.5, 11), mast(370.5, 11),
-    // anchors for the ropes, on chains
-    ...crane(374, 373, 389, 10, { at: 382.5, drop: 1.5, load: 'slab' }), chain(378.25, 8, 10), chain(386.25, 8, 10), ...crane(392, 391, 408, 10, { at: 395, drop: 3, load: 'ball' }),
+    ...crane(374, 373, 389, 10, { at: 382.5, drop: 1.5, load: 'slab' }), ...crane(392, 391, 408, 10, { at: 395, drop: 3, load: 'ball' }),
     // glass: a post under every holder
     post(411.5, 0, 3.75), post(415, 0, 3.75), post(417.5, 0, 7.75), post(424, 0, 7.75), ...crane(413, 410, 428, 11, { at: 426.25, drop: 2, load: 'container' }),
     // town
@@ -193,8 +192,7 @@
         poly([274, 279, 279], [0, 2, 0], 'ice'), // ice ramp
         poly([290, 292, 293, 293], [0, 1, 1, 0], 'earth'), // the near bank of the hole
         poly([145, 150, 153, 153], [0, 3, 3, 0], 'plastic'), // plastic slope with a plateau, off its end
-        girder(378, 7), girder(386, 7), // two anchors for two ropes
-        poly([394, 396, 397, 397], [0, 1, 1, 0], 'earth'), girder(400.5, 9), // the near bank of the pit and the anchor above it
+        poly([394, 396, 397, 397], [0, 1, 1, 0], 'earth'), // the near bank of the pit
         ...holders(412, 415, 4.5), ...holders(418, 424, 8.5), ...balconyHolders,
       ],
       spots: {
