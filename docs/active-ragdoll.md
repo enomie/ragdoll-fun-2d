@@ -105,7 +105,7 @@ Every obstacle is a polygon (`src/js/polygon.js`): the platforms (`boxes` per le
 
 ## Input
 
-Arrow left / right walk, `Shift` runs and hurries everything else one steers (crawling, sliding down a face, climbing a rope, pulling up; `HASTE`), `Space` or Arrow up jumps (with a direction held it jumps that way; a jump pressed just before landing still counts). On a rope that leads up, off the ground, Arrow up / down climbs and lets out; on a ledge Arrow up or `Space` pulls up and Arrow down lets go; standing, Arrow down crouches. On touch screens the arrow buttons do the same as the arrow keys (`BR.control.press`); running by touch is open.
+Arrow left / right walk, `Shift` runs and hurries everything else one steers (crawling, sliding down a face, climbing a rope, pulling up; `HASTE`), `Space` or Arrow up jumps (with a direction held it jumps that way; a jump pressed just before landing still counts). On a rope that leads up, off the ground, Arrow up / down climbs and lets out; on a ledge Arrow up or `Space` pulls up and Arrow down lets go; standing, Arrow down crouches. On touch screens the arrow buttons do the same as the arrow keys (`BR.control.press`); an arrow button tapped and at once held also holds `Shift` (`doubleTap` in `input.js`).
 
 ## Look
 
@@ -127,5 +127,5 @@ Crates and beams on a crane are obstacles that move (`BR.mounts.decks`, `mounts.
 1. Muscle strength and state machine — **done**.
 2. Skeleton, IK legs, clips for idle, walk, run, jump, landing — **done** (first version).
 3. Getup and cursing at the sky — **done** (first version).
-4. Open: smoother getup from any lying pose, balance and stumbling, damage and splat with limbs tearing off, blood, running by touch.
+4. Open: smoother getup from any lying pose, balance and stumbling, damage and splat with limbs tearing off, blood.
 5. Open: catching ledges depends strongly on height and take-off place. Jumping while standing against a low edge goes straight up and lands in front of it again; some heights in between are only caught with a run-up; at others the catch is a matter of timing and can end limp. The height ladder of the test level shows it.

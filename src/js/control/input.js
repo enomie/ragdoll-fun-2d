@@ -16,8 +16,8 @@
     else return;
     if (k !== 'Shift') e.preventDefault(); // no page scroll, no button activation by Space
   }
-  const PRESS_KEYS = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' };
-  /** An arrow button on the screen: the same as holding that arrow key. */
+  const PRESS_KEYS = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', run: 'Shift' };
+  /** A button on the screen: the same as holding that arrow key, run the same as holding Shift. */
   function press(name, down) { setKey({ key: PRESS_KEYS[name], preventDefault: function () {} }, down); }
   root.addEventListener('keydown', function (e) { setKey(e, true); });
   root.addEventListener('keyup', function (e) { setKey(e, false); });

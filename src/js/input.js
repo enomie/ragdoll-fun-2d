@@ -4,6 +4,25 @@
   'use strict';
   const BR = (root.BR = root.BR || {});
 
+  const TAP_HOLD = 250, TAP_GAP = 250; // ms: how long a tap holds at most, how soon after it the second press of a double tap comes
+
+  /** The arrow buttons: one tapped and at once pressed again runs for as long as it is held. press(name, down) as BR.control.press;
+   * returns (name, down, time in ms) for the buttons going down and up. */
+  function doubleTap(press) {
+    const downAt = {}, tappedAt = {}, running = new Set();
+    return function (name, down, time) {
+      if (down) {
+        downAt[name] = time;
+        if (time - tappedAt[name] <= TAP_GAP) { running.add(name); press('run', true); } // before the arrow: a jump starts running
+        press(name, true);
+        return;
+      }
+      press(name, false);
+      tappedAt[name] = time - downAt[name] <= TAP_HOLD ? time : undefined;
+      if (running.delete(name) && !running.size) press('run', false);
+    };
+  }
+
   /** game: { canvas, view, world, toWorld(event), reset(), toggleRope(slot), cutRope(slot), attachRope(x, y), setElastic(on), toggleSound(), toggleCrane(), toggleLang() } */
   function bind(game) {
     const cv = game.canvas, view = game.view, world = game.world, S = world.state;
@@ -50,19 +69,20 @@
       if (e.key === 'Escape' && view.aim.on) game.toggleRope(view.aim.slot);
     });
 
-    // arrow buttons: held as long as the finger (or mouse button) is down, several at once
+    // arrow buttons: held as long as the finger (or mouse button) is down, several at once; tapped and held: running
+    const pad = doubleTap((name, down) => BR.control.press(name, down));
     BR.hud.pads().forEach(function (b) {
       const name = b.getAttribute('data-press');
-      const lift = function () { if (!b.classList.contains('pressed')) return; b.classList.remove('pressed'); BR.control.press(name, false); };
+      const lift = function () { if (!b.classList.contains('pressed')) return; b.classList.remove('pressed'); pad(name, false, performance.now()); };
       b.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         if (e.button > 0) return;
         try { b.setPointerCapture(e.pointerId); } catch (_) { /* old browsers */ }
-        b.classList.add('pressed'); BR.control.press(name, true);
+        b.classList.add('pressed'); pad(name, true, performance.now());
       });
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, lift);
     });
   }
 
-  BR.input = { bind };
+  BR.input = { bind, doubleTap };
 })(typeof window !== 'undefined' ? window : globalThis);

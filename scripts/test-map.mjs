@@ -24,10 +24,11 @@ const MAP = [
   [/^src\/js\/(sound-events|sound-bank|audio)\.js$/, ['sound', 'injuries']],
   [/^src\/js\/injuries\.js$/, ['injuries', 'sound']],
   [/^src\/js\/screen\.js$/, ['screen']],
+  [/^src\/js\/input\.js$/, ['input']],
   [/^src\/js\/signs\.js$/, ['signs', 'i18n']],
   [/^src\/js\/i18n\.js$|^src\/locales\/|^index\.html$/, ['i18n']],
   // the page around the simulation: only the golden run plays it
-  [/^src\/js\/(game|camera|hud|input|render|scenery|palette|dev)\.js$|^src\/(css|fonts)\//, []],
+  [/^src\/js\/(game|camera|hud|render|scenery|palette|dev)\.js$|^src\/(css|fonts)\//, []],
   [/^scripts\/test(-map)?\.mjs$/, ['test-map']],
 ];
 
