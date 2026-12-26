@@ -9,6 +9,7 @@
   const HEADER = 52, HEADER_FONT = 42, ICON = 150, FONT = 28, LEADING = 32, GAP = 10;
   const POLE = 75, TUBE = 8, FOOT_W = 62, FOOT_H = 14;                // signpost and sign foot
   const SIZE = 0.55;                                                   // of the whole plate; the one place that sets how big signs are
+  const CAPS = 0.711;                                                  // height of the capitals of the typeface, of its size
   const inner = W - 2 * (INSET + LINE + PAD);
   const font = (size) => "700 " + size + "px 'Roboto Condensed', sans-serif";
 
@@ -105,8 +106,8 @@
     rounded(ctx, x + INSET, top + INSET, W - 2 * INSET, l.h - 2 * INSET, ROUND - INSET / 2); ctx.strokeStyle = P.g10; ctx.lineWidth = LINE; ctx.stroke();
     let y = top + INSET + LINE + PAD;
     rounded(ctx, -inner / 2, y, inner, HEADER, 8); ctx.fillStyle = P.c1; ctx.fill();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = P.g1; ctx.font = font(HEADER_FONT); ctx.fillText(l.header, 0, y + HEADER / 2 + 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = P.g1; ctx.font = font(HEADER_FONT); ctx.fillText(l.header, 0, y + (HEADER + CAPS * HEADER_FONT) / 2); // the capitals in the middle of the bar
     y += HEADER + GAP;
     const icon = pathsOf(sign.name);
     if (icon) {
@@ -116,7 +117,7 @@
     }
     y += ICON + GAP;
     ctx.fillStyle = P.g10; ctx.font = font(FONT);
-    for (let k = 0; k < l.lines.length; k++) ctx.fillText(l.lines[k], 0, y + LEADING * (k + 0.5));
+    for (let k = 0; k < l.lines.length; k++) ctx.fillText(l.lines[k], 0, y + LEADING * (k + 0.5) + CAPS * FONT / 2);
   }
 
   /** signs: { name, x, y, post }, name a row of SIGNS; with a post, y is the surface the sign foot stands on, else the lower edge of the plate. */
