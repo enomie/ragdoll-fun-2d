@@ -1,13 +1,7 @@
 // The mud surface is rounded, keeps prints and heals back to its rest shape; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/levels.js';
-import '../../src/js/mud.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB } = BR.PHYS;
 
 const box = (x0, x1, y0, y1, mat) => Object.assign(BR.polygon.box({ x0, x1, y0, y1 }), { mat });

@@ -1,14 +1,7 @@
 // The arm on a rope: it reaches up to the anchor and does not fold while the rope is taut; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/physics.js';
-import '../../src/js/rope.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I, SOLE, N, G } = BR.PHYS;
 const MASS = 70, FLOOR = 15, ELASTIC = 4 * MASS * G, NORMAL = 400 * MASS * G;
 const FOLDED = 0.35; // m from hand to shoulder under which the arm counts as folded

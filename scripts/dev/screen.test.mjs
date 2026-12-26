@@ -1,8 +1,7 @@
 // The browser controls around the game (screen.js): which keys the browser must not act on, and keys meant for the browser not reaching the game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/screen.js';
+import './load-game.mjs';
 const BR = globalThis.BR;
 const key = (k, mods) => Object.assign({ key: k }, mods);
 

@@ -1,16 +1,7 @@
 // The mounts hold the level's obstacles and take rope anchors; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/sand.js';
-import '../../src/js/levels.js';
-import '../../src/js/mounts.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
+import './load-game.mjs';
 const BR = globalThis.BR;
 const level = BR.levels[0], floorY = level.h - BR.FLOOR, left = -level.w / 2;
 const shapes = BR.solidsOf(BR.shapesOf(level).concat(BR.sand.hopperShapes(level)));

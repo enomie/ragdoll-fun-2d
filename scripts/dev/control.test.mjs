@@ -1,13 +1,7 @@
 // The ragdoll stands on a platform, walks, turns and jumps (keyboard control); run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs'; // control.js registers key listeners on the global object
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/physics.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I } = BR.PHYS, keys = BR.control.keys;
 
 const BOX = { x0: -19.5, y0: 5, x1: -5, y1: 5.6 };

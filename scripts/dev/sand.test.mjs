@@ -1,17 +1,7 @@
 // Sand slides to its angle of repose, loses nothing while pouring, carries and buries the ragdoll; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/levels.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
-import '../../src/js/sound-bank.js';
-import '../../src/js/sand.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, SOLE, N, I, G } = BR.PHYS, keys = BR.control.keys;
 const area = (sand) => sand.beds.reduce((sum, b) => sum + b.height.reduce((a, v) => a + v * BR.sand.CELL, 0), 0);
 

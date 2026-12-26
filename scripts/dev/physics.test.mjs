@@ -1,8 +1,7 @@
 // Physics must stay deterministic and the rope must hold: run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../../src/js/palette.js';
-import '../../src/js/physics.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, G } = BR.PHYS;
 
 function run(seconds) {

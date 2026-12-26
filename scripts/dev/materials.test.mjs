@@ -1,15 +1,7 @@
 // Every obstacle and floor has a known material, and the construction site can be walked; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/levels.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I, SOLE, N } = BR.PHYS, keys = BR.control.keys;
 const site = BR.levels.find((l) => l.spots && l.spots.ice), shapes = BR.shapesOf(site), floorY = site.h - BR.FLOOR;
 

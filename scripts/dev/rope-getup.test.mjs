@@ -1,14 +1,7 @@
 // Lying on the floor with an elastic rope that pulls a part of the body weight, the ragdoll gets up and stays up; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/physics.js';
-import '../../src/js/rope.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I, SOLE, N, G } = BR.PHYS;
 const MASS = 70, K = 4 * MASS * G, FLOOR = 15;
 

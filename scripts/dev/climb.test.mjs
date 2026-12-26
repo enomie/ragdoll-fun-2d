@@ -1,16 +1,7 @@
 // Climbing a rope, hanging on a ledge and pulling oneself up, at the spots of the level; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/levels.js';
-import '../../src/js/rope.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I, SOLE, N, G } = BR.PHYS, keys = BR.control.keys;
 const level = BR.levels[0], shapes = BR.shapesOf(level), floorY = level.h - BR.FLOOR, MASS = 70;
 

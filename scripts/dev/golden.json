@@ -1,0 +1,107 @@
+{
+  "walk, run, jump, crouch": {
+    "sim": "b26943799c1be4f3101da3c6bc23745dd2470571",
+    "draw": "9c0d66c039e4be56c12d8145cc6dbf437e275bf6",
+    "sound": "0090f95d692adfc4570f097c84ab416ca9beebe5"
+  },
+  "low passage": {
+    "sim": "90653efe2d366d45f238343e3af3c1fbcecfc5be",
+    "draw": "5426c155260d34075e4e5eacae7aa0c045a3da61",
+    "sound": "6c23b0dc67244be2bb88fa4f5f2b1be067377b79"
+  },
+  "wall: catch and pull up": {
+    "sim": "a23814142ec7f95add3323fb97f570196f8e10ad",
+    "draw": "c2695dcdc1df3fcdf88ee2f7c50191308f3222a3",
+    "sound": "c4941cdd7730ed66c7084deb443e54510e645d26"
+  },
+  "ledge: hang and let go": {
+    "sim": "71c73ab3572ddcea85887a132ce3eb364454fc22",
+    "draw": "810fa398b29d7ab5055aaca11b2d39e521fef531",
+    "sound": "b54788e2bf16dc405a154cfb530db5c6b095e6bf"
+  },
+  "steep faces on all fours": {
+    "sim": "d34a83ba761c506ccbf46b83ddea0c9b515561e0",
+    "draw": "59f5af77307a0940b4d11f0a2f36d77f964345cf",
+    "sound": "9ba7cae072754cd978dd8167d8026ff803fa09ec"
+  },
+  "spike and chute": {
+    "sim": "36177932cda3306f2087b09ac1437d54372537fb",
+    "draw": "dc3de5f45016a281b637defb720ae217fa72e288",
+    "sound": "6fd37870f3549eb4782437d82f28509ccc0526e3"
+  },
+  "long fall, limp, getting up": {
+    "sim": "8553d4ac57182cd7b27d5e49509960659e9f3479",
+    "draw": "21cd6902797f32eaf3fe45329765c829978bc097",
+    "sound": "61fc53003cd8b6bc4b890f00cc4f0d50811b992f"
+  },
+  "pulled by the pointer": {
+    "sim": "43996e167b96cf9e5b0db44bbaa21773778a56ec",
+    "draw": "c8999664e4b7c9cfd2542b60f7c24c357bc310a9",
+    "sound": "a0f93ff0aa2cfacf7559028c7a7b3502ae407fd2"
+  },
+  "climb a rope over the scaffold": {
+    "sim": "6b0384186ae8ee070e49ed7d0d7bd5c799c15fd1",
+    "draw": "b345d6888328e2c12ca9891aed071757e6bb59c3",
+    "sound": "c51e21070318a51e2b2563ebabdc7965af93af0e"
+  },
+  "climb a free rope and down again": {
+    "sim": "24cfbe26e310c1d994fd6e89a11bc40fe9aee4a4",
+    "draw": "0308cc0a18eba6e6d1be6375e6eaabe9bd9bcd72",
+    "sound": "46b878bb11c0fdf5713fa794e5db4bff3e0e4e86"
+  },
+  "two ropes, aim, cancel, cut": {
+    "sim": "2212bd62a8e49de4f843187bbab334a28d658937",
+    "draw": "10771c548a284c80da88a9c9883cb4facfcd52da",
+    "sound": "ac87c22a5910d0202317e5fac807064ba2d1498a"
+  },
+  "rope around a slab": {
+    "sim": "4b5098e3391564dcf12deef637eb59be9d6b5e23",
+    "draw": "5b6fdd3fca77cebadd302f3229c28f2cd6e7b678",
+    "sound": "1a06aae04650c042002b073cbde3ec4e13d23a63"
+  },
+  "swing over the mud": {
+    "sim": "f1443e6e26eb3b5de6fdb59359f1a03a2c22944b",
+    "draw": "82e5d7453cb5e3e2c76fc46ccfa463992028846e",
+    "sound": "6ae9595dbae2be68ca67c189a7e05d3a2f3c23df"
+  },
+  "drive a crane with a crate": {
+    "sim": "413b86e159d8a78a46448597857c387c537bbbc9",
+    "draw": "28d0d8a46fd7e71e8367ad2f329a9b2c3c2cb510",
+    "sound": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+  },
+  "ride a platform on a crane": {
+    "sim": "f184e670db06105207d8d1965b4ff791b659dfb1",
+    "draw": "fe21dc85f202d63d7026041ea12d44c35592347e",
+    "sound": "521873c5ff29c613e1c92cbae6a9580913c93532"
+  },
+  "swinging loads": {
+    "sim": "a28fd64b2df5c9969bfc7727edf17260c53f6499",
+    "draw": "be74c92c1e2e4a44a189ee250106eeed0fd195c8",
+    "sound": "dbbefbeab7a9358d56956cfb8ec3866cbea636c3"
+  },
+  "fall through glass": {
+    "sim": "6cde8b52826b1300d218955b3fba6f56558aaf42",
+    "draw": "dc60098da63705f11bceef9f273537b0f15a5b60",
+    "sound": "66252fd8935a763be2874208dcb5f943f32daf9c"
+  },
+  "sand under the hopper": {
+    "sim": "efc30302c53a94649623d58a290167d6cca3d86a",
+    "draw": "9d5cdf4decb4b99cd2560c910e9a0e424b224b54",
+    "sound": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+  },
+  "the deep mud hole": {
+    "sim": "a0bc664b44cf8e1e22737d9c8a58a1238f44994d",
+    "draw": "1fe5c19c7d9cdb485e1bfae527be8bf318276b2d",
+    "sound": "2a9d963188220c5daa35271867ee484346a46ad7"
+  },
+  "up against the ceiling plate": {
+    "sim": "0f49f4cd48f28b777fb3d19821580324e83a9131",
+    "draw": "af4de11f9c7569117b1d7de3d70f180e7014944b",
+    "sound": "4f675ba01f7ca8bbb87a7ad0a399a11a22151c06"
+  },
+  "walking the material patches": {
+    "sim": "9be6a63041d7da8deb84fa0949d5740e7287df89",
+    "draw": "5840887534298eb1032770f3c9855cdcc22c1a64",
+    "sound": "59c80d16dad052bd5809dbb4e50132a1af8f95c5"
+  }
+}

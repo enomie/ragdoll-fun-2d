@@ -1,9 +1,7 @@
 // Every language needs exactly the keys of the English source; t() falls back to English, then to the key.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../../src/locales/en.js';
-import '../../src/locales/de.js';
-import '../../src/js/i18n.js';
+import './load-game.mjs';
 const BR = globalThis.BR;
 
 test('german has exactly the keys of english', () => {

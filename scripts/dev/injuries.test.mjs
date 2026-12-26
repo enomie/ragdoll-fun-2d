@@ -1,13 +1,7 @@
 // Which crack a hard impact makes, and how it sounds; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/injuries.js';
-import '../../src/js/sound-bank.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I, N } = BR.PHYS;
 
 /** An upright figure facing right with one particle hitting a surface at speed v; runs until the injury is reported. */

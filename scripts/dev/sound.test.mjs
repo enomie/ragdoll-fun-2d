@@ -1,17 +1,7 @@
 // Sound synthesis, the event ring and the events the walking ragdoll makes; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './stub-listeners.mjs';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/materials.js';
-import '../../src/js/physics.js';
-import '../../src/js/levels.js';
-import '../../src/js/skeleton.js';
-import '../../src/js/ledge.js';
-import '../../src/js/control.js';
-import '../../src/js/sound-events.js';
-import '../../src/js/sound-bank.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, SOLE, N } = BR.PHYS, keys = BR.control.keys, KINDS = BR.soundEvents.KINDS;
 
 test('every material has every sound: finite, within range, deterministic, silent at both ends', () => {

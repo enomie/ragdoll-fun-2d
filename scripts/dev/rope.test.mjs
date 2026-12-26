@@ -1,9 +1,7 @@
 // The rope bends around the corners of any obstacle and unwraps again; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../../src/js/palette.js';
-import '../../src/js/physics.js';
-import '../../src/js/rope.js';
+import './load-game.mjs';
 const BR = globalThis.BR, H = BR.PHYS.I.HNA;
 
 const poly = (pts) => ({ n: pts.length, x: pts.map((p) => p[0]), y: pts.map((p) => p[1]) });

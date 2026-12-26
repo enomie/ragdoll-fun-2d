@@ -1,9 +1,7 @@
 // The ragdoll collides with slopes, triangles and other polygons; run with npm test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../../src/js/palette.js';
-import '../../src/js/polygon.js';
-import '../../src/js/physics.js';
+import './load-game.mjs';
 const BR = globalThis.BR, { SUB, RADIUS, N } = BR.PHYS;
 const out = { x: 0, y: 0, nx: 0, ny: 0 };
 
