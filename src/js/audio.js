@@ -1,7 +1,7 @@
 /* Ragdoll Fun — audio engine (Web Audio). Plays sound events (sound-events.js) with buffers of the sound bank (sound-bank.js).
  * voice (gain -> low pass -> panner) -> bus -> limiter -> master -> output. The voices are built once; per sound only the buffer source is new
- * (Web Audio allows a source to start only once). The context is created at the first pointer or key press, as browsers demand, and the buffers are
- * then built one material per task, so the game does not stall. */
+ * (Web Audio allows a source to start only once). The context is created and the buffers are built right after loading, one material per task, so
+ * that building does not stall the first step of the game; the context stays silent until the first pointer or key press, as browsers demand. */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
@@ -113,6 +113,7 @@
   }
 
   if (root.addEventListener) {
+    root.setTimeout(() => { if (!ctx) start(); }, 0); // once the page is there, before the player does anything
     for (const type of ['pointerdown', 'pointerup', 'keydown']) root.addEventListener(type, wake, { passive: true });
     if (root.document) root.document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
