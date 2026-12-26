@@ -23,7 +23,7 @@
     };
   }
 
-  /** game: { canvas, view, world, toWorld(event), reset(), toggleRope(slot), cutRope(slot), attachRope(x, y), setElastic(on), toggleSound(), toggleCrane(), toggleLang() } */
+  /** game: { canvas, view, world, toWorld(event), reset(), toggleRope(slot), cutRope(slot), attachRope(x, y), setElastic(on), toggleSound(), toggleCrane(), hookLoad(), toggleLang() } */
   function bind(game) {
     const cv = game.canvas, view = game.view, world = game.world, S = world.state;
 
@@ -50,6 +50,7 @@
     BR.hud.ropeTypeButtons().forEach(function (r) { r.addEventListener('change', function () { game.setElastic(r.value === 'elastic'); r.blur(); }); }); // blur: the arrow keys walk, they do not change the choice
     click('btn-sound', game.toggleSound);
     click('btn-crane', game.toggleCrane);
+    click('btn-hook', game.hookLoad);
     click('btn-lang', game.toggleLang);
 
     root.addEventListener('keydown', function (e) {
@@ -62,6 +63,7 @@
       // at the foot of a crane C takes its control, elsewhere it attaches a rope
       if ((e.key === 'c' || e.key === 'C') && !e.repeat && !view.aim.on && game.toggleCrane()) return;
       if (e.key === 'Escape') BR.craneControl.off();
+      if ((e.key === 'b' || e.key === 'B') && !e.repeat) game.hookLoad(); // only while a crane is driven
       if (e.key === 'c' || e.key === 'C') { const k = view.aim.on ? view.aim.slot : world.freeHand(); if (k >= 0) game.toggleRope(k); } // the first free hand
       if (e.key === 't' || e.key === 'T') game.setElastic(!S.elastic);
       if (e.key === 'x' || e.key === 'X') game.cutRope(0);

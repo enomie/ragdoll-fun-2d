@@ -95,6 +95,7 @@
 
   /** The obstacles that move: one per load one can stand on, kept in place by reset and step. Ropes pass them. */
   function decks(hangs) {
+    restore(hangs);
     const list = [];
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i];
@@ -107,6 +108,71 @@
       shape(h); list.push(h.deck);
     }
     return list;
+  }
+
+  /* A released load is a hang of its own, `free`: the same two points and the same deck, without trolley and cable; its x, y is where
+   * its pivot is. The crane keeps the bare hook. Both stay in the level's list until restore(). */
+
+  /** Give every crane its own load back and drop the free ones. */
+  function restore(hangs) {
+    for (let i = hangs ? hangs.length - 1 : -1; i >= 0; i--) {
+      const h = hangs[i];
+      if (h.free) hangs.splice(i, 1);
+      else if (h.own) { h.load = h.own; h.own = null; h.state = null; }
+    }
+  }
+
+  /** Move the load, its deck and the ropes anchored on it from hang `from` to hang `to`. */
+  function hand(from, to, ropes) {
+    to.load = from.load; to.deck = from.deck; from.deck = null;
+    if (to.deck) to.deck.hang = to;
+    for (let r = 0; ropes && r < ropes.length; r++) if (ropes[r].hang === from && ropes[r].onLoad) ropes[r].hang = to;
+  }
+
+  /** The crane lets go of its load, which keeps its speed. False with a bare hook. */
+  function release(hangs, h, ropes) {
+    if (h.load === 'hook') return false;
+    // two equal weights around its middle, as far apart as makes it turn like the box it is
+    const s = stateOf(h), L = LOADS[h.load], a = turn(h), sin = Math.sin(a), cos = Math.cos(a);
+    const mid = (L.top + L.h) / 2, r = Math.hypot(2 * L.w, L.h - L.top) / Math.sqrt(12);
+    // where a point v below the pivot is and was, on the line through pivot and weight
+    const k0 = (mid - r) / s.com, k1 = (mid + r) / s.com, on = (p, q, k) => p + (q - p) * k;
+    const state = { x0: on(s.x0, s.x1, k0), y0: on(s.y0, s.y1, k0), px0: on(s.px0, s.px1, k0), py0: on(s.py0, s.py1, k0),
+      x1: on(s.x0, s.x1, k1), y1: on(s.y0, s.y1, k1), px1: on(s.px0, s.px1, k1), py1: on(s.py0, s.py1, k1),
+      v0: mid - r, com: 2 * r, m0: L.mass / 2, m1: L.mass / 2, clear: s.clear };
+    const free = { free: true, x: s.x0, y: s.y0, drop: 0, state };
+    if (!h.own) h.own = h.load;
+    hand(h, free, ropes);
+    h.load = 'hook'; s.m1 = 0;
+    hangs.push(free);
+    return true;
+  }
+
+  const GRIP = 0.7, TILT = 0.35, STILL = 0.3; // m from the hook to a load's sling, rad a load may lean, m/s it may move to be hooked on
+  /** The free load that the bare hook of h can take: close, roughly upright and calm; or null. */
+  function reachable(hangs, h, dt) {
+    if (h.load !== 'hook') return null;
+    const s = stateOf(h);
+    let best = null, near = GRIP;
+    for (let i = 0; hangs && i < hangs.length; i++) {
+      const f = hangs[i];
+      if (!f.free) continue;
+      const q = f.state, p = pivot(f), far = Math.hypot(p.x - s.x0, p.y - s.y0);
+      if (far > near || Math.abs(turn(f)) > TILT || Math.hypot(q.x1 - q.px1, q.y1 - q.py1) > STILL * dt) continue;
+      best = f; near = far;
+    }
+    return best;
+  }
+
+  /** Put a free load on the crane's hook: the hook goes to the sling, the cable to that length. */
+  function hookOn(hangs, h, free, ropes) {
+    const q = free.state, L = LOADS[free.load], p = pivot(free), x = p.x, y = p.y, k = -q.v0 / q.com, k1 = ((L.top + L.h) / 2 - q.v0) / q.com;
+    const on = (a, b, t) => a + (b - a) * t;
+    h.drop = Math.max(0, Math.hypot(x - h.x, y - h.y) - PIVOT);
+    h.state = { x0: x, y0: y, px0: on(q.px0, q.px1, k), py0: on(q.py0, q.py1, k), x1: on(q.x0, q.x1, k1), y1: on(q.y0, q.y1, k1),
+      px1: on(q.px0, q.px1, k1), py1: on(q.py0, q.py1, k1), com: (L.top + L.h) / 2, m0: HOOK_MASS + CABLE_MASS * h.drop, m1: L.mass, clear: q.clear };
+    hand(free, h, ropes);
+    hangs.splice(hangs.indexOf(free), 1);
   }
 
   /** A load breaks (glass): what is left on the cable is the hook, and the ropes anchored on the load come off. decks() makes it whole again. */
@@ -162,17 +228,26 @@
   }
 
   /** The angle of a hanging cable, and of the load, which turns on the pivot by itself. */
-  const swing = (h) => { const s = stateOf(h); return Math.atan2(h.x - s.x0, s.y0 - h.y); };
+  const swing = (h) => { const s = stateOf(h); return h.free ? turn(h) : Math.atan2(h.x - s.x0, s.y0 - h.y); };
   const turn = (h) => { const s = stateOf(h); return s.m1 ? Math.atan2(s.x0 - s.x1, s.y1 - s.y0) : swing(h); };
+  /** Where the pivot of a load is. On the cable it is the first point; on a free load the points sit around its middle, the first one
+   *  `v0` below the pivot. The result is reused. */
+  const at0 = { x: 0, y: 0 };
+  function pivot(h) {
+    const s = stateOf(h), a = s.v0 ? turn(h) : 0;
+    at0.x = s.x0 + (s.v0 || 0) * Math.sin(a); at0.y = s.y0 - (s.v0 || 0) * Math.cos(a);
+    return at0;
+  }
+
   /** How much of the cable's length is missing between trolley and pivot: more than 0 only when something lifts the hook. */
-  const slack = (h) => { const s = stateOf(h); return Math.max(0, reach(h) - Math.hypot(s.x0 - h.x, s.y0 - h.y)); };
+  const slack = (h) => { const s = stateOf(h); return h.free ? 0 : Math.max(0, reach(h) - Math.hypot(s.x0 - h.x, s.y0 - h.y)); };
 
   /** Where the point (u across, v down) of a hang is now: from the trolley along the cable, or with `onLoad` from the pivot along the load.
    *  The result is reused. */
   const placed = { x: 0, y: 0 };
   function place(h, u, v, onLoad) {
     let x = h.x, y = h.y, a = swing(h);
-    if (onLoad) { const s = stateOf(h); x = s.x0; y = s.y0; a = turn(h); } else v -= slack(h);
+    if (onLoad) { const p = pivot(h); x = p.x; y = p.y; a = turn(h); } else v -= slack(h);
     const cos = Math.cos(a), sin = Math.sin(a);
     placed.x = x + u * cos - v * sin; placed.y = y + u * sin + v * cos;
     return placed;
@@ -199,30 +274,31 @@
     const L = h.load === 'hook' ? HOOK : LOADS[h.load], up = h.load === 'hook' ? PIVOT : 0, top = L.top - up, bottom = L.h - up;
     const floor = env.floor(), polys = env.polys, far = L.w + bottom + 0.1;
     let a = s.m1 ? turn(h) : swing(h), cos = Math.cos(a), sin = Math.sin(a);
+    const v0 = s.v0 || 0, ox = v0 * sin, oy = -v0 * cos; // from the first point to the pivot; both move as give() pushes
     const across = Math.ceil((2 * L.w) / SPACE), down = Math.ceil((bottom - top) / SPACE);
     for (let i = 0; i <= across; i++) {
       for (let j = 0; j <= down; j += i === 0 || i === across ? 1 : down) {
         const u = -L.w + (2 * L.w * i) / across, v = top + ((bottom - top) * j) / down;
-        const x = s.x0 + u * cos - v * sin, y = s.y0 + u * sin + v * cos;
+        const x = s.x0 + ox + u * cos - v * sin, y = s.y0 + oy + u * sin + v * cos;
         let ground = floor;
         if (env.sand) ground = Math.min(ground, env.sand.surface(x, h.y));
-        if (y > ground) give(s, u, v, cos, sin, 0, -1, y - ground);
+        if (y > ground) give(s, u, v - v0, cos, sin, 0, -1, y - ground);
         for (let k = 0; k < polys.length; k++) {
           const p = polys[k];
-          if (p !== h.deck && BR.polygon.push(p, x, y, 0, pushed)) give(s, u, v, cos, sin, pushed.nx, pushed.ny, Math.hypot(pushed.x - x, pushed.y - y));
+          if (p !== h.deck && BR.polygon.push(p, x, y, 0, pushed)) give(s, u, v - v0, cos, sin, pushed.nx, pushed.ny, Math.hypot(pushed.x - x, pushed.y - y));
         }
       }
     }
     for (let k = 0; k < polys.length; k++) { // a corner that pokes between two of those points
       const p = polys[k];
-      if (p === h.deck || p.x0 > s.x0 + far || p.x1 < s.x0 - far || p.y0 > s.y0 + far || p.y1 < s.y0 - far) continue;
+      if (p === h.deck || p.x0 > s.x0 + ox + far || p.x1 < s.x0 + ox - far || p.y0 > s.y0 + oy + far || p.y1 < s.y0 + oy - far) continue;
       for (let c = 0; c < p.n; c++) {
-        const dx = p.x[c] - s.x0, dy = p.y[c] - s.y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin;
+        const dx = p.x[c] - s.x0 - ox, dy = p.y[c] - s.y0 - oy, u = dx * cos + dy * sin, v = dy * cos - dx * sin;
         const left = u + L.w, right = L.w - u, above = v - top, below = bottom - v, m = Math.min(left, right, above, below);
         if (m <= 0) continue;
         // the load backs off through the side the corner is nearest to
         const nu = m === left ? 1 : m === right ? -1 : 0, nv = nu ? 0 : m === above ? 1 : -1;
-        give(s, u, v, cos, sin, nu * cos - nv * sin, nu * sin + nv * cos, m);
+        give(s, u, v - v0, cos, sin, nu * cos - nv * sin, nu * sin + nv * cos, m);
       }
     }
   }
@@ -239,7 +315,7 @@
         const rope = ropes[r];
         if (!rope.on || rope.hang !== h) continue;
         // on a load the pull is shared like on a lever between the pivot and the centre of mass
-        const low = rope.onLoad && s.m1 ? Math.max(0, Math.min(1, rope.v / s.com)) : 0;
+        const low = rope.onLoad && s.m1 ? Math.max(0, Math.min(1, (rope.v - (s.v0 || 0)) / s.com)) : 0;
         fx0 += rope.fx * (1 - low); fy0 += rope.fy * (1 - low); fx1 += rope.fx * low; fy1 += rope.fy * low;
       }
       let x = s.x0, y = s.y0;
@@ -251,7 +327,7 @@
       const w0 = 1 / s.m0, w1 = s.m1 ? 1 / s.m1 : 0;
       for (let n = 0; n < 4; n++) {
         let dx = s.x0 - h.x, dy = s.y0 - h.y, d = Math.hypot(dx, dy);
-        if (d > reach(h)) { s.x0 = h.x + (dx * reach(h)) / d; s.y0 = h.y + (dy * reach(h)) / d; }
+        if (!h.free && d > reach(h)) { s.x0 = h.x + (dx * reach(h)) / d; s.y0 = h.y + (dy * reach(h)) / d; }
         if (!s.m1) break;
         dx = s.x1 - s.x0; dy = s.y1 - s.y0; d = Math.hypot(dx, dy) || 1e-9;
         const k = (d - s.com) / d / (w0 + w1);
@@ -259,6 +335,7 @@
       }
       s.touch = false;
       if (env) solid(h, s, env);
+      if (h.free) { const p = pivot(h); h.x = p.x; h.y = p.y; }
       shape(h, true);
     }
   }
@@ -276,11 +353,12 @@
       if (h === rider) continue;
       if (Math.abs(d.x[0] - s.x0) > 5 || Math.abs(d.y[0] - s.y0) > 5) continue;
       // the hook over a deck is left out: between the two a limb gets caught
-      for (let part = h.load === 'hook' ? 1 : 0; part < (h.deck ? 1 : 2); part++) {
+      for (let part = h.load === 'hook' ? 1 : 0; part < (h.deck || h.free ? 1 : 2); part++) {
         const onLoad = part === 0, box = onLoad ? LOADS[h.load] : HOOK, up = onLoad ? 0 : PIVOT;
         const a = onLoad ? turn(h) : swing(h), cos = Math.cos(a), sin = Math.sin(a), top = box.top - up, bottom = box.h - up;
+        const v0 = s.v0 || 0, from = pivot(h), x0 = from.x, y0 = from.y;
         for (let p = 0; p < d.x.length; p++) {
-          const dx = d.x[p] - s.x0, dy = d.y[p] - s.y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin, r = R[p];
+          const dx = d.x[p] - x0, dy = d.y[p] - y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin, r = R[p];
           if (u <= -box.w - r || u >= box.w + r || v <= top - r || v >= bottom + r) continue;
           if (holdsOn(ropes, h, p)) continue;
           let nu = u - Math.max(-box.w, Math.min(box.w, u)), nv = v - Math.max(top, Math.min(bottom, v)), depth = Math.hypot(nu, nv);
@@ -297,7 +375,7 @@
             depth = Math.min(side, end) + r;
           }
           const nx = nu * cos - nv * sin, ny = nu * sin + nv * cos;
-          const low = onLoad && s.m1 ? Math.max(0, Math.min(1, v / s.com)) : 0;
+          const low = onLoad && s.m1 ? Math.max(0, Math.min(1, (v - v0) / s.com)) : 0;
           const w0 = (1 - low) / s.m0, w1 = s.m1 ? low / s.m1 : 0;
           const wh = w0 * (1 - low) + w1 * low, wp = posed ? 1 / AS_WALL : 1 / d.m[p];
           const vx = (s.x0 - s.px0) * (1 - low) + (s.x1 - s.px1) * low, vy = (s.y0 - s.py0) * (1 - low) + (s.y1 - s.py1) * low;
@@ -331,8 +409,9 @@
   function snagged(hangs, d) {
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i], s = stateOf(h), a = turn(h), cos = Math.cos(a), sin = Math.sin(a), L = LOADS[h.load];
+      const from = pivot(h);
       for (let p = 0; p < d.x.length; p++) {
-        const dx = d.x[p] - s.x0, dy = d.y[p] - s.y0, u = dx * cos + dy * sin, v = dy * cos - dx * sin;
+        const dx = d.x[p] - from.x, dy = d.y[p] - from.y, u = dx * cos + dy * sin, v = dy * cos - dx * sin;
         // below its upper side: what only lies on top is not caught
         if (Math.abs(u) < L.w + SNAG && v > L.top + SNAG && v < L.h + SNAG) return h;
       }
@@ -360,7 +439,7 @@
   function hung(hangs, x, y) {
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i];
-      for (let k = h.load === 'hook' ? 1 : 0; k < 2; k++) {
+      for (let k = h.load === 'hook' ? 1 : 0; k < (h.free ? 1 : 2); k++) {
         const onLoad = k === 0, a = onLoad ? turn(h) : swing(h), box = onLoad ? LOADS[h.load] : HOOK;
         const from = place(h, 0, onLoad ? 0 : h.drop, onLoad), cos = Math.cos(a), sin = Math.sin(a), dx = x - from.x, dy = y - from.y;
         const u = dx * cos + dy * sin, v = dy * cos - dx * sin;
@@ -429,6 +508,11 @@
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i];
       if (h.x + 3 < x0 || h.x - 3 > x1 || h.y + h.drop + 3 < y0 || h.y > y1) continue;
+      if (h.free) {
+        const p = pivot(h);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(turn(h)); BR.loads.draw(ctx, h.load, colors, true); ctx.restore();
+        continue;
+      }
       ctx.fillStyle = colors.ring; ctx.fillRect(h.x - 0.3, h.y, 0.6, 0.2); // the trolley
       const a = swing(h), length = h.drop - slack(h);
       ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(a);
@@ -467,5 +551,5 @@
     if (color) ctx.fill();
   }
 
-  BR.mounts = { anchor, follow, place, reset, step, collide, weights, decks, shatter, deckAt, load, snagged, draw, drawHangs, swing, turn, LOADS, PIVOT };
+  BR.mounts = { anchor, follow, place, reset, step, collide, weights, decks, shatter, deckAt, load, snagged, draw, drawHangs, swing, turn, release, pivot, reachable, hookOn, restore, LOADS, PIVOT };
 })(typeof window !== 'undefined' ? window : globalThis);

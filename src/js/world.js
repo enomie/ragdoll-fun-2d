@@ -49,6 +49,7 @@
     /** Build the level anew and put the ragdoll at S.spot or the start. */
     function reset() {
       view.aim.on = false;
+      BR.mounts.restore(level.hangs);
       BR.craneControl.reset(level.hangs); // before the decks are shaped
       lists = BR.obstacles.make(BR.shapesOf(level).concat(BR.sand.hopperShapes(level)), BR.mounts.weights(level.mounts).concat(BR.mounts.decks(level.hangs))); // anew: broken glass is whole again
       shapes = lists.shapes; walk = lists.walk; solids = lists.solids; soft = lists.soft;
@@ -150,7 +151,7 @@
       const at = BR.control.footing(d), rider = at && BR.mounts.deckAt(level.hangs, at.x, at.y);
       let u = 0, v = 0;
       if (rider) {
-        const h = rider.state, a = BR.mounts.turn(rider), dx = at.x - h.x0, dy = at.y - h.y0;
+        const h = BR.mounts.pivot(rider), a = BR.mounts.turn(rider), dx = at.x - h.x, dy = at.y - h.y;
         u = dx * Math.cos(a) + dy * Math.sin(a); v = dy * Math.cos(a) - dx * Math.sin(a);
       }
       BR.mounts.step(level.hangs, S.ropes, SUB, S.env);

@@ -26,9 +26,9 @@
       } },
     pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750, mat: 'metal',
       // seen end on, three below and two in their gaps, in a sling that runs from the hook around the whole bundle
-      whole: function (ctx, colors, l) {
+      whole: function (ctx, colors, l, loose) {
         const r = 0.3, y0 = l.top + r, y1 = y0 + r * Math.sqrt(3), R = r + SLING / 2, turns = Math.PI / 180;
-        const apex = TOP - BEND / 2, leg = Math.atan2(apex - y0, r) - Math.acos(R / Math.hypot(r, apex - y0)); // the angle at which a leg leaves the upper left pipe
+        const apex = loose ? l.top - SLING : TOP - BEND / 2, leg = Math.atan2(apex - y0, r) - Math.acos(R / Math.hypot(r, apex - y0)); // the angle at which a leg leaves the upper left pipe
         for (let i = 0; i < 5; i++) {
           const x = i < 3 ? (i - 1) * 2 * r : (i * 2 - 7) * r, y = i < 3 ? y1 : y0;
           ctx.fillStyle = colors.pipes; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
@@ -90,10 +90,12 @@
       } },
     ball: { w: 0.625, top: 0.5, h: 1.75, mass: 2200, mat: 'metal', round: true,
       // a wrecking ball on one chain from the hook's bowl, no sling
-      whole: function (ctx, colors, l) {
-        ctx.strokeStyle = colors.sling; ctx.lineWidth = SLING; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0, TOP); ctx.lineTo(0, l.top); ctx.stroke(); ctx.lineCap = 'butt';
+      whole: function (ctx, colors, l, loose) {
         ctx.fillStyle = colors.ball; ctx.beginPath(); ctx.arc(0, l.top + l.w, l.w, 0, 2 * Math.PI); ctx.fill();
+        ctx.strokeStyle = colors.sling; ctx.lineWidth = SLING; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, l.top);
+        if (loose) ctx.quadraticCurveTo(l.w * 0.7, l.top - SLING, l.w * 0.95, l.top + l.w * 0.55); // the chain lies over the ball
+        else ctx.lineTo(0, TOP);
+        ctx.stroke(); ctx.lineCap = 'butt';
       } },
     drum: { w: 0.875, top: 0.375, h: 2.125, mass: 500, mat: 'wood', deck: true, round: true, ends: [[-0.375, 0.5], [0.375, 0.5]],
       points: [[-0.375, 0.375], [0.375, 0.375], [0.875, 0.875], [0.875, 1.625], [0.375, 2.125], [-0.375, 2.125], [-0.875, 1.625], [-0.875, 0.875]],
@@ -110,14 +112,21 @@
       body: function (ctx, colors, l) { outline(ctx, l.points, colors.brick); } },
   };
 
-  /** Draw a load with what it hangs on, the pivot at (0, 0). */
-  function draw(ctx, kind, colors) {
+  /** Draw a load with what it hangs on, the pivot at (0, 0). `loose`: it is off the hook, its sling lies slack on it. */
+  function draw(ctx, kind, colors, loose) {
     const l = ALL[kind];
-    if (l.whole) { l.whole(ctx, colors, l); return; }
+    if (l.whole) { l.whole(ctx, colors, l, loose); return; }
     if (!l.body) return;
     // the sling: one rope from the load up through the hook's bowl and down again
     const ends = l.ends || [[-l.w * 0.75, l.top + 0.06], [l.w * 0.75, l.top + 0.06]], a = ends[0], b = ends[1];
     ctx.strokeStyle = colors.sling; ctx.lineWidth = SLING; ctx.lineCap = 'round';
+    if (loose) { // over the load: a loop fallen to one side
+      l.body(ctx, colors, l);
+      ctx.strokeStyle = colors.sling; ctx.lineWidth = SLING;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(a[0] / 2, l.top - 2 * SLING, l.w * 0.2, l.top - SLING / 2);
+      ctx.quadraticCurveTo(b[0] * 0.8, l.top - 3 * SLING, b[0], b[1]); ctx.stroke(); ctx.lineCap = 'butt';
+      return;
+    }
     const w = (b[0] - a[0]) / 2, apex = TOP - BEND * (Math.hypot(w, (a[1] + b[1]) / 2) / w - 1); // where the two straight legs would meet, so that the round stays in the bowl
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.arcTo(0, apex, b[0], b[1], BEND); ctx.lineTo(b[0], b[1]);
     ctx.stroke(); ctx.lineCap = 'butt';

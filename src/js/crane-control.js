@@ -44,6 +44,22 @@
   }
   const off = () => { on = null; };
 
+  /** What the hook button would do now: 'release', 'attach', 'none' (nothing in reach), or null while no crane is driven. */
+  function hookState(hangs) {
+    if (!on) return null;
+    return on.load !== 'hook' ? 'release' : BR.mounts.reachable(hangs, on, BR.PHYS.SUB) ? 'attach' : 'none';
+  }
+  /** Release what hangs on the driven crane, or take the load its bare hook reaches. */
+  function hook(hangs, ropes) {
+    if (!on) return;
+    if (!BR.mounts.release(hangs, on, ropes)) {
+      const free = BR.mounts.reachable(hangs, on, BR.PHYS.SUB);
+      if (!free) return;
+      BR.mounts.hookOn(hangs, on, free, ropes);
+    }
+    vd = 0; stood = false;
+  }
+
   const toward = (v, goal, step) => (v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step));
 
   /** Move trolley and cable of the driven crane; after switching off they run out. */
@@ -105,5 +121,5 @@
     }
   }
 
-  BR.craneControl = { reset, near, toggle, off, update, draw, active: () => on };
+  BR.craneControl = { reset, near, toggle, off, hook, hookState, update, draw, active: () => on };
 })(typeof window !== 'undefined' ? window : globalThis);

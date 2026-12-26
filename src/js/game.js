@@ -43,9 +43,10 @@
   // what the player does
   const act = (change) => (...args) => { change(...args); updateHud(); };
   const toggleCrane = () => BR.craneControl.toggle(world.level().hangs, S.doll, view.floorY);
+  const hookLoad = () => BR.craneControl.hook(world.level().hangs, S.ropes);
   function toWorld(e) { return { x: (e.clientX - view.w / 2) / view.ppm + view.camX, y: e.clientY / view.ppm + view.camY }; }
   BR.input.bind({
-    canvas: cv, view, world, toWorld, reset, toggleCrane,
+    canvas: cv, view, world, toWorld, reset, toggleCrane, hookLoad,
     attachRope: act(world.attachRope), toggleRope: act(world.toggleRope), cutRope: act(world.cutRope), setElastic: act(world.setElastic),
     toggleSound: act(() => BR.audio.setMuted(!BR.audio.muted())),
     toggleLang: act(() => { BR.nextLang(); BR.hud.relabel(); BR.screen.relabel(); }),

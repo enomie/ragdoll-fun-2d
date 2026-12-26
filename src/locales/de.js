@@ -34,5 +34,7 @@
     'screen.turn': 'Bitte dreh dein Gerät ins Querformat.',
     'hud.craneOn': 'Kransteuerung ein',
     'hud.craneOff': 'Kransteuerung aus',
+    'hud.release': 'Last lösen',
+    'hud.hookOn': 'Last anhängen',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

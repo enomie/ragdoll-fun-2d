@@ -17,6 +17,8 @@ Every crane of the level has a trolley with something on its hook (`hangs` in `l
 | `C` at the crane foot | crane control on / off |
 | `C` anywhere else | attach a rope, as before (the rope buttons work everywhere) |
 | `Escape` | crane control off |
+| `B` while driving | release what hangs on the hook, or hook on a load |
+| on-screen hook button, while driving | the same; off while there is nothing to do |
 | Arrow Up / Down | take the cable in / let it out |
 | Arrow Left / Right | trolley along the jib |
 | on-screen button, shown at the crane foot | crane control on / off (touch) |
@@ -39,6 +41,14 @@ By touch the arrow buttons drive, as the arrow keys do.
 - The cable tells the control: hanging loose, the load stands on something and no more is let out; drawn longer than it is, the load is stuck and trolley and winch stop pulling that way.
 - Riding a crate or beam: not while driving, since the figure has to stand at the foot. Ropes anchored on a hang keep moving with it, also after control is off.
 - A reset puts trolley and cable back where the level has them.
+
+## Release and hook on
+
+- **Release** at any time, also in mid-air. The load falls on its own and keeps the speed of its swing; ropes anchored on it stay on it.
+- **Hook on:** drive the bare hook to a load that lies free: close to its sling, roughly upright and calm (limits in `mounts.js`). Any crane takes any load it reaches.
+- A free load is a hang of its own without cable (`mounts.js`): same collider, deck and rope anchors. Balls, pipes and buckets are no decks, so free they can overlap other loads.
+- The sling belongs to the load and lies slack on a free one (`loads.js`). The figure ties nothing.
+- A reset gives every crane its own load back.
 
 ## Control box
 
@@ -73,18 +83,10 @@ The rules of the game apply: fixed sub-steps, key state only, no allocations per
 - lowering stops with the load standing on the floor and on an obstacle
 - no load gets into an obstacle
 - a reset restores the level's positions
+- every load falls, comes to rest and is taken up again
+- only the driving player releases and hooks on
 - the same input gives the same run
 
 ## Open
 
 - Sound of winch and trolley.
-
-## Planned: release and hook on (not built)
-
-- `B` and a button on the screen, only while driving: one action, release or hook on, whichever applies; the button says which.
-- Release: at any time, also in mid-air. The load then falls on its own and keeps the speed of its swing.
-- Hook on: drive the empty hook to a load that stands; possible only within reach of it.
-- The sling belongs to the load: it lies slack on a released load and slips into the hook again. The figure does not tie anything.
-- Needs loads that exist without a cable: they fall, come to rest and collide; decks stay walkable, glass breaks on a hard landing.
-- To settle when building: hooking on a tipped load (proposal: only if roughly upright), any crane taking any load within its reach (proposal: yes).
-

@@ -121,3 +121,44 @@ test('every trolley starts and stays between its cab and the tip of that arm', (
     assert.ok(cab.x0 > mid ? a === cab.x1 : b === cab.x0, `the trolley of the ${h.load} at ${h.x - left} m ends at the cab`);
   }
 });
+
+test('a released load falls, comes to rest and is taken up again by the hook', () => {
+  for (const load of hangs.map((h) => h.load)) {
+    const s = setup(), count = hangs.length, h = hangs.find((x) => x.load === load);
+    BR.mounts.release(hangs, h, s.env.ropes);
+    const free = hangs[hangs.length - 1];
+    assert.equal(h.load, 'hook');
+    assert.equal(free.load, load);
+    s.run(12);
+    const q = free.state, x = q.x0, y = q.y0;
+    s.run(1);
+    assert.ok(Math.hypot(q.x0 - x, q.y0 - y) < 0.03, load + ' rests');
+    assert.ok(q.y0 < floorY, load + ' is above the floor');
+    BR.mounts.restore(hangs);
+    assert.equal(hangs.length, count);
+    assert.equal(h.load, load);
+  }
+});
+
+test('only the driving player releases, and hooks on again within reach', () => {
+  const s = setup(), load = crane.load;
+  C.hook(hangs, []);
+  assert.equal(crane.load, load, 'nothing without the control');
+  C.toggle(hangs, s.d, floorY);
+  keys.down = true; s.run(12); keys.down = false; s.run(3);
+  assert.equal(C.hookState(hangs), 'release');
+  C.hook(hangs, []);
+  assert.equal(crane.load, 'hook');
+  s.run(4);
+  keys.down = true; s.run(4); keys.down = false; s.run(3);
+  assert.equal(C.hookState(hangs), 'attach');
+  const free = hangs.find((h) => h.free), deck = free.deck;
+  C.hook(hangs, []);
+  assert.equal(crane.load, load);
+  assert.equal(crane.deck, deck);
+  assert.ok(!hangs.some((h) => h.free));
+  const up = crane.state.y0;
+  keys.up = true; s.run(3);
+  assert.ok(crane.state.y0 < up - 2, 'lifted');
+  BR.mounts.restore(hangs);
+});

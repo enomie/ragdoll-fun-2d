@@ -38,8 +38,20 @@
   }
 
   let craneShown = ''; // state of the crane button
+  let hookShown = null;
+  /** The hook button: shown while a crane is driven, off while there is nothing to release or take. */
+  function updateHook(hangs) {
+    const state = BR.craneControl.hookState(hangs);
+    if (state === hookShown) return;
+    hookShown = state;
+    const b = document.getElementById('btn-hook');
+    b.hidden = !state; b.disabled = state === 'none';
+    if (state) label(b, state === 'release' ? 'hud.release' : 'hud.hookOn');
+  }
+
   /** The crane button shows up at the foot of a crane and while one is driven. */
   function updateCrane(hangs, doll, floorY) {
+    updateHook(hangs);
     const on = !!BR.craneControl.active(), state = on ? 'on' : BR.craneControl.near(hangs, doll, floorY) ? 'near' : 'away';
     if (state === craneShown) return;
     craneShown = state;
@@ -49,7 +61,7 @@
   }
 
   /** After a change of language: the crane button takes its label anew at the next frame. */
-  function relabel() { craneShown = ''; }
+  function relabel() { craneShown = ''; hookShown = null; }
 
   BR.hud = { update, updateCrane, relabel, ATTACH, ropeTypeButtons, pads };
 })(typeof window !== 'undefined' ? window : globalThis);
