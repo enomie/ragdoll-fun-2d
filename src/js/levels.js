@@ -7,6 +7,7 @@
  * facades = house fronts behind everything { x0, x1, storeys }, nothing collides with them.
  * mounts = cranes, posts and chains right behind the action { x0, y0, x1, y1, kind }: they take rope anchors; only the weights of the cranes collide (mounts.js).
  * Every box and poly may name its material (`mat`, materials.js; default concrete), a level the material of its floor (`floor`, default earth).
+ * signs = caution signs, only drawn (signs.js): sign(name, x, height) on a signpost, plate(name, x, height) bare.
  * spots = test spots { name: { x, y } } besides start: `?spot=<name>` or BR.dev.film starts the ragdoll there (dev.js). */
 (function (root) {
   'use strict';
@@ -26,6 +27,20 @@
   const box = (x0, x1, h0, h1, mat) => ({ x0: LEFT + x0, y0: GROUND - h1, x1: LEFT + x1, y1: GROUND - h0, mat });
   const poly = (x, heights, mat) => ({ x: x.map((v) => LEFT + v), y: heights.map((h) => GROUND - h), mat });
   const at = (x, height) => ({ x: LEFT + x, y: GROUND - height });
+  // a caution sign (a name of BR.signs.SIGNS): on a signpost standing at this height, or bare with its lower edge there
+  const sign = (name, x, height) => Object.assign(at(x, height || 0), { name, post: true });
+  const plate = (name, x, height) => Object.assign(sign(name, x, height), { post: false });
+  // all signs of the test ground, one line each
+  const signs = [
+    sign('helmet', 6),
+    sign('load', 23),
+    sign('gloves', 67.5),
+    sign('slippery', 271),
+    sign('goggles', 276.5),
+    sign('mask', 299.5),
+    sign('ears', 437),
+    sign('fire', 462),
+  ];
   const block = (x, height, width) => box(x, x + width, 0, height); // a concrete block standing on the floor
   const facade = (x0, x1, storeys) => ({ x0: LEFT + x0, x1: LEFT + x1, storeys });
   const bed = (x0, x1, heap) => ({ x0: LEFT + x0, x1: LEFT + x1, y: GROUND, heap: heap.map(([x, h]) => [LEFT + x, h]) });
@@ -137,6 +152,7 @@
       w: WIDTH, h: BR.LEVEL_H, floor: 'earth', start: at(2, 0),
       facades: [facade(446, 456, 10), facade(464, 471, 4)],
       mounts, hangs,
+      signs,
       // a heap of sand and a container with a hopper above it (click its flap)
       sand: [bed(302, 307.75, [[302, 0.25], [305, 1.75], [307.5, 0]]), bed(308, 312, [[308, 0.75], [312, 0.75]])],
       hoppers: [{ x: LEFT + 310, y: GROUND - 5, bed: 1, amount: 4 }],

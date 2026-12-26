@@ -41,7 +41,7 @@
       seen.push({ t: +t.toFixed(2), mode: BR.control.mode(), x: +((d.x[I.HIPA] + d.x[I.HIPB]) / 2).toFixed(2), y: +((d.y[I.HIPA] + d.y[I.HIPB]) / 2).toFixed(2) });
     }
     keys.left = keys.right = keys.run = keys.up = keys.down = false;
-    sc.setTransform(dpr, 0, 0, dpr, 0, 0); sc.font = '14px system-ui'; sc.fillStyle = BR.PAL.g4; sc.strokeStyle = BR.PAL.g7; sc.lineWidth = 1;
+    sc.setTransform(dpr, 0, 0, dpr, 0, 0); sc.font = "14px 'Roboto Condensed', sans-serif"; sc.fillStyle = BR.PAL.g4; sc.strokeStyle = BR.PAL.g7; sc.lineWidth = 1;
     for (let n = 0; n < frames; n++) {
       const x = (n % cols) * w, y = Math.floor(n / cols) * h;
       sc.strokeRect(x, y, w, h); sc.fillText(seen[n].t + ' s  ' + seen[n].mode, x + 8, y + h - 8);

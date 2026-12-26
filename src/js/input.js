@@ -4,7 +4,7 @@
   'use strict';
   const BR = (root.BR = root.BR || {});
 
-  /** game: { canvas, view, world, toWorld(event), reset(), toggleRope(slot), cutRope(slot), attachRope(x, y), setElastic(on), toggleSound(), toggleCrane() } */
+  /** game: { canvas, view, world, toWorld(event), reset(), toggleRope(slot), cutRope(slot), attachRope(x, y), setElastic(on), toggleSound(), toggleCrane(), toggleLang() } */
   function bind(game) {
     const cv = game.canvas, view = game.view, world = game.world, S = world.state;
 
@@ -31,6 +31,7 @@
     BR.hud.ropeTypeButtons().forEach(function (r) { r.addEventListener('change', function () { game.setElastic(r.value === 'elastic'); r.blur(); }); }); // blur: the arrow keys walk, they do not change the choice
     click('btn-sound', game.toggleSound);
     click('btn-crane', game.toggleCrane);
+    click('btn-lang', game.toggleLang);
 
     root.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey || BR.screen.blocked()) return; // Cmd+R reloads, it does not also reset

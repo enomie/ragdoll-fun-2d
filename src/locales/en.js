@@ -4,7 +4,17 @@
   const BR = (root.BR = root.BR || {});
   (BR.locales = BR.locales || {}).en = {
     'app.title': 'Ragdoll Fun',
+    'sign.caution': 'CAUTION',
+    'sign.helmet': 'WEAR SAFETY HELMET',
+    'sign.load': 'SUSPENDED LOAD',
+    'sign.gloves': 'WEAR GLOVES',
+    'sign.goggles': 'WEAR SAFETY GOGGLES',
+    'sign.ears': 'WEAR EAR PROTECTION',
+    'sign.mask': 'WEAR DUST MASK',
+    'sign.fire': 'FIRE HAZARD',
+    'sign.slippery': 'SLIPPERY',
     'hud.reset': 'Reset',
+    'hud.language': 'Switch language',
     'hud.walkLeft': 'Walk left',
     'hud.walkRight': 'Walk right',
     'hud.jump': 'Jump / climb up',

@@ -1,6 +1,10 @@
 src/
 ├─ css/
 │  └─ style.css
+├─ fonts/
+│  ├─ LICENSE.txt
+│  ├─ roboto-condensed-latin-ext.woff2
+│  └─ roboto-condensed-latin.woff2
 ├─ icons/
 │  ├─ app-180.png
 │  ├─ app-192.png
@@ -47,6 +51,7 @@ src/
 │  ├─ scenery.js
 │  ├─ screen.js
 │  ├─ shards.js
+│  ├─ signs.js
 │  ├─ skeleton.js
 │  ├─ sound-bank.js
 │  ├─ sound-events.js

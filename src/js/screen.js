@@ -28,7 +28,7 @@
     try { const p = call(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* not supported */ }
   }
 
-  BR.screen = { blocked, immersive, swallows };
+  BR.screen = { blocked, immersive, swallows, relabel: () => {} }; // relabel: after a change of language
   if (!doc || !doc.getElementById) return;
 
   const el = doc.documentElement, button = doc.getElementById('btn-fullscreen');
@@ -105,6 +105,7 @@
 
   const portrait = media(PORTRAIT);
   if (portrait) { if (portrait.addEventListener) portrait.addEventListener('change', updateNotice); else portrait.addListener(updateNotice); }
+  BR.screen.relabel = updateButton;
   updateButton();
   updateNotice();
 })(typeof window !== 'undefined' ? window : globalThis);

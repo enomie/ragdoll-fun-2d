@@ -26,6 +26,9 @@
     const ropeTypes = ropeTypeButtons();
     ropeTypes[S.elastic ? 1 : 0].checked = true;
     ropeTypes.forEach(function (r) { const key = r.value === 'elastic' ? 'hud.elastic' : 'hud.normal'; label(r.parentNode, key); r.setAttribute('aria-label', BR.t(key)); });
+    const lang = document.getElementById('btn-lang');
+    lang.textContent = BR.getLang().toUpperCase();
+    label(lang, 'hud.language');
     // icon buttons: their text is only the label (tooltip, screen reader)
     const sound = document.getElementById('btn-sound'), muted = BR.audio.muted();
     sound.classList.toggle('muted', muted);
@@ -45,5 +48,8 @@
     label(b, on ? 'hud.craneOff' : 'hud.craneOn');
   }
 
-  BR.hud = { update, updateCrane, ATTACH, ropeTypeButtons, pads };
+  /** After a change of language: the crane button takes its label anew at the next frame. */
+  function relabel() { craneShown = ''; }
+
+  BR.hud = { update, updateCrane, relabel, ATTACH, ropeTypeButtons, pads };
 })(typeof window !== 'undefined' ? window : globalThis);

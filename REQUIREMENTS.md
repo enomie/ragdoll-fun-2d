@@ -49,6 +49,10 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 Character system: [docs/active-ragdoll.md](docs/active-ragdoll.md) (states, layers, roadmap).
 
+## Signs
+
+- Caution signs (yellow, header bar, icon, message), in German and English, placed by coordinates, bare or on a signpost with a plastic foot; the first one asks to wear a hard hat ([docs/signs.md](docs/signs.md)) — **done** (`signs.js`).
+
 ## Construction site and layers
 
 - The level is a construction site up into space. Layers from front to back: obstacles; mounts right behind them, moving with them; distance layers; sky — **done** (`mounts.js`, `scenery.js`).
@@ -118,7 +122,7 @@ Built in this order, each step playable on its own: materials and test level, ph
 
 ## Project setup (guidelines)
 
-- English code and docs; UI texts via i18n with English source and German translation — **done** (`src/locales/`, `src/js/i18n.js`; locale files are plain scripts, not JSON, so file:// keeps working).
+- English code and docs; UI texts via i18n with English source and German translation — **done** (`src/locales/`, `src/js/i18n.js`; locale files are plain scripts, not JSON, so file:// keeps working). A button at the top right switches the language — **done**.
 - Vocabulary in `docs/vocabulary.md` — **done**.
 - Git repo, branch workflow, backup and src-tree scripts — **done**.
 - Vitest, `npm run build` runs tests first, `dist/` deployable to a plain Apache/PHP server from any folder (relative base) — **open** (no build yet).

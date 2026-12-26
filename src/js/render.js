@@ -152,6 +152,7 @@
     ctx.beginPath(); ctx.rect(view.left - BR.scenery.WALL, view.floorY - under, view.right - view.left + 2 * BR.scenery.WALL, Math.max(view.levelH, view.camY + view.h / view.ppm) - view.floorY + under); // under the walls too, down to the screen edge
     fillMaterial(ctx, BR.materials[view.floorMat]);
     drawShapes(ctx, shapes); // obstacles: flat fills by material
+    BR.signs.draw(ctx, view.signs); // in front of what they stand on, behind the ropes and the ragdoll
     // ropes: attached (anchor to hold) and the one being aimed (hold to pointer)
     for (let k = 0; k < ropes.length; k++) {
       const rope = ropes[k];

@@ -21,3 +21,11 @@ test('an unknown language falls back to english', () => {
   BR.setLang('xx');
   assert.equal(BR.getLang(), 'en');
 });
+
+test('the language button goes through the languages and round again', () => {
+  BR.setLang('en');
+  BR.nextLang();
+  assert.equal(BR.getLang(), 'de');
+  BR.nextLang();
+  assert.equal(BR.getLang(), 'en');
+});

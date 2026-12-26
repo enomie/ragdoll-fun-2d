@@ -45,6 +45,8 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | rope pull | the force of a rope as a share of the body weight (`Ragdoll.pull`, smoothed) | tension, load |
 | reel in | a slack rope winds in while another rope pulls, until it is taut too (`BR.reelIn`) | tighten |
 | helmet | the orange hard hat on the head; the longer front of its brim shows where the ragdoll faces | cap, hat, nose tip |
+| sign | a drawn caution sign: plate, header, icon, message (`docs/signs.md`) | board, panel, billboard |
+| signpost / sign foot | the tube a sign can stand on / the plastic base of that tube | sign pole, stand, pedestal |
 | material | what an obstacle or the floor is made of: `concrete`, `metal`, `wood`, `plastic`, `glass`, `earth`, `mud`, `ice` (`BR.materials`); field `mat` | surface type, texture, substance |
 | material palette | all materials with their look and behaviour (`BR.materials`) | colour set |
 | material tests | the patches and blocks of every material in a row at the start of the level | material yard |

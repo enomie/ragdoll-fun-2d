@@ -7,7 +7,8 @@
 ```bash
 npm install    # once
 npm start      # dev server (port and network access: see vite.config.js)
-npm test       # all tests, including the golden run of the whole game
+npm test       # only the tests the changes since main need
+npm run test:all   # all tests, including the golden run of the whole game
 npm run check:palette
 npm run tree   # regenerate src/src-tree.txt
 npm run backup # copy key files into .backups/
@@ -16,7 +17,7 @@ npm run icons  # draw the app icons (src/icons/) from the palette
 
 ## Controls
 
-- Screen: reset (top left), sound and fullscreen (top right) are bare icons, the rope buttons and the rope type (icons: straight rope or waved elastic rope) sit centred at the bottom: the left hand, the rope type, the right hand. Every button is a square tile of one size. A hand shows its letter (attach) or scissors (cut); the full names are the tooltips. Icons: the rope types are our own, the others come from [Tabler Icons](https://tabler.io/icons) ([MIT licence](src/icons/tabler-license.txt)).
+- Screen: reset (top left), language (its two letters), sound and fullscreen (top right) are bare icons, the rope buttons and the rope type (icons: straight rope or waved elastic rope) sit centred at the bottom: the left hand, the rope type, the right hand. Every button is a square tile of one size. A hand shows its letter (attach) or scissors (cut); the full names are the tooltips. Icons: the rope types are our own, the others come from [Tabler Icons](https://tabler.io/icons) ([MIT licence](src/icons/tabler-license.txt)).
 - Mouse / touch: drag any body part and throw it.
 - Arrow buttons: left and right at the bottom left, down (crouch, let down) and up (jump, climb, pull up) at the bottom right; they act like the arrow keys, several at once, also while driving a crane.
 - Fullscreen: the icon at the top right or `F`. An iPhone has no fullscreen for web pages: there the icon tells how to add the game to the home screen, from where it starts without browser bars. See *Screen and browser*.
@@ -29,7 +30,7 @@ npm run icons  # draw the app icons (src/icons/) from the palette
 - Sound: starts with the first click or key press (browsers require it); the speaker icon at the top right or `M`.
 - Crane control: standing at the foot of a crane with a trolley, `C` (or the crane button) takes it over: Arrow up / down take the cable in and out, Arrow left / right drive the trolley, `C` or `Esc` gives it back. See `docs/crane-control.md`.
 - `L` / `R`: the same as the button of the left / right hand (attach its rope, again to cancel; cut it once it hangs).
-- `N` or the reset icon at the top left: new ragdoll. The ragdoll starts on the ground without a rope. *Attach right rope* or *Attach left rope* (`C`: the first free hand, the one turned to the screen first; at a crane foot `C` takes the crane instead) starts a rope at the yellow dot of that hand and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it holds only on the drawn pieces of the layer behind the action (crane, hook and load hanging from it, post, chain, house front) and cannot be attached through an obstacle (otherwise the aim line is grey and dashed). Each hand takes one rope, in either order; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). The rope type choice (`T` switches): normal rope or elastic rope for the next attach. Each hand has its own colour, for its rope and its buttons (red right, blue left); a normal rope is a smooth line, an elastic one is waved, and stretching it makes the waves longer and flatter. `?lang=de|en`: language (default: browser language).
+- `N` or the reset icon at the top left: new ragdoll. The ragdoll starts on the ground without a rope. *Attach right rope* or *Attach left rope* (`C`: the first free hand, the one turned to the screen first; at a crane foot `C` takes the crane instead) starts a rope at the yellow dot of that hand and it follows the pointer; the next click sets its loose end (`Esc` or *Cancel* aborts). The rope bends around obstacles; it holds only on the drawn pieces of the layer behind the action (crane, hook and load hanging from it, post, chain, house front) and cannot be attached through an obstacle (otherwise the aim line is grey and dashed). Each hand takes one rope, in either order; a slack rope winds in while the other one pulls, so both end up taut. *Cut right rope* (`X`) and *Cut left rope* (`Z`) cut the rope of that hand (right = hand A, left = hand B). The rope type choice (`T` switches): normal rope or elastic rope for the next attach. Each hand has its own colour, for its rope and its buttons (red right, blue left); a normal rope is a smooth line, an elastic one is waved, and stretching it makes the waves longer and flatter. Language: the `DE` / `EN` button at the top right (the choice is kept); `?lang=de|en` overrides it on load (default: browser language).
 
 ## Screen and browser
 
@@ -52,6 +53,8 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `index.html` — plain scripts, no ES modules (also works via file://).
 - `src/src-tree.txt` — generated tree of `src/`.
 - `src/locales/` — UI strings per language (`en.js` is the source, `de.js` the translation); `src/js/i18n.js` — `BR.t(key)`, language detection, `data-i18n` in `index.html`.
+- `src/js/signs.js` — the caution signs (`docs/signs.md`).
+- `src/fonts/` — the typeface, Roboto Condensed ([SIL Open Font License](src/fonts/LICENSE.txt)), declared in `src/css/style.css`.
 - `src/js/palette.js` — the only colour source.
 - `src/js/rng.js` — seeded random numbers. `src/js/obstacles.js` — a polygon gets its material here; the lists of obstacles of a world, with add and remove.
 - `src/js/polygon.js` — polygon obstacles: circle against polygon, corner against limb and sole, surface height under an x (slopes, triangles, any shape).
@@ -72,7 +75,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/mud.js` — the surface of mud: a rounded height profile that keeps prints and flows back.
 - `src/js/levels.js` — level data and test spots. `src/js/dev.js` — test tools.
 - `src/css/style.css` — layout.
-- `scripts/` — palette check, app icons, src tree, backup; `scripts/dev/` holds the tests.
+- `scripts/` — palette check, app icons, src tree, backup, test selection; `scripts/dev/` holds the tests.
 - `docs/crane-control.md` — how crane control works.
 - `docs/active-ragdoll.md` — how the character works (states, animation, muscles); kept in sync with the code.
 - `docs/vocabulary.md` — agreed names for concepts. [REQUIREMENTS.md](REQUIREMENTS.md) — target state and status.

@@ -1,112 +1,112 @@
 {
   "walk, run, jump, crouch": {
     "sim": "d17be205e33ff29529359b145a3b318701dae7c1",
-    "draw": "9c0d66c039e4be56c12d8145cc6dbf437e275bf6",
+    "draw": "78e52160a6bd3bbbae6bfdbc6af18f19aee9b9c9",
     "sound": "0090f95d692adfc4570f097c84ab416ca9beebe5"
   },
   "low passage": {
     "sim": "448bdf25ae9afd8a661af32e2eb6ed28103f32d5",
-    "draw": "5426c155260d34075e4e5eacae7aa0c045a3da61",
+    "draw": "f1313d407b6bec3c23f7b8ca1b4ded36a1f0d6fd",
     "sound": "6c23b0dc67244be2bb88fa4f5f2b1be067377b79"
   },
   "crouching on a taut rope": {
     "sim": "4e40d1cd2a2970ed0456ef68b492fbd081a35440",
-    "draw": "e2fb99ddb5efb35952ef506d7d5306ab43d45c23",
+    "draw": "ffd0e7b817c02dffde89567d838922927210e505",
     "sound": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
   },
   "wall: catch and pull up": {
     "sim": "6da396cf0eaaf9b33da9bdb43bc04ed6d56ea4c8",
-    "draw": "049379e94540eb32d6293b41580f0a4d1cb26f62",
+    "draw": "05a8dde6ba55b97aaf81890a8623507e8ccf825c",
     "sound": "bd61d1772f903a8749e438199c19298aa59e7607"
   },
   "ledge: hang and let go": {
     "sim": "5d71ec4d1fc4e913ac3cd8513da2b722256fa979",
-    "draw": "810fa398b29d7ab5055aaca11b2d39e521fef531",
+    "draw": "950093842ea0b714eb891ac562095b0992e0ccf0",
     "sound": "b54788e2bf16dc405a154cfb530db5c6b095e6bf"
   },
   "steep faces on all fours": {
     "sim": "d83fad24fbf7cd602544db387f50445387364523",
-    "draw": "3500050a93f56941f236fc64843c59c9ae6c6e70",
+    "draw": "35c471cce50e3ecc06a381df3c36ad8b4e45c052",
     "sound": "80bf1dc0281c4a7ce88c2503b5048b97c900bfaa"
   },
   "spike and chute": {
     "sim": "2fd219e5c15bf8a69df74262a5c662690121fe4e",
-    "draw": "129e251abeb93cf3d5946020ca5b8fdf76b0c783",
+    "draw": "4283a98dc2d08c107220bbf07201743f33e85728",
     "sound": "6fd37870f3549eb4782437d82f28509ccc0526e3"
   },
   "long fall, limp, getting up": {
     "sim": "71927116231c0e8d604f7a9bcf1b9a508b68ada6",
-    "draw": "21cd6902797f32eaf3fe45329765c829978bc097",
+    "draw": "680cc2526a1e6d4fa128a5ffe23441d2c66ff315",
     "sound": "61fc53003cd8b6bc4b890f00cc4f0d50811b992f"
   },
   "pulled by the pointer": {
     "sim": "75e6631f93f080483b2f491ea0e3f6e61d702fcd",
-    "draw": "082ecb8c8d68017db4bd3bf0522431a4864abbb4",
+    "draw": "b31677feff4642d8831cf2a32adbb3c8baf97f46",
     "sound": "9ecd4d46c01766a3cb81cbe7ea286e267c5fa164"
   },
   "climb a rope over the scaffold": {
     "sim": "2b690a4efbcb740305db84f25c5f3a9551774a96",
-    "draw": "cf73927855694caa81f5e09069e6a453e5a05c80",
+    "draw": "329698f65b71cfb33209614845b742db98f762fe",
     "sound": "c51e21070318a51e2b2563ebabdc7965af93af0e"
   },
   "climb a free rope and down again": {
     "sim": "74c2e811a5402b702e0ac31b46abbd1840c44543",
-    "draw": "0308cc0a18eba6e6d1be6375e6eaabe9bd9bcd72",
+    "draw": "a0e541154171c3c5da6f7d7b8f0f773d64021a40",
     "sound": "46b878bb11c0fdf5713fa794e5db4bff3e0e4e86"
   },
   "two ropes, aim, cancel, cut": {
     "sim": "52ac7cd73c3a2fbb2c43ded21cc4047bb87d31d7",
-    "draw": "9e187cd1bf18f6c82da8cbc970e8e09fc0b35499",
+    "draw": "abefeadbe900e1e33886ff103d8776836c1284a1",
     "sound": "ac87c22a5910d0202317e5fac807064ba2d1498a"
   },
   "rope around a slab": {
     "sim": "018221fec8ddd7d9d0c89cb31b02328064726956",
-    "draw": "2f76bef54d3ad34e5eb35ad5ef49bf3bae696fd8",
+    "draw": "e580b9377d9aae9f275ae6228b9b531f1636bda1",
     "sound": "1a06aae04650c042002b073cbde3ec4e13d23a63"
   },
   "swing over the mud": {
     "sim": "13d2e849e473855e29397f6b911e964aa3727f12",
-    "draw": "2374e161857daabb5160e5f231d15e0dcc77da95",
+    "draw": "bcb654293b21943aee87104b34743feb1eefea1f",
     "sound": "1020a34df79b29c1eda8cb8ef3e9140b86b95a1b"
   },
   "drive a crane with a crate": {
     "sim": "42b606a78acedea8f2f2f903731d8425658e676e",
-    "draw": "28d0d8a46fd7e71e8367ad2f329a9b2c3c2cb510",
+    "draw": "3a2d959b48a598092fc17b17cf80b039feca6f71",
     "sound": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
   },
   "ride a platform on a crane": {
     "sim": "01dc959396ab4ef031341b4761a7d70012cb19b6",
-    "draw": "14847849bfcfcfbdae3725c0e8293a0f1c6a1b02",
+    "draw": "46db1b82272fbcd2a5ef301a6f3703f3bd5cb22a",
     "sound": "521873c5ff29c613e1c92cbae6a9580913c93532"
   },
   "swinging loads": {
     "sim": "fc51d6da0219c9349c43dce4c24e77dd7c5b4a11",
-    "draw": "be74c92c1e2e4a44a189ee250106eeed0fd195c8",
+    "draw": "ec4f8628da147536eeff1244182a81f896163425",
     "sound": "dbbefbeab7a9358d56956cfb8ec3866cbea636c3"
   },
   "fall through glass": {
     "sim": "8348406587b1ed43bab21e2b4d811d566f95e184",
-    "draw": "dc60098da63705f11bceef9f273537b0f15a5b60",
+    "draw": "51115b390e142cbb145178a239ca4812f2c6a235",
     "sound": "66252fd8935a763be2874208dcb5f943f32daf9c"
   },
   "sand under the hopper": {
     "sim": "41f3b63050f3d55ce926365f78527a40071202e0",
-    "draw": "a6d5c6d253402527f65daa6ffd1691c0d945a83e",
+    "draw": "f1215d5b0b53e73ce9acb45a4007c1694a9f72e5",
     "sound": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
   },
   "the deep mud hole": {
     "sim": "6a0ec967285999b95ea27dd08d9c2072fc3a0fbd",
-    "draw": "519aa2c64d6b52126eae9a13900300ada6a12b12",
+    "draw": "7452d35aabcd4bce8965887405d24f724ca7aafc",
     "sound": "d2b781534c87a56ea7a29b050ac4f72901886edf"
   },
   "up against the ceiling plate": {
     "sim": "0d786656f07f77e5b143cf655e3dcb0c2fc7d2bf",
-    "draw": "af4de11f9c7569117b1d7de3d70f180e7014944b",
+    "draw": "97f17128a9db54d2bae921e29f9f0a3cf6f2db89",
     "sound": "4f675ba01f7ca8bbb87a7ad0a399a11a22151c06"
   },
   "walking the material patches": {
     "sim": "b56550cc11a8123315a814bf251643fca1ef9160",
-    "draw": "5840887534298eb1032770f3c9855cdcc22c1a64",
+    "draw": "877924d1437de81996d494809bae896a1f30a2b2",
     "sound": "59c80d16dad052bd5809dbb4e50132a1af8f95c5"
   }
 }

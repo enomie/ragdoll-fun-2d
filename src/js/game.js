@@ -6,7 +6,7 @@
   const { SUB } = BR.PHYS;
   const levels = BR.levels; // levels.js
   const cv = document.getElementById('view'), ctx = cv.getContext('2d');
-  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, mounts: null, hangs: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
+  const view = { w: 1, h: 1, dpr: 1, ppm: 1, left: -20, right: 20, levelW: 40, levelH: BR.LEVEL_H, viewH: BR.VIEW_H, camX: 0, camY: 0, zoom: 1, ceiling: BR.CEILING, facades: null, mounts: null, hangs: null, signs: null, floorY: 15.4, floorMat: 'earth', aim: { on: false, x: 0, y: 0, elastic: true, slot: 0, hold: 0, blocked: false } };
   const world = BR.world.make(view);
   const S = Object.assign(world.state, { acc: 0, last: 0, level: 0, speed: 1, paused: false });
 
@@ -23,7 +23,7 @@
   function setLevel(i) {
     S.level = ((i % levels.length) + levels.length) % levels.length;
     const lv = levels[S.level];
-    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; view.mounts = lv.mounts || null; view.hangs = lv.hangs || null; S.spot = null;
+    view.levelW = lv.w; view.levelH = lv.h; view.left = -lv.w / 2; view.right = lv.w / 2; view.floorY = lv.h - BR.FLOOR; view.floorMat = lv.floor || 'earth'; view.facades = lv.facades || null; view.mounts = lv.mounts || null; view.hangs = lv.hangs || null; view.signs = lv.signs || null; S.spot = null;
     world.setLevel(lv); resize(); reset(); updateCamera(true);
   }
 
@@ -48,6 +48,7 @@
     canvas: cv, view, world, toWorld, reset, toggleCrane,
     attachRope: act(world.attachRope), toggleRope: act(world.toggleRope), cutRope: act(world.cutRope), setElastic: act(world.setElastic),
     toggleSound: act(() => BR.audio.setMuted(!BR.audio.muted())),
+    toggleLang: act(() => { BR.nextLang(); BR.hud.relabel(); BR.screen.relabel(); }),
   });
   root.addEventListener('resize', resize);
 
