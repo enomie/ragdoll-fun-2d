@@ -13,6 +13,7 @@
   const SLIP_FALL = 1;      // m of speed difference (integrated) the legs take while pushing on slippery ground, then they fly off
   const SLIP_CALM = 0.6;    // m/s, how fast that wears off while not pushing
   const POSE_RATE = 12; // 1/s, how fast torso lean and arm angles follow their target while standing: a jump of the hard-placed torso would whip the soft head and arms
+  const STEP_OFF = 1.8;     // m/s upwards when walking off an edge
   // walls while standing: the animation places the body exactly, so it must not walk into an obstacle
   const FOOT_PROBE = 0.45; // m above the feet: an obstacle this high is a wall for a swinging foot, not a step
   // what one sub-step of standing has worked out, for the pieces below
@@ -162,7 +163,10 @@
       if (digIn(d, env, S.rx)) return true;
       liftClear(d, env); takeOff(d); S.mode = 'air'; S.airT = S.fallV = 0; sw[0].on = sw[1].on = false; return true; }
     // the hips are past the edge: fall
-    if (env.groundAt(S.rx, S.ry + 0.4) - (S.ry + (LEG_STAND - CROUCH_DIP * S.duck) * BR.PHYS.LEG) > DROP) { liftClear(d, env); takeOff(d); S.mode = 'air'; S.airT = S.fallV = 0; sw[0].on = sw[1].on = false; return true; }
+    if (env.groundAt(S.rx, S.ry + 0.4) - (S.ry + (LEG_STAND - CROUCH_DIP * S.duck) * BR.PHYS.LEG) > DROP) { liftClear(d, env); takeOff(d);
+      // walking off: a little hop, so the trailing foot clears the edge instead of catching on it and whipping up behind
+      if (Math.abs(S.vx) > 0.3) { d.kick(0, -STEP_OFF); d.groundAge = 1; }
+      S.mode = 'air'; S.airT = S.fallV = 0; sw[0].on = sw[1].on = false; return true; }
     return false;
   }
 

@@ -8,7 +8,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - The ragdoll swings on a rope that hangs on its hand — **done** (hand turned to the screen, `rope.hold`).
 - The arm on a rope stays stretched towards the anchor: free shoulder, the arm reaches for the rope while standing and getting up — **done** (`reachForRopes` in `control/`).
 - The ragdoll braces against a rope: standing and getting up depend on the direction of the pull and the grip of the ground, not on its force alone; it leans away from the anchor — **done** (`holds` in `control/`); fine-tuning by playing — **open**.
-- Climbing up a rope and letting oneself down (Tarzan), Arrow up / down — **done** (state `climb` in `control/`).
+- Climbing up a rope and letting oneself down (Tarzan), Arrow up / down, only off the ground: from the ground Arrow up jumps into the rope first; back on the ground the figure stands — **done** (state `climb` in `control/`).
 - Catching the edge of a wall or platform when jumping at it or barely reaching it while falling, hanging, pulling up — **done** (`src/js/ledge.js`; test spots `wall` and `rope`). Climbing a wall means catching an edge; smooth faces cannot be climbed.
 - Climbing and ledges by touch — **done** (the arrow buttons).
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).

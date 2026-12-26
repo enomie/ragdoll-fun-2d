@@ -56,6 +56,17 @@
     }
     return true;
   }
+  /** Back on the feet: a rope taken in by climbing is let out again as far as standing at x takes (never past its length when attached), so it
+   *  does not hold the figure off its feet. */
+  function slacken(d, env, x, y) {
+    const ropes = env.ropes, shy = env.groundAt(x, y) - SOLE - LEG_STAND * BR.PHYS.LEG + BR.PHYS.REST[I.SHA][1];
+    for (let r = 0; ropes && r < ropes.length; r++) {
+      const rope = ropes[r];
+      if (!rope.on || !rope.climbed) continue;
+      const need = rope.pre + Math.max(0, Math.hypot(x - rope.ax, shy - rope.ay) - SK.UPPER_ARM - SK.FOREARM);
+      if (need > rope.L && rope.L < rope.full) BR.setRopeLength(rope, Math.min(rope.full, need), d.mass);
+    }
+  }
   const roped = (env) => !!env.ropes && env.ropes.some(isOn);
   const isOn = (rope) => rope.on;
   /** Hanging on a rope with the feet on the ground under an upright torso, low enough to simply stand. */
@@ -100,5 +111,5 @@
     for (let i = 0; i < N; i++) { d.y[i] -= lift; d.oy[i] -= lift; }
   }
 
-  Object.assign(BR.controlParts, { BRACE_GETUP, BRACE_LEAN, BRACE_FOOT, BRACE_DIP, BRACE_RATE, BRACE_SLOW, WALL_AHEAD, solid, wallShift, wallAt, headroom, roped, footed, steep, slopeAt, holds, braceFor, liftClear });
+  Object.assign(BR.controlParts, { BRACE_GETUP, BRACE_LEAN, BRACE_FOOT, BRACE_DIP, BRACE_RATE, BRACE_SLOW, WALL_AHEAD, solid, wallShift, wallAt, headroom, slacken, roped, footed, steep, slopeAt, holds, braceFor, liftClear });
 })(typeof window !== 'undefined' ? window : globalThis);

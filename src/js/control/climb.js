@@ -23,6 +23,10 @@
       const stretch = rope.pre + Math.hypot(d.x[rope.hold] - rope.ax, d.y[rope.hold] - rope.ay) - rope.L;
       if (dir > 0 && stretch > 0.15 + CLIMB_STRETCH * rope.L) continue;
       if (tautOnly && stretch < 0) continue;
+      if (dir > 0) { // climbing: the hands take up the slack at once, so a jump into the rope holds on
+        rope.climbed = true;
+        if (stretch < 0) BR.setRopeLength(rope, Math.max(rope.pre + CLIMB_END, rope.L + stretch), d.mass);
+      }
       const rate = (dir > 0 ? CLIMB_UP * (1 - 0.8 * Math.cos(2 * S.stroke)) : -CLIMB_DOWN) * (keys.run ? HASTE : 1);
       const L = Math.max(rope.pre + CLIMB_END, Math.min(Math.max(rope.full, rope.L), rope.L - rate * h));
       BR.setRopeLength(rope, L, d.mass);

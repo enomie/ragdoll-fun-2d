@@ -3,14 +3,15 @@
  * env.ty from skeleton.js); air = posture muscles only; limp = no control at all = a plain ragdoll; climb = the rope gets shorter, muscles only
  * shape the posture; scramble (all fours on a steep face) and hang and pull-up on a ledge (ledge.js) are animation again. update() runs before
  * every physics sub-step, only reads the key state and the physics state, and allocates nothing, so the simulation stays deterministic.
- * Keyboard: arrow keys walk, Shift runs, Space / Arrow Up jumps; on a rope Arrow Up / Down climbs and lets out, on a ledge Arrow Up / Space
+ * Keyboard: arrow keys walk, Shift runs, Space / Arrow Up jumps; on a rope, off the ground, Arrow Up / Down climbs and lets out, on a ledge Arrow Up / Space
  * pulls up and Arrow Down lets go; standing, Arrow Down crouches. */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
   const { I, N, SOLE } = BR.PHYS;
-  const { JUMP_BUFFER, MUS_BRAKE, FALL_SPEED, BODY_HIT, WALL_HIT, AIR_LIMP, REST_SPEED, REST_TIME, LEG_STAND, DROP, ROPE_CARRIES, HASTE, keys, S, STUCK_DEPTH, stopSteps, press, releaseKeys, BRACE_GETUP, roped, footed, steep, holds, enterStand, digIn, scramble, REGRAB, tryGrab, catchLedge, onLedge, STROKE, OVERHEAD, OVERSWING, overhead, winchRopes, climbPose, startGetup, getup, land, airControl, HANG_SPEED, stand } = BR.controlParts;
+  const { JUMP_BUFFER, MUS_BRAKE, FALL_SPEED, BODY_HIT, WALL_HIT, AIR_LIMP, REST_SPEED, REST_TIME, LEG_STAND, DROP, ROPE_CARRIES, HASTE, keys, S, STUCK_DEPTH, stopSteps, press, releaseKeys, BRACE_GETUP, slacken, roped, footed, steep, holds, enterStand, digIn, scramble, REGRAB, tryGrab, catchLedge, onLedge, STROKE, OVERHEAD, OVERSWING, overhead, winchRopes, climbPose, startGetup, getup, land, airControl, HANG_SPEED, stand } = BR.controlParts;
 
+  const LIFT_OFF = 0.15, ROPE_HANGS = 0.5; // s without ground before a rope can be climbed; rope pull (share of the weight) that hangs a limp body on it
   const hold = { x: 0, y: 0 };
   /** Deep in something soft or under sand: stuck until out of it again. */
   function sinking(d, env, hx, hy) {
@@ -24,6 +25,7 @@
   /** A plain ragdoll: waiting for a chance to stand, get up or dig in. */
   function limp(d, env, h, hx, hy, dir) {
     // dangling on a rope with the feet on the ground: nothing to get up from
+    if (!S.hold && !S.stuck && !S.buried && roped(env) && d.onGround && d.comSpeed(h) < HANG_SPEED) slacken(d, env, hx, hy);
     if (!S.hold && !S.stuck && !S.buried && roped(env) && d.comSpeed(h) < HANG_SPEED && footed(d, env, hx, hy)) { enterStand(d, env, hx, hy); return; }
     // lying still on a surface for a while -> get up
     if (d.contactAge < 0.4 && d.comSpeed(h) < REST_SPEED) S.restT += h; else S.restT = 0;
@@ -31,6 +33,7 @@
     if ((keys.up || dir !== 0) && !S.hold && !S.buried && !S.stuck && d.contactAge < 0.2 && d.comSpeed(h) < 3 && d.pull < 0.1) {
       if (digIn(d, env, hx)) return;
     }
+    if (S.restT > REST_TIME && !S.buried && !S.stuck) slacken(d, env, hx, hy); // lying: the rope gives way to getting up
     if (S.restT > REST_TIME && !S.buried && (S.stuck ? d.pull < ROPE_CARRIES * BRACE_GETUP : holds(d, env, hx, hy, BRACE_GETUP)) && !S.hold && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && !steep(env, hx, hy)) startGetup(d, env, hx, hy);
   }
 
@@ -92,13 +95,15 @@
         if (!S.hold) { onLedge(d, env, h); return; }
         S.mode = 'limp'; S.restT = 0; S.regrab = REGRAB;
       }
-      // --- climbing a rope: Arrow Up takes it in, Arrow Down lets it out. From the ground only Up, which then is no jump
-      const wants = !S.hold && ((keys.up && !S.upUsed) || (keys.down && S.mode !== 'stand'))
+      // --- climbing a rope: only off the ground. Arrow Up takes it in, Arrow Down lets it out; from the ground Arrow Up jumps first
+      const off = S.mode === 'climb' || (S.mode === 'air' && S.airT > LIFT_OFF) || (S.mode === 'limp' && ((d.groundAge > LIFT_OFF && d.contactAge > LIFT_OFF) || d.pull > ROPE_HANGS)); // toes brushing under a rope that bears one are no footing
+      const wants = off && !S.hold && !S.stuck && !S.buried && ((keys.up && !S.upUsed) || keys.down)
         && overhead(env, hy, S.mode === 'climb' ? -OVERSWING : OVERHEAD); // swinging high while climbing does not end it
       if (wants && S.mode !== 'climb') { S.mode = 'climb'; S.jumpBuffer = 0; S.windup = S.airT = 0; S.jumped = false; stopSteps(); }
       if (S.mode === 'climb') {
-        // let down until the feet are on the ground: standing (and, with the key still held, crouching)
-        if (wants && !keys.up && footed(d, env, hx, hy)) { enterStand(d, env, hx, hy); return; }
+        // feet on the ground under an upright torso, not on the way up: standing (and, with Arrow Down still held, crouching)
+        if (!S.hold && !keys.up && d.onGround) slacken(d, env, hx, hy);
+        if (!S.hold && !keys.up && footed(d, env, hx, hy)) { enterStand(d, env, hx, hy); return; }
         if (wants) {
           const up = keys.up ? 1 : -1;
           S.jumpBuffer = 0;
@@ -108,7 +113,8 @@
           climbPose(d, env, hx, hy);
           return;
         }
-        S.mode = 'limp'; S.restT = 0;
+        // let go of the key in the air: ready to land; a rope that carries the body turns this into hanging limp below
+        S.mode = 'air'; S.airT = S.fallV = 0; S.jumped = true;
       }
       // --- hands on an edge: before a bump against it throws the body
       if (S.mode === 'air' && !S.hold && catchLedge(d, env, dir)) return;

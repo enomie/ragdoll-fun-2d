@@ -388,3 +388,25 @@ test('after getting up the fist is shaken at the sky, then comes down', () => {
   run(1.5); assert.ok(d.y[I.HNA] > d.y[I.SHA], 'arm down again');
   assert.equal(BR.control.mode(), 'stand');
 });
+
+test('walking off a block, the trailing foot does not whip up behind', () => {
+  const floor = 15, block = [BR.polygon.box({ x0: -1, y0: floor - 1, x1: 1, y1: floor })];
+  for (let start = 0; start < 0.8; start += 0.08) {
+    for (const side of [1, -1]) {
+      const d = new BR.Ragdoll(70, side * start, floor - 1 - BR.PHYS.SOLE), t = BR.skel.makeTargets();
+      const env = { polys: block, left: () => -20, right: () => 20, floor: () => floor, tx: t.tx, ty: t.ty, mus: new Float64Array(BR.PHYS.N), groundAt: (x, y) => BR.groundUnder(block, floor, x, y) };
+      keys.left = keys.right = keys.run = false; BR.control.reset(d, env);
+      let fell = false;
+      for (let s = 0; s < 2.3 / SUB; s++) {
+        if (s === Math.round(0.3 / SUB)) keys[side > 0 ? 'right' : 'left'] = true;
+        BR.control.update(d, env, SUB); d.step(SUB, env);
+        fell = fell || BR.control.mode() === 'air';
+        if (!fell) continue;
+        assert.notEqual(BR.control.mode(), 'limp', 'from ' + start.toFixed(2));
+        for (const [ankle, hip] of [[I.ANKA, I.HIPA], [I.ANKB, I.HIPB]]) assert.ok(d.y[ankle] - d.y[hip] > 0.3, 'from ' + start.toFixed(2) + ': ankle ' + (d.y[ankle] - d.y[hip]).toFixed(2) + ' below the hip');
+      }
+      keys.left = keys.right = false;
+      assert.ok(fell);
+    }
+  }
+});

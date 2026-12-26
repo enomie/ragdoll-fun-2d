@@ -550,6 +550,6 @@
     // ax, ay: the last pivot (the anchor while the rope is straight); px, py, side, n: the pivots from the anchor on (rope.js); pre: length of the segments before the last pivot
     const px = new Float64Array(16), py = new Float64Array(16);
     px[0] = anchorX; py[0] = anchorY;
-    return { ax: anchorX, ay: anchorY, L, full: L, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0, hang: null, u: 0, v: 0, onLoad: false, fx: 0, fy: 0, avx: 0, avy: 0 };
+    return { ax: anchorX, ay: anchorY, L, full: L, climbed: false, K, k, c, on: true, hold: hold === undefined ? I.HNA : hold, px, py, side: new Int8Array(16), n: 1, pre: 0, hang: null, u: 0, v: 0, onLoad: false, fx: 0, fy: 0, avx: 0, avy: 0 };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

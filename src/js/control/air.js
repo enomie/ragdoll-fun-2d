@@ -3,7 +3,7 @@
   'use strict';
   const BR = (root.BR = root.BR || {});
   const { I, FEET } = BR.PHYS, SK = BR.skel, LG = BR.ledge;
-  const { MUS, AIR, FALL_SPEED, LEG_STAND, DROP, LAND_TILT, keys, S, tilt, smooth, sound, setArms, steep, enterStand, SEE_REACH } = BR.controlParts;
+  const { MUS, AIR, FALL_SPEED, LEG_STAND, DROP, LAND_TILT, keys, S, tilt, smooth, sound, setArms, steep, slacken, enterStand, SEE_REACH } = BR.controlParts;
 
   // landing on the feet, by the downward speed at touchdown: from LAND_SOFT (m/s) on the crouch gets deeper and longer, at FALL_SPEED it is a fall
   const LAND_HIP = 0.5; // the least height of the hips over the ground to land on the feet, as a share of the leg length
@@ -37,6 +37,7 @@
     if (d.onGround && d.groundAge === 0 && S.airT > 0.1 && env.groundAt(hx, hy) - (hy + LEG_STAND * BR.PHYS.LEG) <= DROP && env.groundAt(hx, hy) - hy >= LAND_HIP * BR.PHYS.LEG && !steep(env, hx, hy + 0.5)) {
       if (Math.abs(tilt(d, hx, hy)) > LAND_TILT) { S.mode = 'limp'; S.restT = 0; return true; }
       const hard = Math.max(0, Math.min(1, (S.fallV - LAND_SOFT) / (FALL_SPEED - LAND_SOFT)));
+      slacken(d, env, hx, hy);
       enterStand(d, env, hx, hy);
       sound(env, 'land', 0.45 + 0.55 * hard, hx, hy + 0.4);
       S.landT = S.landDur = LAND_TIME[0] + (LAND_TIME[1] - LAND_TIME[0]) * hard; S.landDip = LAND_DIP[0] + (LAND_DIP[1] - LAND_DIP[0]) * hard;

@@ -74,7 +74,7 @@ test('Arrow Down lets go of the ledge', () => {
 test('climbing a rope up to the edge of the scaffold and over it', () => {
   const a = setup(level.spots.rope); a.run(0.1);
   hangRope(a, level.spots.rope.x - 0.65, 7.6, 400);
-  keys.up = true;
+  jump();
   const up = a.run(20, () => a.modes.has('pullup') && BR.control.mode() === 'stand');
   keys.up = false; a.run(1);
   assert.ok(up, [...a.modes].join(' ') + ' feet at ' + feet(a.d).toFixed(2));
@@ -85,7 +85,7 @@ for (const [name, K] of [['normal', 400], ['elastic', 4]]) {
   test(`climbing a free ${name} rope goes up, Arrow Down goes down again`, () => {
     const a = setup(level.spots.tower); a.run(0.1);
     hangRope(a, level.spots.tower.x, 9, K);
-    keys.up = true; a.run(12); keys.up = false;
+    jump(); a.run(12); keys.up = false;
     const high = feet(a.d);
     assert.ok(high > 5.5, 'climbed to ' + high.toFixed(2));
     a.run(3); assert.ok(feet(a.d) > high - 1.5, 'stays up: ' + feet(a.d).toFixed(2));
@@ -93,6 +93,17 @@ for (const [name, K] of [['normal', 400], ['elastic', 4]]) {
     assert.ok(feet(a.d) < 1, 'let down to ' + feet(a.d).toFixed(2));
   });
 }
+
+test('on a rope Arrow Up jumps first, and back on the ground the figure stands', () => {
+  const a = setup(level.spots.tower); a.run(0.1);
+  hangRope(a, level.spots.tower.x + 3, 6, 4);
+  jump(); a.run(0.1);
+  assert.equal(BR.control.mode(), 'stand', 'still going into the knees');
+  a.run(1); keys.up = false;
+  assert.ok(a.modes.has('climb'), [...a.modes].join(' '));
+  keys.down = true; a.run(8); keys.down = false; a.run(3);
+  assert.equal(BR.control.mode(), 'stand'); assert.ok(feet(a.d) < 0.1);
+});
 
 test('the height ladder: every block up to the highest catchable edge is climbed, the last is too high', () => {
   for (const [name, height] of [['block3', 3], ['block375', 3.75], ['tooHigh', 4.5]]) {
