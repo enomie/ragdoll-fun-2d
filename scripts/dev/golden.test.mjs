@@ -1,6 +1,6 @@
 // Golden run: the whole game (game.js, its input and drawing included) plays fixed scripts, and what happens is compared bit by bit
 // with golden.json. It tells whether a change to the code changed the game. After an intended change of behaviour or looks:
-// UPDATE_GOLDEN=1 npm test, and commit golden.json with the change.
+// UPDATE_GOLDEN=1 npm run test:all, and commit golden.json with the change.
 import { page, document } from './stub-page.mjs';
 import { BR } from './load-game.mjs';
 import test from 'node:test';

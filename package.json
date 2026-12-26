@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "vite",
-    "test": "node --test scripts/dev/",
+    "test": "node scripts/test.mjs",
+    "test:all": "node scripts/test.mjs --all",
     "check:palette": "node scripts/check-palette.mjs",
     "icons": "node scripts/make-icons.mjs",
     "tree": "node scripts/src-tree.mjs",
