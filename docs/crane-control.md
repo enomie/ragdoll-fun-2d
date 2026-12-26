@@ -78,3 +78,13 @@ The rules of the game apply: fixed sub-steps, key state only, no allocations per
 ## Open
 
 - Sound of winch and trolley.
+
+## Planned: release and hook on (not built)
+
+- `B` and a button on the screen, only while driving: one action, release or hook on, whichever applies; the button says which.
+- Release: at any time, also in mid-air. The load then falls on its own and keeps the speed of its swing.
+- Hook on: drive the empty hook to a load that stands; possible only within reach of it.
+- The sling belongs to the load: it lies slack on a released load and slips into the hook again. The figure does not tie anything.
+- Needs loads that exist without a cable: they fall, come to rest and collide; decks stay walkable, glass breaks on a hard landing.
+- To settle when building: hooking on a tipped load (proposal: only if roughly upright), any crane taking any load within its reach (proposal: yes).
+
