@@ -8,7 +8,7 @@
   function make() {
     const x = new Float64Array(MAX), y = new Float64Array(MAX), vx = new Float64Array(MAX), vy = new Float64Array(MAX);
     const turn = new Float64Array(MAX), spin = new Float64Array(MAX), size = new Float64Array(MAX), moving = new Uint8Array(MAX);
-    const rnd = BR.soundBank.random(11);
+    const rnd = BR.rng.seeded(11);
     let next = 0, used = 0;
     return {
       count: () => used,

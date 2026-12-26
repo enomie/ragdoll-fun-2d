@@ -18,7 +18,7 @@ test('the construction site shows every material and its spots are free', () => 
   for (const [name, at] of Object.entries(site.spots)) assert.equal(shapes.some((s) => BR.polygon.push(s, at.x, at.y - 0.5, 0.2, {})), false, name);
 });
 
-const solids = BR.solidsOf(shapes), soft = BR.softOf(shapes);
+const { solids, soft } = BR.obstacles.make(shapes.slice());
 /** The ragdoll standing on the construction site at a spot, set up as in game.js. */
 function setup(name) {
   const at = site.spots[name], d = new BR.Ragdoll(70, at.x, at.y - SOLE), t = BR.skel.makeTargets();

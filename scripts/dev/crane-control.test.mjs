@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import './load-game.mjs';
 const BR = globalThis.BR, { SUB, I, N } = BR.PHYS, C = BR.craneControl, keys = BR.control.keys;
 const level = BR.levels[0], floorY = level.h - BR.FLOOR, hangs = level.hangs;
-const shapes = BR.solidsOf(BR.shapesOf(level).concat(BR.sand.hopperShapes(level)));
+const shapes = BR.obstacles.make(BR.shapesOf(level).concat(BR.sand.hopperShapes(level))).solids;
 const crane = hangs[0]; // a crate over the first material patches
 
 /** A figure standing at x, with the keys released and the cranes as the level has them. */

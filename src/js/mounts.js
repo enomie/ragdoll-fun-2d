@@ -5,6 +5,7 @@
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});
+  const LOADS = BR.loads.ALL; // loads.js
   const TOUCH = 0.03; // m, a click this close to a piece is still on it
   const out = { x: 0, y: 0, hang: null, u: 0, v: 0, onLoad: false }, pushed = { x: 0, y: 0, nx: 0, ny: 0 };
 
@@ -63,8 +64,7 @@
 
   /** The obstacles among the mounts: the concrete weights of the cranes. The body runs into them, ropes pass them and are anchored on them. */
   function weights(mounts) {
-    const c = BR.materials.concrete;
-    return (mounts || []).filter((m) => m.kind === 'weight').map((m) => Object.assign(rect(m.x0, m.y0, m.x1, m.y1), { mat: 'concrete', friction: c.friction, bounce: c.bounce }));
+    return (mounts || []).filter((m) => m.kind === 'weight').map((m) => BR.obstacles.of(rect(m.x0, m.y0, m.x1, m.y1), 'concrete'));
   }
 
   const piecesOf = (m) => m.pieces || (m.pieces = build(m));
@@ -77,8 +77,6 @@
   }
   const stateOf = (h) => h.state || rest(h);
 
-  // the loads one can stand on and hold on to the edges of
-  const DECKS = { crate: true, beam: true, toilet: true, container: true, pallet: true, platform: true, slab: true, drum: true };
   const CORNERS = [[-1, 0], [1, 0], [1, 1], [-1, 1]]; // side of the load, upper or lower
   /** Move the obstacle of a deck to where its load is. */
   function shape(h, moved) {
@@ -100,15 +98,22 @@
     const list = [];
     for (let i = 0; hangs && i < hangs.length; i++) {
       const h = hangs[i];
-      if (!DECKS[h.load]) continue;
-      const mat = LOADS[h.load].mat;
-      const m = BR.materials[mat];
+      if (h.whole) { h.load = h.whole; h.whole = null; } // broken in the game before
+      h.deck = null;
+      if (!LOADS[h.load].deck) continue;
       const zeros = (LOADS[h.load].points || CORNERS).map(() => 0);
       h.deck = BR.polygon.make(zeros, zeros);
-      Object.assign(h.deck, { mat, friction: m.friction, bounce: m.bounce, hang: h, round: !!LOADS[h.load].round });
+      BR.obstacles.of(h.deck, LOADS[h.load].mat); h.deck.hang = h; h.deck.round = !!LOADS[h.load].round;
       shape(h); list.push(h.deck);
     }
     return list;
+  }
+
+  /** A load breaks (glass): what is left on the cable is the hook, and the ropes anchored on the load come off. decks() makes it whole again. */
+  function shatter(h, ropes) {
+    h.whole = h.load; h.load = 'hook'; h.deck = null;
+    if (h.state) h.state.m1 = 0;
+    for (let r = 0; ropes && r < ropes.length; r++) if (ropes[r].hang === h && ropes[r].onLoad) ropes[r].on = false;
   }
 
   /** The hang whose deck is at (x, y), or null. */
@@ -390,106 +395,11 @@
     return out;
   }
 
-  // what a crane's cable carries, around the pivot in the hook's bowl, y down: half its width, its upper and lower side below the pivot, its kg, its material
-  const LOADS = { hook: { w: 0, top: 0, h: 0, mass: 0, mat: 'metal' }, crate: { w: 0.6, top: 0.6, h: 1.5, mass: 450, mat: 'wood' }, pipes: { w: 0.96, top: 0.36, h: 1.54, mass: 750, mat: 'metal' }, beam: { w: 1.5, top: 0.75, h: 1, mass: 320, mat: 'metal' }, bucket: { w: 0.45, top: 0.5, h: 1.3, mass: 1100, mat: 'metal' }, toilet: { w: 0.625, top: 0.625, h: 2.875, mass: 150, mat: 'plastic' },
-    container: { w: 1.75, top: 0.875, h: 2.875, mass: 1800, mat: 'metal' }, pallet: { w: 0.75, top: 0.625, h: 1.625, mass: 600, mat: 'wood' },
-    platform: { w: 1.25, top: 1.75, h: 2, mass: 260, mat: 'metal' }, ball: { w: 0.625, top: 0.5, h: 1.75, mass: 2200, mat: 'metal', round: true },
-    drum: { w: 0.875, top: 0.375, h: 2.125, mass: 500, mat: 'wood', round: true, points: [[-0.375, 0.375], [0.375, 0.375], [0.875, 0.875], [0.875, 1.625], [0.375, 2.125], [-0.375, 2.125], [-0.875, 1.625], [-0.875, 0.875]] },
-    slab: { w: 1, top: 0.75, h: 2.875, mass: 800, mat: 'concrete', points: [[-1, 0.75], [1, 2.5], [1, 2.875], [-1, 1.125]] } };
   const HOOK = { w: 0.19, top: -0.05, h: 0.71 }, PIVOT = 0.62; // the hook below the cable's end; how far below it a load hangs
   const HOOK_MASS = 80, CABLE_MASS = 2.5; // kg of the hook block; kg per m of cable
-  const SWAY = 0.3, PULL = 9.81, CABLE = 0.05, SLING = 0.06; // m a cable's end is pushed to a side; m/s2 of gravity; m thick
-  const TOP = -0.02, BEND = 0.09; // m: the sling's highest point from the pivot; the radius it bends with over the hook
+  const SWAY = 0.3, PULL = 9.81, CABLE = 0.05; // m a cable's end is pushed to a side; m/s2 of gravity; m thick
   const FADE = 7; // s in which a swing dies down to 1/e
   const SETTLE = 0.8; // s, the same for what touches something
-
-  /** Pipes seen end on, three below and two in their gaps, in a sling that runs from the hook around the whole bundle. */
-  function pipes(ctx, colors) {
-    const r = 0.3, y0 = LOADS.pipes.top + r, y1 = y0 + r * Math.sqrt(3), R = r + SLING / 2, turns = Math.PI / 180;
-    const apex = TOP - BEND / 2, leg = Math.atan2(apex - y0, r) - Math.acos(R / Math.hypot(r, apex - y0)); // the angle at which a leg leaves the upper left pipe
-    for (let i = 0; i < 5; i++) {
-      const x = i < 3 ? (i - 1) * 2 * r : (i * 2 - 7) * r, y = i < 3 ? y1 : y0;
-      ctx.fillStyle = colors.pipes; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
-      ctx.fillStyle = colors.bore; ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, 2 * Math.PI); ctx.fill();
-    }
-    ctx.strokeStyle = colors.sling; ctx.lineWidth = SLING; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.arc(-r, y0, R, leg, -150 * turns, true);
-    ctx.arc(-2 * r, y1, R, -150 * turns, 90 * turns, true);
-    ctx.arc(2 * r, y1, R, 90 * turns, -30 * turns, true);
-    ctx.arc(r, y0, R, -30 * turns, -Math.PI - leg, true);
-    ctx.arcTo(0, apex, -r + R * Math.cos(leg), y0 + R * Math.sin(leg), BEND);
-    ctx.closePath();
-    ctx.stroke(); ctx.lineJoin = 'miter';
-  }
-
-  function outline(ctx, points, color) {
-    ctx.fillStyle = color; ctx.beginPath();
-    ctx.moveTo(points[0][0], points[0][1]);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
-    ctx.closePath(); ctx.fill();
-  }
-
-  // sling ends that are not at three quarters of a load's width, just below its top
-  const SLINGS = { slab: [[-0.75, 1], [0.75, 2.3125]], platform: [[-1.1875, 1.8125], [1.1875, 1.8125]], drum: [[-0.375, 0.5], [0.375, 0.5]] };
-
-  function drawLoad(ctx, kind, colors) {
-    const l = LOADS[kind];
-    if (kind === 'hook') return;
-    if (kind === 'pipes') { pipes(ctx, colors); return; }
-    const upper = l.top;
-    // where the two legs of the sling end, tucked into the load
-    const ends = SLINGS[kind] || [[-l.w * 0.75, upper + 0.06], [l.w * 0.75, upper + 0.06]], [a, b] = ends;
-    // the sling: one rope from the load up through the hook's bowl and down again
-    ctx.strokeStyle = colors.sling; ctx.lineWidth = SLING; ctx.lineCap = 'round';
-    if (kind === 'ball') { // one chain from the hook's bowl, no sling
-      ctx.beginPath(); ctx.moveTo(0, TOP); ctx.lineTo(0, upper); ctx.stroke(); ctx.lineCap = 'butt';
-      ctx.fillStyle = colors.ball; ctx.beginPath(); ctx.arc(0, upper + l.w, l.w, 0, 2 * Math.PI); ctx.fill();
-      return;
-    }
-    const w = (b[0] - a[0]) / 2, apex = TOP - BEND * (Math.hypot(w, (a[1] + b[1]) / 2) / w - 1); // where the two straight legs would meet, so that the round stays in the bowl
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.arcTo(0, apex, b[0], b[1], BEND); ctx.lineTo(b[0], b[1]);
-    ctx.stroke(); ctx.lineCap = 'butt';
-    if (kind === 'crate') {
-      ctx.fillStyle = colors.crate; ctx.fillRect(-l.w, upper, 2 * l.w, l.h - upper);
-      ctx.fillStyle = colors.lath; ctx.fillRect(-l.w, upper + 0.2, 2 * l.w, 0.08); ctx.fillRect(-l.w, l.h - 0.28, 2 * l.w, 0.08);
-    } else if (kind === 'beam') {
-      ctx.fillStyle = colors.beam; ctx.fillRect(-l.w, upper, 2 * l.w, 0.08); ctx.fillRect(-l.w, l.h - 0.08, 2 * l.w, 0.08); 
-      ctx.fillStyle = colors.web; ctx.fillRect(-l.w, upper + 0.08, 2 * l.w, l.h - upper - 0.16);
-    } else if (kind === 'toilet') { // a portable toilet: roof, door with its vent slots and handle, a skid below
-      const t = upper, b = l.h;
-      ctx.fillStyle = colors.toilet; ctx.fillRect(-l.w, t, 2 * l.w, b - t);
-      ctx.fillStyle = colors.roof; ctx.fillRect(-l.w, t, 2 * l.w, 0.25); ctx.fillRect(-l.w, b - 0.125, 2 * l.w, 0.125);
-      ctx.fillStyle = colors.door; ctx.fillRect(-0.375, t + 0.375, 0.75, b - t - 0.5);
-      ctx.fillStyle = colors.roof; ctx.fillRect(-0.25, t + 0.5, 0.5, 0.0625); ctx.fillRect(-0.25, t + 0.625, 0.5, 0.0625);
-      ctx.fillRect(0.125, t + 1.25, 0.125, 0.25);
-    } else if (kind === 'container') { // a site container: a frame, ribbed walls and a window
-      ctx.fillStyle = colors.container; ctx.fillRect(-l.w, upper, 2 * l.w, l.h - upper);
-      ctx.fillStyle = colors.rib; ctx.fillRect(-l.w, upper, 2 * l.w, 0.125); ctx.fillRect(-l.w, l.h - 0.125, 2 * l.w, 0.125);
-      for (let u = -l.w; u < l.w; u += 0.375) ctx.fillRect(u, upper + 0.125, 0.125, l.h - upper - 0.25);
-      ctx.fillStyle = colors.window; ctx.fillRect(-0.5, upper + 0.5, 1, 0.75);
-    } else if (kind === 'pallet') { // blocks of concrete on a wooden pallet
-      ctx.fillStyle = colors.brick;
-      for (let row = 0; row < 3; row++) for (let n = 0; n < 3; n++) ctx.fillRect(-l.w + n * 0.5 + 0.02, upper + row * 0.25 + 0.02, 0.46, 0.21);
-      ctx.fillStyle = colors.crate; ctx.fillRect(-l.w, l.h - 0.25, 2 * l.w, 0.0625); ctx.fillRect(-l.w, l.h - 0.0625, 2 * l.w, 0.0625);
-      for (let u = -l.w; u < l.w; u += 0.6875) ctx.fillRect(u, l.h - 0.1875, 0.125, 0.125);
-    } else if (kind === 'platform') { // a working platform: its floor to stand on, the railing behind whoever does
-      ctx.fillStyle = colors.rail;
-      for (let n = 0; n < 5; n++) ctx.fillRect(-l.w + (n * (2 * l.w - 0.125)) / 4, upper - 1, 0.125, 1);
-      ctx.fillRect(-l.w, upper - 1.0625, 2 * l.w, 0.125); ctx.fillRect(-l.w, upper - 0.5625, 2 * l.w, 0.0625);
-      ctx.fillStyle = colors.deck; ctx.fillRect(-l.w, upper, 2 * l.w, l.h - upper);
-    } else if (kind === 'drum') { // a cable drum from the side
-      outline(ctx, l.points, colors.crate);
-      const mid = (upper + l.h) / 2;
-      ctx.fillStyle = colors.lath; ctx.beginPath(); ctx.arc(0, mid, 0.5, 0, 2 * Math.PI); ctx.fill();
-      ctx.fillStyle = colors.sling; ctx.beginPath(); ctx.arc(0, mid, 0.125, 0, 2 * Math.PI); ctx.fill();
-    } else if (kind === 'slab') { // a concrete slab, hung askew
-      outline(ctx, l.points, colors.brick);
-    } else { // a concrete bucket
-      ctx.fillStyle = colors.bucket; ctx.beginPath();
-      ctx.moveTo(-l.w, upper); ctx.lineTo(l.w, upper); ctx.lineTo(l.w * 0.4, l.h); ctx.lineTo(-l.w * 0.4, l.h); ctx.closePath(); ctx.fill();
-    }
-  }
 
   function block(ctx, x0, y0, x1, y1, r) { // a rectangle with round corners
     ctx.beginPath(); ctx.moveTo(x0 + r, y0);
@@ -526,7 +436,7 @@
       ctx.translate(0, length);
       hook(ctx, colors);
       if (h.load !== 'hook') {
-        ctx.save(); ctx.translate(0, PIVOT); ctx.rotate(turn(h) - a); drawLoad(ctx, h.load, colors); ctx.restore();
+        ctx.save(); ctx.translate(0, PIVOT); ctx.rotate(turn(h) - a); BR.loads.draw(ctx, h.load, colors); ctx.restore();
         tip(ctx, colors);
       }
       ctx.restore();
@@ -557,5 +467,5 @@
     if (color) ctx.fill();
   }
 
-  BR.mounts = { anchor, follow, place, reset, step, collide, weights, decks, deckAt, load, snagged, draw, drawHangs, swing, turn, LOADS, PIVOT };
+  BR.mounts = { anchor, follow, place, reset, step, collide, weights, decks, shatter, deckAt, load, snagged, draw, drawHangs, swing, turn, LOADS, PIVOT };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -16,7 +16,7 @@
   const buffers = {};               // buffers[material][kind] = [AudioBuffer]
   const last = {};                  // last variant played per material and kind
   const voices = [];
-  const rnd = BR.soundBank.random(7);
+  const rnd = BR.rng.seeded(7);
   let ctx = null, master = null, bus = null, muted = false, next = 0, stream = null, streamPan = null;
   try { muted = root.localStorage.getItem(STORE) === '1'; } catch (_) { /* storage blocked */ }
 

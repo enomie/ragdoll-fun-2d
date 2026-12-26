@@ -80,7 +80,7 @@
     for (let i = 0; i < bed.n; i++) h[i] += (rest[i] - h[i]) * HEAL;
   }
 
-  /** soft = the soft shapes of a level (BR.softOf), solids = its obstacles. */
+  /** soft = the soft obstacles (obstacles.js), solids = its obstacles. */
   function make(soft, solids) {
     const beds = soft.filter((s) => s.mat === 'mud').map((s) => makeBed(s, solids));
     let ticks = 0;

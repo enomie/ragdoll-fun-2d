@@ -53,7 +53,7 @@
     const hoppers = (level.hoppers || []).map((q) => ({ x: q.x, y: q.y, bed: beds[q.bed], amount: q.amount, full: q.amount, open: false, due: 0 }));
     const x = new Float64Array(GRAINS), y = new Float64Array(GRAINS), vx = new Float64Array(GRAINS), vy = new Float64Array(GRAINS);
     const bedOf = new Array(GRAINS).fill(null); // null = a free slot
-    const rnd = BR.soundBank ? BR.soundBank.random(23) : () => 0.5;
+    const rnd = BR.rng.seeded(23);
     let ticks = 0, flying = 0, landed = 0, leftFirst = true;
 
     /** y of the sand surface at x for something at height y (beds whose base is above it do not count), Infinity without sand. */
@@ -139,7 +139,7 @@
 
   /** The hoppers of a level as obstacle polygons. */
   function hopperShapes(level) {
-    return (level.hoppers || []).map((q) => { const p = BR.polygon.make(HOPPER.x.map((v) => v + q.x), HOPPER.y.map((v) => v + q.y)); p.mat = 'metal'; p.friction = BR.materials.metal.friction; p.bounce = BR.materials.metal.bounce; return p; });
+    return (level.hoppers || []).map((q) => BR.obstacles.of(BR.polygon.make(HOPPER.x.map((v) => v + q.x), HOPPER.y.map((v) => v + q.y)), 'metal'));
   }
 
   BR.sand = { make, hopperShapes, SINK, CELL, GRAIN };

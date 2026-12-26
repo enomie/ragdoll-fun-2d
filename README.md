@@ -53,6 +53,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/src-tree.txt` — generated tree of `src/`.
 - `src/locales/` — UI strings per language (`en.js` is the source, `de.js` the translation); `src/js/i18n.js` — `BR.t(key)`, language detection, `data-i18n` in `index.html`.
 - `src/js/palette.js` — the only colour source.
+- `src/js/rng.js` — seeded random numbers. `src/js/obstacles.js` — a polygon gets its material here; the lists of obstacles of a world, with add and remove.
 - `src/js/polygon.js` — polygon obstacles: circle against polygon, corner against limb and sole, surface height under an x (slopes, triangles, any shape).
 - `src/js/rope.js` — rope vs. obstacles: the rope bends around the corners of any polygon (boxes are four-corner polygons) and unwraps again.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
@@ -60,7 +61,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up, scramble).
 - `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
 - `src/js/crane-control.js` — driving a crane's trolley and cable, its control box.
-- `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (the loads in `LOADS`; swinging, colliding, decks), the colliding counterweights; where a rope can be anchored.
+- `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (swinging, colliding, decks; the loads themselves in `src/js/loads.js`), the colliding counterweights; where a rope can be anchored.
 - `src/js/scenery.js` — sky by height, clouds, stars, distance layers, house fronts, walls and ceiling plate.
 - `src/js/render.js` — canvas drawing. `src/js/game.js` — loop, input, camera.
 - `src/js/materials.js` — the material palette, one entry per material: look and behaviour of everything made of it. The level has stations for trying them.

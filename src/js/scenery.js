@@ -22,7 +22,6 @@
   ];
   const CLOUD_LOW = 33, CLOUD_HIGH = 46, STAR_LOW = 46, STAR_FULL = 58;
 
-  function random(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 
   const HORIZON = mix(P.g1, P.c11, 0.35);
   // the distance, farthest first. fx, fy: share of the camera's way the layer moves on screen (1 = like the level); step: its own grid in m
@@ -127,7 +126,7 @@
     }
   }
   function layers(levelW) {
-    const rnd = random(11);
+    const rnd = BR.rng.linear(11);
     return LAYERS.map((l) => {
       const items = [], reach = (levelW / 2) * l.fx + 60;
       items.end = reach; items.half = levelW / 2;
@@ -163,7 +162,7 @@
   function make(ctx, view) {
     const key = view.levelW + ':' + view.levelH;
     if (made && made.key === key) return made;
-    const ground = view.floorY, width = view.right - view.left, rnd = random(7);
+    const ground = view.floorY, width = view.right - view.left, rnd = BR.rng.linear(7);
     const sky = ctx.createLinearGradient(0, ground, 0, ground - SKY[SKY.length - 1][0]);
     for (let i = 0; i < SKY.length; i++) sky.addColorStop(SKY[i][0] / SKY[SKY.length - 1][0], SKY[i][1]);
     const clouds = [], stars = [];

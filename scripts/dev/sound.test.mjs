@@ -24,7 +24,7 @@ test('the event ring keeps the newest events in order and empties when read', ()
 });
 
 test('walking makes heel and toe sounds of the material under the feet, a jump a landing', () => {
-  const level = BR.levels.find((l) => l.spots && l.spots.ice), shapes = BR.shapesOf(level), solids = BR.solidsOf(shapes), soft = BR.softOf(shapes), floorY = level.h - BR.FLOOR;
+  const level = BR.levels.find((l) => l.spots && l.spots.ice), shapes = BR.shapesOf(level), { solids, soft } = BR.obstacles.make(shapes.slice()), floorY = level.h - BR.FLOOR;
   for (const name of ['metal', 'glass', 'mud', 'wood']) {
     const at = level.spots[name], d = new BR.Ragdoll(70, at.x, at.y - SOLE), t = BR.skel.makeTargets(), events = BR.soundEvents.make();
     const env = {

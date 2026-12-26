@@ -221,17 +221,11 @@
   /** All shapes of a level as polygons with their material: every platform box, then the level's polys. Needs materials.js. */
   BR.shapesOf = function (level) {
     const shape = (polygon, source) => {
-      const m = BR.materials[(polygon.mat = source.mat || 'concrete')];
       polygon.beam = !!source.beam; polygon.girder = !!source.girder;
-      if (m.soft) polygon.drag = m.drag; else { polygon.friction = m.friction; polygon.bounce = m.bounce; polygon.breakSpeed = m.breakSpeed || 0; }
-      return polygon;
+      return BR.obstacles.of(polygon, source.mat);
     };
     return level.boxes.map((b) => shape(BR.polygon.box(b), b)).concat((level.polys || []).map((q) => shape(BR.polygon.make(q.x, q.y), q)));
   };
-  /** The obstacles (solid) or the volumes to wade in (soft) among the shapes. */
-  BR.solidsOf = function (shapes) { return shapes.filter((s) => !BR.materials[s.mat].soft); };
-  BR.softOf = function (shapes) { return shapes.filter((s) => BR.materials[s.mat].soft); };
-
   /** The material id of the surface BR.groundUnder finds there. */
   BR.materialUnder = function (solids, floorY, floorMat, x, y) {
     let g = floorY, mat = floorMat;

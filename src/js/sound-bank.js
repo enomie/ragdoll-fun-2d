@@ -38,16 +38,6 @@
 
   const FOOT_KINDS = ['step', 'toe', 'lift'];
 
-  /** Seeded generator (mulberry32), values in [0, 1). */
-  function random(seed) {
-    let a = seed >>> 0;
-    return function () {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = Math.imul(a ^ (a >>> 15), a | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
 
   /** Add filtered noise with an exponential decay, from sample `from` on (state variable filter: 'low', 'band' or 'high'). */
   function noise(out, rate, rnd, from, type, hz, q, decay, gain) {
@@ -89,7 +79,7 @@
   function render(material, kind, variant, rate) {
     const s = SHAPES[kind], base = RECIPES[material];
     const r = base.foot && FOOT_KINDS.indexOf(kind) >= 0 ? Object.assign({}, base, base.foot) : base;
-    const rnd = random((Object.keys(RECIPES).indexOf(material) + 1) * 1000 + Object.keys(SHAPES).indexOf(kind) * 100 + variant);
+    const rnd = BR.rng.seeded((Object.keys(RECIPES).indexOf(material) + 1) * 1000 + Object.keys(SHAPES).indexOf(kind) * 100 + variant);
     const vary = () => 0.9 + rnd() * 0.2; // every variant differs a little in pitch, length and weight
     const out = new Float32Array(Math.round(s.length * rate));
     if (r.thump && s.low > 0) { const hz = r.thump[0] * s.pitch * vary(); sine(out, rate, hz * 1.6, hz, r.thump[1] * s.ring * vary(), r.thump[2] * s.low); }
@@ -137,7 +127,7 @@
 
   /** One injury as samples at `rate`. */
   function renderInjury(name, variant, rate) {
-    const r = INJURIES[name], rnd = random(9000 + Object.keys(INJURIES).indexOf(name) * 100 + variant), vary = () => 0.9 + rnd() * 0.2;
+    const r = INJURIES[name], rnd = BR.rng.seeded(9000 + Object.keys(INJURIES).indexOf(name) * 100 + variant), vary = () => 0.9 + rnd() * 0.2;
     const out = new Float32Array(Math.round(r.length * rate));
     for (const [hz, decay, gain] of r.thumps || []) { const f = hz * vary(); sine(out, rate, f * 1.7, f, decay, gain); }
     for (const [at, filter, hz, q, decay, gain] of r.noises || []) noise(out, rate, rnd, Math.round(at * rate), filter, hz * vary(), q, decay * vary(), gain);
@@ -157,7 +147,7 @@
 
   /** One second of pouring sand that loops without a seam. */
   function pour(rate) {
-    const length = rate, fade = Math.round(rate * 0.1), raw = new Float32Array(length + fade), rnd = random(5), out = new Float32Array(length);
+    const length = rate, fade = Math.round(rate * 0.1), raw = new Float32Array(length + fade), rnd = BR.rng.seeded(5), out = new Float32Array(length);
     noise(raw, rate, rnd, 0, 'band', 3200, 0.8, 1e3, 1);
     for (let i = 0; i < 400; i++) noise(raw, rate, rnd, Math.floor(rnd() * length), 'band', 2500 + rnd() * 3500, 3, 0.003, 1.5);
     let peak = 1e-9;
@@ -166,5 +156,5 @@
     return out;
   }
 
-  BR.soundBank = { pour, injuries: Object.keys(INJURIES), injuryVariants: INJURY_VARIANTS, renderInjury, materials: Object.keys(RECIPES), variants: (kind) => SHAPES[kind].variants, render, random };
+  BR.soundBank = { pour, injuries: Object.keys(INJURIES), injuryVariants: INJURY_VARIANTS, renderInjury, materials: Object.keys(RECIPES), variants: (kind) => SHAPES[kind].variants, render };
 })(typeof window !== 'undefined' ? window : globalThis);

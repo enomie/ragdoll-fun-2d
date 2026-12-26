@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import './load-game.mjs';
 const BR = globalThis.BR;
 const level = BR.levels[0], floorY = level.h - BR.FLOOR, left = -level.w / 2;
-const shapes = BR.solidsOf(BR.shapesOf(level).concat(BR.sand.hopperShapes(level)));
+const shapes = BR.obstacles.make(BR.shapesOf(level).concat(BR.sand.hopperShapes(level))).solids;
 const touch = (a, b) => a.x0 <= b.x1 + 0.01 && b.x0 <= a.x1 + 0.01 && a.y0 <= b.y1 + 0.01 && b.y0 <= a.y1 + 0.01;
 const anchor = (x, height) => BR.mounts.anchor(level, floorY, left + x, floorY - height);
 

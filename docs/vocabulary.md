@@ -14,7 +14,7 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | mount | a part of the structure right behind the obstacles (lattice, post, chain; `mounts` in `levels.js`): holds them, takes rope anchors; only the weights of the cranes collide, with the body | support, hanger |
 | lattice / post / chain | the kinds of mounts: a truss (crane mast or jib), a thin upright, links hanging from above | truss, strut, cable |
 | crane | mounts that make a tower crane: mast, slewing ring, head, jib with its two arms, peak with ties, cab, weight (`crane` in `levels.js`) | - |
-| hang / load | what a crane's trolley carries on its swinging cable (the rows of `LOADS` in `mounts.js`; `hangs` in `levels.js`) | cargo, pendant |
+| hang / load | what a crane's trolley carries on its swinging cable (the rows in `loads.js`; `hangs` in `levels.js`) | cargo, pendant |
 | deck | a load one can stand on and hang from (crate, beam, toilet, container, pallet, platform, drum, slab): a moving obstacle for the body, not for ropes (`BR.mounts.decks`) | platform (that is a static box) |
 | trolley | the carriage under a jib from which the cable hangs | cat |
 | crane control | the mode in which the arrow keys drive a crane's trolley and cable (`docs/crane-control.md`) | remote, crane mode |
