@@ -111,3 +111,13 @@ test('a reset puts trolley and cable back, and the same input gives the same run
   };
   assert.deepEqual(once(), once());
 });
+
+test('every trolley starts and stays between its cab and the tip of that arm', () => {
+  const left = -level.w / 2, cabs = level.mounts.filter((m) => m.kind === 'cab');
+  for (const h of hangs) {
+    const [a, b] = h.jib, mid = (h.foot[0] + h.foot[1]) / 2;
+    assert.ok(h.x >= a + 0.5 && h.x <= b - 0.5, `the ${h.load} at ${h.x - left} m starts on the working arm`);
+    const cab = cabs.reduce((best, m) => (Math.abs((m.x0 + m.x1) / 2 - mid) < Math.abs((best.x0 + best.x1) / 2 - mid) ? m : best));
+    assert.ok(cab.x0 > mid ? a === cab.x1 : b === cab.x0, `the trolley of the ${h.load} at ${h.x - left} m ends at the cab`);
+  }
+});

@@ -33,7 +33,7 @@ By touch the arrow buttons drive, as the arrow keys do.
 ## Movement
 
 - Trolley and cable speed up and slow down gently. The load stays the same damped double pendulum (`mounts.js`), so it swings from being moved.
-- The trolley stays on the jib.
+- The trolley stays on the working arm, from the cab to its tip (`crane` in `levels.js`); it never goes back over the arm with the weight.
 - The cable ends short of the trolley at the top.
 - What hangs has a real collider (`mounts.js`): it is kept out of obstacles, floor and sand however it gets there (driven, swinging, pulled by a rope), and tips and slides on what it touches. There are no special rules for driving.
 - The cable tells the control: hanging loose, the load stands on something and no more is let out; drawn longer than it is, the load is stuck and trolley and winch stop pulling that way.

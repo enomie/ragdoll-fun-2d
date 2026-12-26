@@ -76,9 +76,10 @@
     const longRight = to - right >= x - from, part = (kind, x0, x1, h0, h1, flip) => Object.assign(mount(kind, x0, x1, h0, h1), { flip });
     const reach = (arm) => Math.round((arm * 2) / 3 / G) * G; // where a cable meets its arm
     const cab = longRight ? [right, right + 4 * G] : [x - 4 * G, x], inset = longRight ? [right + G, right + 3 * G] : [x - 3 * G, x - G];
-    // a crane with a trolley is driven from its foot (crane-control.js): a control box on the mast
+    // a crane with a trolley is driven from its foot (crane-control.js): a control box on the mast. The trolley runs on the longer arm only,
+    // from the cab to the tip; never back over the arm with the weight
     const box = hang && part('console', x, right, 5 * G, 8 * G);
-    if (hang) hangs.push({ x: LEFT + hang.at, y: GROUND - height, drop: hang.drop, load: hang.load || 'hook', jib: [LEFT + from, LEFT + to], foot: [LEFT + x - 2 * G, LEFT + right + 2 * G], box });
+    if (hang) hangs.push({ x: LEFT + hang.at, y: GROUND - height, drop: hang.drop, load: hang.load || 'hook', jib: longRight ? [LEFT + cab[1], LEFT + to] : [LEFT + from, LEFT + cab[0]], foot: [LEFT + x - 2 * G, LEFT + right + 2 * G], box });
     const parts = [
       part('tie', x - reach(x - from), mid, top - G / 2, tip, false), part('tie', mid, right + reach(to - right), top - G / 2, tip, true),
       mast(x, height - G),
@@ -114,8 +115,8 @@
     ...crane(271, 268, 284, 10.5, { at: 282, drop: 4, load: 'beam' }), ...crane(287, 285, 300, 8, { at: 297, drop: 2.5, load: 'crate' }),
     // the hopper hangs on the first jib, the scaffold and the slab stand on posts
     ...crane(300.5, 301, 314, 12, { at: 304, drop: 4, load: 'platform' }), chain(309, 7, 12), chain(310.75, 7, 12),
-    ...crane(314, 314, 328, 8.5, { at: 316, drop: 2, load: 'pallet' }), post(318.5, 0, 6.25), post(323, 0, 6.25), post(328.5, 0, 9.75), post(333, 0, 9.75),
-    ...crane(336, 335, 354, 8.5, { at: 338, drop: 1, load: 'platform' }), post(340.5, 0, 5), post(353, 0, 5),
+    ...crane(314, 314, 328, 8.5, { at: 316.25, drop: 2, load: 'pallet' }), post(318.5, 0, 6.25), post(323, 0, 6.25), post(328.5, 0, 9.75), post(333, 0, 9.75),
+    ...crane(336, 335, 354, 8.5, { at: 338.25, drop: 1, load: 'platform' }), post(340.5, 0, 5), post(353, 0, 5),
     mast(358.5, 11), mast(370.5, 11),
     // anchors for the ropes, on chains
     ...crane(374, 373, 389, 10, { at: 382.5, drop: 1.5, load: 'slab' }), chain(378.25, 8, 10), chain(386.25, 8, 10), ...crane(392, 391, 408, 10, { at: 395, drop: 3, load: 'ball' }),
