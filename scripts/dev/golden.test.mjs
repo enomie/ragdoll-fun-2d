@@ -92,6 +92,9 @@ const scenarios = {
     g.up('Shift'); g.up('ArrowRight'); g.down('ArrowLeft'); g.run(1); g.up('ArrowLeft'); g.down('ArrowDown'); g.run(1); g.up('ArrowDown'); g.run(1);
   }],
   'low passage': ['crouch', (g) => { g.run(0.3); g.down('ArrowRight'); g.down('ArrowDown'); g.run(6); }],
+  'crouching on a taut rope': ['rope', (g) => {
+    g.run(0.3); g.attach(0, 326.1, 7.6); g.run(0.5); g.down('ArrowDown'); g.run(2); g.up('ArrowDown'); g.run(1);
+  }],
   'wall: catch and pull up': ['wall', (g) => { g.run(0.2); g.down('ArrowRight'); g.run(1.2); g.down('ArrowUp'); g.run(4); }],
   'ledge: hang and let go': ['wall', (g) => {
     g.run(0.2); g.down('ArrowRight'); g.run(1.2); g.tap(' '); g.run(2, () => BR.control.mode() === 'hang'); g.up('ArrowRight'); g.run(1);

@@ -58,7 +58,7 @@ The level is the test ground: the ragdoll starts at the left wall, and to the ri
 - `src/js/rope.js` — rope vs. obstacles: the rope bends around the corners of any polygon (boxes are four-corner polygons) and unwraps again.
 - `src/js/physics.js` — Verlet ragdoll with joint limits and a normal or elastic rope hanging on one hand.
 - `src/js/skeleton.js` — forward kinematics for torso and arms, two-bone IK for the legs, placement of heel, ball and toe.
-- `src/js/control.js` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up, scramble).
+- `src/js/control/` — character control: key input and the state machine (stand, air, limp, getup, climb, hang, pull-up, scramble), one file per concern.
 - `src/js/ledge.js` — ledges: which corners one can hang on, arm IK, the hanging and pull-up poses.
 - `src/js/crane-control.js` — driving a crane's trolley and cable, its control box.
 - `src/js/mounts.js` — cranes, posts and chains behind the obstacles, and what hangs on the cranes (swinging, colliding, decks; the loads themselves in `src/js/loads.js`), the colliding counterweights; where a rope can be anchored.

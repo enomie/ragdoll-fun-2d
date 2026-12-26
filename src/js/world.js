@@ -171,7 +171,7 @@
       listen(d);
     }
 
-    /** Sound events of the body itself (footsteps and landings come from control.js): hits while limp or in the air, and dropping into something soft. */
+    /** Sound events of the body itself (footsteps and landings come from control/): hits while limp or in the air, and dropping into something soft. */
     function listen(d) {
       const wet = BR.wet(soft, d), mode = BR.control.mode(), hurt = injuries.step(d, mode, SUB);
       if (hurt) events.push(hurt.name, 'injury', hurt.strength, hurt.x); // on top of the sound of what was hit

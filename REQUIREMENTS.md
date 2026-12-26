@@ -6,9 +6,9 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 
 - Mix of Tarzan, Spider-Man, Crayon Physics Deluxe and Deep Drop. Concept doc: https://claude.ai/artifact/9wrnPBCyG17bRjxaSBxuvN
 - The ragdoll swings on a rope that hangs on its hand — **done** (hand turned to the screen, `rope.hold`).
-- The arm on a rope stays stretched towards the anchor: free shoulder, the arm reaches for the rope while standing and getting up — **done** (`reachForRopes` in `control.js`).
-- The ragdoll braces against a rope: standing and getting up depend on the direction of the pull and the grip of the ground, not on its force alone; it leans away from the anchor — **done** (`holds` in `control.js`); fine-tuning by playing — **open**.
-- Climbing up a rope and letting oneself down (Tarzan), Arrow up / down — **done** (state `climb` in `control.js`).
+- The arm on a rope stays stretched towards the anchor: free shoulder, the arm reaches for the rope while standing and getting up — **done** (`reachForRopes` in `control/`).
+- The ragdoll braces against a rope: standing and getting up depend on the direction of the pull and the grip of the ground, not on its force alone; it leans away from the anchor — **done** (`holds` in `control/`); fine-tuning by playing — **open**.
+- Climbing up a rope and letting oneself down (Tarzan), Arrow up / down — **done** (state `climb` in `control/`).
 - Catching the edge of a wall or platform when jumping at it or barely reaching it while falling, hanging, pulling up — **done** (`src/js/ledge.js`; test spots `wall` and `rope`). Climbing a wall means catching an edge; smooth faces cannot be climbed.
 - Climbing and ledges by touch — **done** (the arrow buttons).
 - One rope per hand, so up to two ropes at once; the player chooses which rope to cut, right or left hand — **done** (`env.ropes`).
@@ -19,7 +19,7 @@ Target state of Ragdoll Fun. Status: **done** = in the code now, **open** = not 
 - Rope type chosen by the player: normal rope (does not stretch) or elastic rope — **done** (`rope type` radio group, key `T`).
 - Right and left rope have their own colour (red, blue), ropes and buttons alike; an elastic rope is waved and its waves stretch with it — **done** (`ropeLine` in `render.js`).
 - Look of the ragdoll: black outlines only, head with an orange hard hat (the longer front brim shows the facing), face in the torso colour, yellow dot at the end of each arm, shoes — **done** (`render.js`).
-- Feet with a flat sole and toes: they lie on slopes (foot IK) and roll from heel to toes when walking — **done** (`FOOT` in `physics.js`, `control.js`).
+- Feet with a flat sole and toes: they lie on slopes (foot IK) and roll from heel to toes when walking — **done** (`FOOT` in `physics.js`, `control/`).
 - The player draws shapes with limited ink — **open**.
 - Blood stays — **open**.
 - Level goal, death (splat, gibbing) and restart flow — **open**.
@@ -89,13 +89,13 @@ Built in this order, each step playable on its own: materials and test level, ph
 - `N` / Reset, `L` / `R` as the left / right hand button, `C` / attach a rope, `X` / `Z` / cut the right or left rope — **done**.
 - The ragdoll starts standing on the ground at the left wall of the level, rope detached — **done**.
 - On a rope Arrow up / down climbs, on a ledge Arrow up pulls up and Arrow down lets go — **done**.
-- Arrow down while standing crouches, with a direction it walks crouched; a low passage in the test level needs it — **done** (`control.js`).
-- With a rope in the hand it stands as soon as its feet reach the ground and a standing figure could hold the rope — **done** (`reachable` in `control.js`).
+- Arrow down while standing crouches, with a direction it walks crouched; a low passage in the test level needs it — **done** (`control/`).
+- With a rope in the hand it stands as soon as its feet reach the ground and a standing figure could hold the rope — **done** (`reachable` in `control/`).
 - Walk with the arrow keys, run with `Shift`, jump with `Space` or Arrow up; jumping with a direction held jumps that way — **done**.
-- `Shift` speeds up every steered movement in every direction; climbing down a steep face it becomes a slide — **done** (`control.js`).
-- Walking fits the ground: on slopes slower, smaller steps, leaning into the climb and back on the way down, the hips moving evenly — **done** (`control.js`).
-- Steep concrete, earth and sand: climbing them on all fours, giving way to sliding when steeper; how much it holds depends on the material — **done** (first version, `crawl` in `materials.js`, scramble in `control.js`).
-- Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then curses at the sky with a shaken fist, silently (no voice) — **done** (first version, see `control.js`).
+- `Shift` speeds up every steered movement in every direction; climbing down a steep face it becomes a slide — **done** (`control/`).
+- Walking fits the ground: on slopes slower, smaller steps, leaning into the climb and back on the way down, the hips moving evenly — **done** (`control/`).
+- Steep concrete, earth and sand: climbing them on all fours, giving way to sliding when steeper; how much it holds depends on the material — **done** (first version, `crawl` in `materials.js`, scramble in `control/`).
+- Active ragdoll: walk, run and jump are animated (feet planted by IK, arms swing); the ragdoll goes limp on pointer drag, hard landing, hits and when the rope pulls it, lies still and gets up by itself, then curses at the sky with a shaken fist, silently (no voice) — **done** (first version, see `control/`).
 - Smoother getup from any lying pose, stumbling and balance, damage and splat — **open**.
 - Static platforms to stand and land on — **done** (boxes per level); slopes and any other polygon — **done** (`polys`); drawn ink shapes — **open**.
 - All buttons are square tiles of one size with icons of one style — **done**.

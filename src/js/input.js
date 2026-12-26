@@ -1,5 +1,5 @@
 /* Ragdoll Fun — input: pointer on the level, keys of the game and the buttons on the screen; each calls an action of game.js.
- * The arrow keys and Space go to the character (control.js). */
+ * The arrow keys and Space go to the character (control/). */
 (function (root) {
   'use strict';
   const BR = (root.BR = root.BR || {});

@@ -1,6 +1,6 @@
 /* Ragdoll Fun — ledges: the corners of obstacles one can hang on and pull oneself up, and the poses for that.
  * A ledge is a corner of an upper side with a surface to stand on to one side (s = 1: to the right of it) and a drop to the other. Found anew from env.polys and
- * env.groundAt each time, so broken glass is gone at once. Poses write targets for every particle into env.tx / env.ty; control.js places them.
+ * env.groundAt each time, so broken glass is gone at once. Poses write targets for every particle into env.tx / env.ty; control/ places them.
  * No allocations while stepping. */
 (function (root) {
   'use strict';

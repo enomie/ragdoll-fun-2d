@@ -9,7 +9,20 @@ src/
 ├─ js/
 │  ├─ audio.js
 │  ├─ camera.js
-│  ├─ control.js
+│  ├─ control/
+│  │  ├─ air.js
+│  │  ├─ climb.js
+│  │  ├─ control.js
+│  │  ├─ core.js
+│  │  ├─ feet.js
+│  │  ├─ getup.js
+│  │  ├─ input.js
+│  │  ├─ ledge-moves.js
+│  │  ├─ pose.js
+│  │  ├─ probes.js
+│  │  ├─ scramble.js
+│  │  ├─ stand.js
+│  │  └─ transitions.js
 │  ├─ crane-control.js
 │  ├─ dev.js
 │  ├─ game.js

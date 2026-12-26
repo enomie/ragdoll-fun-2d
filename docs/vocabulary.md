@@ -85,14 +85,14 @@ One agreed name per concept. Read this before writing code; add a term here **be
 | facade | a house front drawn behind everything, nothing collides with it (`facades`) | backdrop |
 | scenery | what is only drawn behind and around the level: sky, clouds, stars, facades, walls (`BR.scenery`) | background |
 | platform | static box the ragdoll can stand on (`boxes` per level) | block |
-| stand / air / limp / getup / climb / hang / pull-up | the character states in `control.js` (`pullup` in code); limp = no muscles, a plain ragdoll | mode, phase |
+| stand / air / limp / getup / climb / hang / pull-up | the character states in `control/` (`pullup` in code); limp = no muscles, a plain ragdoll | mode, phase |
 | muscle | per-particle pull towards a target pose (`env.mus`) | spring, motor |
 | root | the hip centre the animation is built around | pelvis, origin |
 | step | one swing of a foot to a new planted position | stride |
 | scramble | the state on all fours on a steep face; values per material are called `crawl` | crawl (as state name) |
 | face | an evenly steep surface that can be climbed on all fours | - |
-| grade | rise per run of the ground under the walking figure, positive uphill (`S.grade` in `control.js`) | incline, gradient |
-| walk / run / jump | keyboard-driven movement (`control.js`) | move, hop |
+| grade | rise per run of the ground under the walking figure, positive uphill (`S.grade` in `control/`) | incline, gradient |
+| walk / run / jump | keyboard-driven movement (`control/`) | move, hop |
 | floor | bottom boundary of a level | ground |
 | ink | limited drawing resource for player shapes (planned) | paint, pencil |
 | splat | death by hitting a surface too fast | crash |

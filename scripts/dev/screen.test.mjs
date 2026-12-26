@@ -21,9 +21,7 @@ test('the keys of the game and of the developer are left alone', () => {
 });
 
 test('an arrow button holds its arrow key', async () => {
-  await import('../../src/js/physics.js');
-  await import('../../src/js/skeleton.js');
-  await import('../../src/js/control.js');
+  await import('./load-game.mjs'); // the character control with what it needs
   for (const name of ['left', 'right', 'up', 'down']) {
     BR.control.press(name, true); assert.ok(BR.control.keys[name], name);
     BR.control.press(name, false); assert.ok(!BR.control.keys[name], name);

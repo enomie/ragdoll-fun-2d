@@ -3,7 +3,7 @@
  * Look: a flat fill (color), how opaque it is (alpha), a second colour laid over it (tint, tintAlpha). Nothing else: no lines or light strips, which would be thinner than a grid step (BR.GRID).
  * Glass is only the see-through fill: what holds it (girders in levels.js) gives it its edges.
  * Lying body: friction (Coulomb), bounce off a face, floorKeep (share of the sliding speed a level floor of it leaves per sub-step).
- * Walking: grip (share of the normal speed-up and braking; under control.js SLIPPY one can slip and fall).
+ * Walking: grip (share of the normal speed-up and braking; under SLIPPY in control/stand.js one can slip and fall).
  * breakSpeed: m/s into the face at which the shape breaks (glass); above a jump landing, so walking and jumping on it is safe.
  * crawl: a slope from `from` to `to` (rise per run) is climbed on all fours, steeper one slides; slip: m/s one slides back on it. Without it
  * (glass, ice) there is no holding on.
